@@ -56,6 +56,10 @@ import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.Pill
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.ui.localizedLabel
+import com.mariomanhique.drip.ui.reportReasonLabel
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState()) {
@@ -72,13 +76,13 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
         item {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!followingOnly, { followingOnly = false }, { Text("For you") })
-                    FilterChip(followingOnly, { followingOnly = true }, { Text("Following") })
+                    FilterChip(!followingOnly, { followingOnly = false }, { Text(stringResource(Res.string.feed_for_you)) })
+                    FilterChip(followingOnly, { followingOnly = true }, { Text(stringResource(Res.string.feed_following)) })
                 }
                 CategoryChips(category, { category = it })
             }
         }
-        if (outfits.isEmpty()) item { EmptyState(if (followingOnly) "Follow people to fill this feed" else "No fits here yet") }
+        if (outfits.isEmpty()) item { EmptyState(stringResource(if (followingOnly) Res.string.feed_empty_following else Res.string.feed_empty)) }
         items(outfits, key = { it.id }) { OutfitCard(state, it, vm) }
     }
 }
@@ -86,6 +90,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
 @Composable
 fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
     val author = state.user(outfit.authorId)
+    val unknown = stringResource(Res.string.unknown_user)
     val me = state.currentUserId
     var showComments by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
@@ -96,12 +101,12 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
         ) {
             author?.let { Avatar(it, 32.dp) }
             Column(Modifier.weight(1f)) {
-                Text(author?.handle ?: "unknown", fontWeight = FontWeight.SemiBold)
+                Text(author?.handle ?: unknown, fontWeight = FontWeight.SemiBold)
                 state.challenges.firstOrNull { it.id == outfit.challengeId }?.let {
                     Text("🏆 ${it.title}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Pill("${outfit.category.emoji} ${outfit.category.label}")
+            Pill("${outfit.category.emoji} ${outfit.category.localizedLabel()}")
         }
         OutfitArt(
             outfit,
@@ -112,7 +117,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
             TextButton({ vm.toggleProps(outfit.id) }, enabled = outfit.authorId != me) {
                 androidx.compose.material3.Icon(
                     if (given) com.mariomanhique.drip.ui.FireFilled else com.mariomanhique.drip.ui.FireOutlined,
-                    contentDescription = "Fire",
+                    contentDescription = stringResource(Res.string.cd_fire),
                     tint = if (given) androidx.compose.ui.graphics.Color(0xFFFF6B1A) else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(26.dp),
                 )
@@ -121,7 +126,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
             }
             TextButton({ showComments = true }) {
                 androidx.compose.material3.Icon(
-                    com.mariomanhique.drip.ui.CommentOutlined, "Comments",
+                    com.mariomanhique.drip.ui.CommentOutlined, stringResource(Res.string.cd_comments),
                     tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -132,7 +137,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
             androidx.compose.material3.IconButton({ vm.toggleSave(outfit.id) }) {
                 androidx.compose.material3.Icon(
                     if (saved) com.mariomanhique.drip.ui.BookmarkFilled else com.mariomanhique.drip.ui.BookmarkOutlined,
-                    "Save", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
+                    stringResource(Res.string.cd_save), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
                 )
             }
         }
@@ -140,7 +145,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold))
-                    append(author?.handle ?: "unknown")
+                    append(author?.handle ?: unknown)
                     pop()
                     append(" ${outfit.caption}")
                 },
@@ -156,19 +161,20 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
 private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val me = state.currentUserId?.let { state.user(it) }
+    val unknown = stringResource(Res.string.unknown_user)
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).imePadding()) {
             Text(
-                "Comments", Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                stringResource(Res.string.comments_title), Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium,
             )
             LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (outfit.comments.isEmpty()) item {
-                    Text("No comments yet. Start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.comments_empty_sheet), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 items(outfit.comments.size) { i ->
                     val c = outfit.comments[i]
@@ -176,7 +182,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         author?.let { Avatar(it, 36.dp) }
                         Column {
-                            Text("${author?.handle ?: "unknown"}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            Text("${author?.handle ?: unknown}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                             Text(c.text)
                         }
                     }
@@ -190,10 +196,10 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                 me?.let { Avatar(it, 36.dp) }
                 OutlinedTextField(
                     text, { text = it }, Modifier.weight(1f),
-                    placeholder = { Text("What do you think of this?") },
+                    placeholder = { Text(stringResource(Res.string.comment_placeholder)) },
                     shape = RoundedCornerShape(24.dp), minLines = 1, maxLines = 5,
                 )
-                TextButton({ vm.addComment(outfit.id, text); text = "" }, enabled = text.isNotBlank()) { Text("Post") }
+                TextButton({ vm.addComment(outfit.id, text); text = "" }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.comment_post)) }
             }
         }
     }
@@ -202,7 +208,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
 @Composable
 fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinViewModel()) {
     val outfit = state.outfit(outfitId)
-    if (outfit == null) { EmptyState("Fit not found"); return }
+    if (outfit == null) { EmptyState(stringResource(Res.string.fit_not_found)); return }
     val me = state.currentUserId
     var comment by remember { mutableStateOf("") }
     var reporting by remember { mutableStateOf(false) }
@@ -211,15 +217,15 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = k
         OutfitCard(state, outfit, vm)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (outfit.authorId == me) {
-                Button({ vm.startBattle(outfit.id) }) { Text("⚔️ Start a showdown") }
+                Button({ vm.startBattle(outfit.id) }) { Text(stringResource(Res.string.start_showdown)) }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ reporting = true }) { Text("Report") }
-                    OutlinedButton({ vm.block(outfit.authorId); vm.back() }) { Text("Block") }
+                    OutlinedButton({ reporting = true }) { Text(stringResource(Res.string.report)) }
+                    OutlinedButton({ vm.block(outfit.authorId); vm.back() }) { Text(stringResource(Res.string.block)) }
                 }
             }
-            SectionTitle("Comments")
-            if (outfit.comments.isEmpty()) Text("Be the first to comment", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionTitle(stringResource(Res.string.comments_title))
+            if (outfit.comments.isEmpty()) Text(stringResource(Res.string.comments_first), color = MaterialTheme.colorScheme.onSurfaceVariant)
             outfit.comments.forEach {
                 val author = state.user(it.authorId)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,8 +237,8 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = k
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(comment, { comment = it }, Modifier.weight(1f), placeholder = { Text("Add a comment") }, singleLine = true)
-                Button({ vm.addComment(outfit.id, comment); comment = "" }, enabled = comment.isNotBlank()) { Text("Send") }
+                OutlinedTextField(comment, { comment = it }, Modifier.weight(1f), placeholder = { Text(stringResource(Res.string.comment_add)) }, singleLine = true)
+                Button({ vm.addComment(outfit.id, comment); comment = "" }, enabled = comment.isNotBlank()) { Text(stringResource(Res.string.comment_send)) }
             }
         }
     }
@@ -250,7 +256,7 @@ fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var reason by remember { mutableStateOf(reportReasons.first()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report") },
+        title = { Text(stringResource(Res.string.report)) },
         text = {
             Column {
                 reportReasons.forEach {
@@ -259,12 +265,12 @@ fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(reason == it, { reason = it })
-                        Text(it)
+                        Text(reportReasonLabel(it))
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ onSubmit(reason) }) { Text("Submit") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton({ onSubmit(reason) }) { Text(stringResource(Res.string.submit)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

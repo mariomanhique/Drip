@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mariomanhique.drip.domain.ShareContent
 import com.mariomanhique.drip.domain.ShareTarget
+import com.mariomanhique.drip.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Platform hook. Returns false when the target app is unavailable. */
 fun interface Sharer {
@@ -27,12 +29,14 @@ val LocalSharer = compositionLocalOf { Sharer { _, _ -> false } }
 fun ShareRow(content: ShareContent, onResult: (String) -> Unit = {}) {
     val sharer = LocalSharer.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Share this result", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(Res.string.share_this_result), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ShareTarget.entries.forEach { t ->
+                val label = t.localizedLabel()
+                val unavailable = stringResource(Res.string.share_unavailable, label)
                 AssistChip(
-                    onClick = { if (!sharer.share(t, content)) onResult("${t.label} isn't available on this device") },
-                    label = { Text(t.label) },
+                    onClick = { if (!sharer.share(t, content)) onResult(unavailable) },
+                    label = { Text(label) },
                 )
             }
         }

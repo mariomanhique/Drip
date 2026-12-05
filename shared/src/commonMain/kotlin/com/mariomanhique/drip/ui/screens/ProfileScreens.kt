@@ -58,6 +58,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.Pill
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.ui.localizedLabel
+import com.mariomanhique.drip.ui.reportReasonLabel
+import com.mariomanhique.drip.ui.localizedPledge
+import com.mariomanhique.drip.ui.localizedTitle
+import com.mariomanhique.drip.ui.localizedCriteria
+import com.mariomanhique.drip.ui.localizedCommunityRules
+import org.jetbrains.compose.resources.stringResource
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
 
@@ -65,7 +73,7 @@ import com.mariomanhique.drip.ui.SectionTitle
 @Composable
 fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinViewModel()) {
     val user = state.user(userId)
-    if (user == null) { EmptyState("User not found"); return }
+    if (user == null) { EmptyState(stringResource(Res.string.user_not_found)); return }
     val isMe = userId == state.currentUserId
     val stats = state.statsFor(userId)
     val badges = state.badgesFor(userId)
@@ -83,44 +91,46 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         }
         if (user.bio.isNotBlank()) Text(user.bio)
         if (user.interests.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            user.interests.forEach { Pill("${it.emoji} ${it.label}") }
+            user.interests.forEach { Pill("${it.emoji} ${it.localizedLabel()}") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Stat("${outfits.size}", "Looks")
-            Stat("${state.followers(userId)}", "Followers")
-            Stat("${state.following(userId)}", "Following")
-            Stat("${stats.points}", "Drip Points")
-            Stat(stats.dripScore?.toString() ?: "–", "Drip Score")
+            Stat("${outfits.size}", stringResource(Res.string.stat_looks))
+            Stat("${state.followers(userId)}", stringResource(Res.string.stat_followers))
+            Stat("${state.following(userId)}", stringResource(Res.string.stat_following))
+            Stat("${stats.points}", stringResource(Res.string.stat_points))
+            Stat(stats.dripScore?.toString() ?: "–", stringResource(Res.string.stat_score))
         }
         if (isMe) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ vm.open(Screen.Create()) }) { Text("＋ Drop a fit") }
-                OutlinedButton({ vm.open(Screen.EditProfile) }) { Text("Edit") }
-                OutlinedButton({ vm.open(Screen.Settings) }) { Text("Settings") }
+                Button({ vm.open(Screen.Create()) }) { Text(stringResource(Res.string.drop_a_fit)) }
+                OutlinedButton({ vm.open(Screen.EditProfile) }) { Text(stringResource(Res.string.edit)) }
+                OutlinedButton({ vm.open(Screen.Settings) }) { Text(stringResource(Res.string.settings)) }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ vm.toggleFollow(userId) }) { Text(if (state.isFollowing(userId)) "Following" else "Follow") }
-                OutlinedButton({ vm.block(userId) }) { Text(if (state.isBlocked(userId)) "Unblock" else "Block") }
-                OutlinedButton({ reporting = true }) { Text("Report") }
+                Button({ vm.toggleFollow(userId) }) { Text(stringResource(if (state.isFollowing(userId)) Res.string.stat_following else Res.string.follow)) }
+                OutlinedButton({ vm.block(userId) }) { Text(stringResource(if (state.isBlocked(userId)) Res.string.unblock else Res.string.block)) }
+                OutlinedButton({ reporting = true }) { Text(stringResource(Res.string.report)) }
             }
         }
 
-        SectionTitle("Badges")
+        SectionTitle(stringResource(Res.string.badges))
         FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (isMe) Badge.entries.forEach { BadgeChip(it, it in badges) }
-            else if (badges.isEmpty()) Text("No badges yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (badges.isEmpty()) Text(stringResource(Res.string.no_badges), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else badges.forEach { BadgeChip(it) }
         }
         if (isMe) {
+            val nextBadge = Badge.entries.firstOrNull { it !in badges }
             Text(
-                "Next up: " + (Badge.entries.firstOrNull { it !in badges }?.let { "${it.title} — ${it.criteria}" } ?: "you've earned everything!"),
+                if (nextBadge != null) stringResource(Res.string.next_up, nextBadge.localizedTitle(), nextBadge.localizedCriteria())
+                else stringResource(Res.string.next_up_all),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton({ showLedger = !showLedger }) { Text(if (showLedger) "Hide points history" else "Show points history") }
+            TextButton({ showLedger = !showLedger }) { Text(stringResource(if (showLedger) Res.string.hide_history else Res.string.show_history)) }
             if (showLedger) {
                 val events = state.ledger.filter { it.userId == userId }.reversed()
-                if (events.isEmpty()) Text("No points yet — enter a challenge or play a showdown.")
+                if (events.isEmpty()) Text(stringResource(Res.string.no_points))
                 events.forEach {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(it.reason, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -130,8 +140,8 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             }
         }
 
-        SectionTitle("Fits")
-        if (outfits.isEmpty()) EmptyState("No fits dropped yet")
+        SectionTitle(stringResource(Res.string.fits))
+        if (outfits.isEmpty()) EmptyState(stringResource(Res.string.no_fits_dropped))
         outfits.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
@@ -171,14 +181,14 @@ fun EditProfileScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Avatar(me.copy(photoUri = photoUri ?: me.photoUri), 96.dp)
-            OutlinedButton({ picker.pick { if (it != null) photoUri = it } }) { Text(if (me.photoUri == null && photoUri == null) "Add photo" else "Change photo") }
+            OutlinedButton({ picker.pick { if (it != null) photoUri = it } }) { Text(stringResource(if (me.photoUri == null && photoUri == null) Res.string.add_photo else Res.string.change_photo)) }
         }
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
-        OutlinedTextField(bio, { bio = it }, Modifier.fillMaxWidth(), label = { Text("Bio") })
-        SectionTitle("Style interests")
-        Text("Used to personalise your feed and challenges.", style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.display_name)) }, singleLine = true)
+        OutlinedTextField(bio, { bio = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.bio)) })
+        SectionTitle(stringResource(Res.string.style_interests))
+        Text(stringResource(Res.string.interests_hint), style = MaterialTheme.typography.bodySmall)
         InterestPicker(interests) { interests = it }
-        Button({ vm.saveProfile(name, bio, interests, photoUri) }, Modifier.fillMaxWidth()) { Text("Save") }
+        Button({ vm.saveProfile(name, bio, interests, photoUri) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save)) }
     }
 }
 
@@ -190,7 +200,7 @@ private fun InterestPicker(selected: Set<Category>, onChange: (Set<Category>) ->
             androidx.compose.material3.FilterChip(
                 c in selected,
                 { onChange(if (c in selected) selected - c else selected + c) },
-                { Text("${c.emoji} ${c.label}") },
+                { Text("${c.emoji} ${c.localizedLabel()}") },
             )
         }
     }
@@ -214,24 +224,24 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
     val preview = Outfit("preview", "", caption, category, palette, emoji, 0, photoUri = photoUri)
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        challenge?.let { Pill("🏆 Entering: ${it.title}") }
+        challenge?.let { Pill(stringResource(Res.string.entering, it.title)) }
         Box(Modifier.fillMaxWidth().height(320.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
             OutfitArt(preview, Modifier.matchParentSize())
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ picker.pick { if (it != null) photoUri = it } }, Modifier.weight(1f)) {
-                Text(if (photoUri == null) "Choose from gallery" else "Change photo")
+                Text(stringResource(if (photoUri == null) Res.string.choose_gallery else Res.string.change_photo))
             }
-            if (photoUri != null) androidx.compose.material3.OutlinedButton({ photoUri = null }) { Text("Remove") }
+            if (photoUri != null) androidx.compose.material3.OutlinedButton({ photoUri = null }) { Text(stringResource(Res.string.remove)) }
         }
         Text(
-            "No beauty filters. Without a photo your look uses a colour mood and hero piece.",
+            stringResource(Res.string.no_filters),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text("Caption") })
-        SectionTitle("Category")
+        OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.caption)) })
+        SectionTitle(stringResource(Res.string.category))
         CategoryChips(category, { it?.let { c -> category = c } }, allowAll = false)
-        if (photoUri == null) SectionTitle("Colour mood")
+        if (photoUri == null) SectionTitle(stringResource(Res.string.colour_mood))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             palettes.forEach { p ->
                 Box(
@@ -242,18 +252,18 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
                 )
             }
         }
-        SectionTitle("Hero piece")
+        SectionTitle(stringResource(Res.string.hero_piece))
         FlowRow2(emojis, emoji) { emoji = it }
         val pledged = challenge != null && challenge.constraint != Constraint.OPEN
         var pledgeOk by remember { mutableStateOf(false) }
         if (pledged) {
             Row(Modifier.clickable { pledgeOk = !pledgeOk }, verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Checkbox(pledgeOk, { pledgeOk = it })
-                Text("${challenge!!.constraint.label}: ${challenge.constraint.pledge}", style = MaterialTheme.typography.bodyMedium)
+                Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
         Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = caption.isNotBlank() && (!pledged || pledgeOk)) {
-            Text("DROP IT 🔥")
+            Text(stringResource(Res.string.drop_it))
         }
     }
 }
@@ -277,10 +287,10 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text("Saved") }
-        OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text("Community rules & point system") }
-        OutlinedButton({ vm.open(Screen.Moderation) }, Modifier.fillMaxWidth()) { Text("Moderation queue (demo)") }
-        Button({ vm.logout() }, Modifier.fillMaxWidth()) { Text("Log out") }
+        OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.saved)) }
+        OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.rules_and_points)) }
+        OutlinedButton({ vm.open(Screen.Moderation) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.moderation_queue)) }
+        Button({ vm.logout() }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.log_out)) }
     }
 }
 
@@ -289,8 +299,8 @@ fun SavedScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val me = state.currentUser ?: return
     val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle("Saved")
-        if (saved.isEmpty()) Text("Nothing saved yet. Tap the bookmark on a post to keep it here.")
+        SectionTitle(stringResource(Res.string.saved))
+        if (saved.isEmpty()) Text(stringResource(Res.string.saved_empty))
         saved.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
@@ -303,15 +313,15 @@ fun SavedScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
 @Composable
 fun RulesScreen() {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle("Community rules")
-        Rules.communityRules.forEach { Text("• $it") }
-        SectionTitle("How Drip Points work")
-        Text("• Showdown: win +${Rules.BATTLE_WIN_POINTS}, draw +${Rules.BATTLE_DRAW_POINTS}, loss +${Rules.BATTLE_LOSS_POINTS}")
-        Text("• Challenge podium: ${Rules.PODIUM_POINTS.joinToString(" / ") { "+$it" }}; other entries +${Rules.CHALLENGE_ENTRY_POINTS}")
-        Text("• Voting earns no points. Daily cap: ${Rules.DAILY_POINTS_CAP} points.")
-        Text("• Drip Score appears after ${Rules.MIN_RATED_BATTLES_FOR_SCORE} showdowns and only moves with results.")
-        Text("• A showdown needs ${Rules.QUORUM} valid votes, otherwise it ends with no result.")
-        Text("• ${Rules.REPORTS_TO_AUTO_HIDE} reports hide an outfit until a moderator reviews it.")
+        SectionTitle(stringResource(Res.string.rules_title))
+        localizedCommunityRules().forEach { Text("• $it") }
+        SectionTitle(stringResource(Res.string.points_title))
+        Text("• " + stringResource(Res.string.points_showdown, Rules.BATTLE_WIN_POINTS, Rules.BATTLE_DRAW_POINTS, Rules.BATTLE_LOSS_POINTS))
+        Text("• " + stringResource(Res.string.points_podium, Rules.PODIUM_POINTS.joinToString(" / ") { "+$it" }, Rules.CHALLENGE_ENTRY_POINTS))
+        Text("• " + stringResource(Res.string.points_voting, Rules.DAILY_POINTS_CAP))
+        Text("• " + stringResource(Res.string.points_score, Rules.MIN_RATED_BATTLES_FOR_SCORE))
+        Text("• " + stringResource(Res.string.points_quorum, Rules.QUORUM))
+        Text("• " + stringResource(Res.string.points_reports, Rules.REPORTS_TO_AUTO_HIDE))
     }
 }
 
@@ -320,22 +330,22 @@ fun ModerationScreen(state: DripState, vm: ModerationViewModel = koinViewModel()
     val open = state.reports.filter { it.status == ReportStatus.OPEN }
     val openChallenges = state.challenges.filter { !it.closed }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle("Open reports")
-        if (open.isEmpty()) Text("Nothing to review 🎉")
+        SectionTitle(stringResource(Res.string.open_reports))
+        if (open.isEmpty()) Text(stringResource(Res.string.nothing_to_review))
         open.forEach { r ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val label = if (r.targetType == ReportTarget.OUTFIT) state.outfit(r.targetId)?.caption else state.user(r.targetId)?.handle?.let { "@$it" }
                     Text("${r.targetType.name.lowercase()}: ${label ?: r.targetId}", fontWeight = FontWeight.SemiBold)
-                    Text("Reason: ${r.reason}", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.report_reason, reportReasonLabel(r.reason)), style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ vm.resolveReport(r.id, true) }) { Text("Remove") }
-                        OutlinedButton({ vm.resolveReport(r.id, false) }) { Text("Dismiss") }
+                        Button({ vm.resolveReport(r.id, true) }) { Text(stringResource(Res.string.remove)) }
+                        OutlinedButton({ vm.resolveReport(r.id, false) }) { Text(stringResource(Res.string.dismiss)) }
                     }
                 }
             }
         }
-        SectionTitle("Close a challenge & award podium")
-        openChallenges.forEach { OutlinedButton({ vm.closeChallenge(it.id) }, Modifier.fillMaxWidth()) { Text("Close: ${it.title}") } }
+        SectionTitle(stringResource(Res.string.close_challenge_title))
+        openChallenges.forEach { OutlinedButton({ vm.closeChallenge(it.id) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.close_challenge, it.title)) } }
     }
 }

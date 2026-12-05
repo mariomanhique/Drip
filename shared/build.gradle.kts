@@ -81,6 +81,10 @@ kotlin {
     }
 }
 
+compose.resources {
+    packageOfResClass = "com.mariomanhique.drip.resources"
+}
+
 dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)

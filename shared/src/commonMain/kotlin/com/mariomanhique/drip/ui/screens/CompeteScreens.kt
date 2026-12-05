@@ -44,6 +44,10 @@ import com.mariomanhique.drip.ui.PhotoViewer
 import com.mariomanhique.drip.ui.Pill
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.ui.localizedLabel
+import com.mariomanhique.drip.ui.localizedPledge
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
@@ -55,14 +59,14 @@ fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill(if (c.closed) "Ended" else "Open")
-                        if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.label}")
-                        c.category?.let { Pill("${it.emoji} ${it.label}") }
-                        c.sponsor?.let { Pill("Sponsored · $it") }
+                        Pill(stringResource(if (c.closed) Res.string.challenge_ended else Res.string.challenge_open))
+                        if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}")
+                        c.category?.let { Pill("${it.emoji} ${it.localizedLabel()}") }
+                        c.sponsor?.let { Pill(stringResource(Res.string.challenge_sponsored, it)) }
                     }
                     Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(c.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${state.rankChallenge(c.id).size} entries", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(Res.string.challenge_entries, state.rankChallenge(c.id).size), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -72,7 +76,7 @@ fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()
 @Composable
 fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesViewModel = koinViewModel()) {
     val c = state.challenges.firstOrNull { it.id == challengeId }
-    if (c == null) { EmptyState("Challenge not found"); return }
+    if (c == null) { EmptyState(stringResource(Res.string.challenge_not_found)); return }
     val standings = state.challengeStandings(c.id).filter { !state.isBlocked(it.outfit.authorId) }
     val ranked = standings.map { it.outfit }
     val me = state.currentUserId
@@ -83,21 +87,21 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(c.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(c.description)
-                Text("Rules: ${c.rules}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.label}: ${c.constraint.pledge}")
+                Text(stringResource(Res.string.challenge_rules, c.rules), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}: ${c.constraint.localizedPledge()}")
                 Text(
-                    "Ranked by anonymous A/B votes; Fire never counts. Each entry needs ${Rules.QUORUM} votes to be ranked. Podium earns ${Rules.PODIUM_POINTS.joinToString("/")} Drip Points; other entries earn ${Rules.CHALLENGE_ENTRY_POINTS} when it closes.",
+                    stringResource(Res.string.challenge_ranking_explain, Rules.QUORUM, Rules.PODIUM_POINTS.joinToString("/"), Rules.CHALLENGE_ENTRY_POINTS),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (!c.closed) {
                     Button({ vm.open(Screen.Create(c.id)) }, enabled = !entered) {
-                        Text(if (entered) "You're in ✅" else "Enter the challenge")
+                        Text(stringResource(if (entered) Res.string.challenge_in else Res.string.challenge_enter))
                     }
                 }
                 if (pair != null) {
-                    SectionTitle("Who is on fire")
+                    SectionTitle(stringResource(Res.string.challenge_who_on_fire))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf("Look A" to pair.first, "Look B" to pair.second).forEach { (label, o) ->
+                        listOf(stringResource(Res.string.battles_look_a) to pair.first, stringResource(Res.string.battles_look_b) to pair.second).forEach { (label, o) ->
                             val other = if (o == pair.first) pair.second else pair.first
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 var viewing by remember { mutableStateOf(false) }
@@ -107,13 +111,13 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                             }
                         }
                     }
-                    Text("Vote on the outfit, not the person.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.challenge_vote_hint), style = MaterialTheme.typography.bodySmall)
                 }
                 if (c.closed && me != null) state.challengeShare(c.id, me)?.let { ShareRow(it) { m -> vm.toast(m) } }
-                SectionTitle(if (c.closed) "Final results" else "Entries")
+                SectionTitle(stringResource(if (c.closed) Res.string.challenge_final else Res.string.challenge_entries_title))
             }
         }
-        if (ranked.isEmpty()) item { EmptyState("No fits yet — be the first to drop") }
+        if (ranked.isEmpty()) item { EmptyState(stringResource(Res.string.challenge_no_fits)) }
         items(standings.withIndex().toList(), key = { it.value.outfit.id }) { (i, st) ->
             val o = st.outfit
             Row(
@@ -130,7 +134,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                     Text("@${state.user(o.authorId)?.handle}", fontWeight = FontWeight.SemiBold)
                     Text(o.caption, maxLines = 1, style = MaterialTheme.typography.bodySmall)
                 }
-                if (c.closed) Text(if (st.ranked) "${(st.winRate * 100).toInt()}% win" else "Not enough votes", style = MaterialTheme.typography.labelMedium)
+                if (c.closed) Text(if (st.ranked) stringResource(Res.string.challenge_win_rate, (st.winRate * 100).toInt()) else stringResource(Res.string.challenge_not_enough_votes), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -152,17 +156,17 @@ fun RanksScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Global", "Newcomers", "Friends", "${Rules.LAUNCH_CITY} 🏙️").forEachIndexed { i, l ->
+                    listOf(stringResource(Res.string.ranks_global), stringResource(Res.string.ranks_newcomers), stringResource(Res.string.ranks_friends), "${Rules.LAUNCH_CITY} 🏙️").forEachIndexed { i, l ->
                         FilterChip(mode == i, { mode = i }, { Text(l) })
                     }
                 }
                 Text(
-                    "Ranked by Drip Points earned in challenges and showdowns — never by followers.",
+                    stringResource(Res.string.ranks_explain),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        if (users.isEmpty()) item { EmptyState("Nobody here yet") }
+        if (users.isEmpty()) item { EmptyState(stringResource(Res.string.ranks_empty)) }
         items(users.withIndex().toList(), key = { it.value.id }) { (i, u) ->
             val stats = state.statsFor(u.id)
             Row(
@@ -173,10 +177,10 @@ fun RanksScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
                 Text("${i + 1}", Modifier.padding(end = 4.dp), fontWeight = FontWeight.Bold)
                 Avatar(u)
                 Column(Modifier.weight(1f)) {
-                    Text(u.displayName + if (u.id == me) " (you)" else "", fontWeight = FontWeight.SemiBold)
-                    Text("Drip Score ${stats.dripScore ?: "–"} · ${stats.battleWins}W-${stats.battleLosses}L", style = MaterialTheme.typography.bodySmall)
+                    Text(u.displayName + if (u.id == me) stringResource(Res.string.ranks_you) else "", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.ranks_score_line, stats.dripScore?.toString() ?: "–", stats.battleWins, stats.battleLosses), style = MaterialTheme.typography.bodySmall)
                 }
-                Text("${stats.points} pts", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.ranks_pts, stats.points), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         }
     }

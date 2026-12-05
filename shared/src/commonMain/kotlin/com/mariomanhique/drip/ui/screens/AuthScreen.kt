@@ -31,6 +31,9 @@ import com.mariomanhique.drip.data.repository.Seed
 import com.mariomanhique.drip.ui.DripLime
 import com.mariomanhique.drip.presentation.auth.AuthViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.ui.localizeMessage
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
@@ -47,19 +50,19 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
     ) {
         Text("DRIP", fontSize = 48.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
         Text(
-            "Unleash your style potential, drip by drip.",
+            stringResource(Res.string.auth_tagline),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (registering) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.auth_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         OutlinedTextField(
-            email, { email = it }, label = { Text("Email") }, singleLine = true,
+            email, { email = it }, label = { Text(stringResource(Res.string.auth_email)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            password, { password = it }, label = { Text("Password") }, singleLine = true,
+            password, { password = it }, label = { Text(stringResource(Res.string.auth_password)) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
@@ -67,10 +70,10 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
         if (registering) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Checkbox(ageOk, { ageOk = it })
-                Text("I am ${com.mariomanhique.drip.domain.Rules.MIN_AGE} or older", fontSize = 14.sp)
+                Text(stringResource(Res.string.auth_age_confirm, com.mariomanhique.drip.domain.Rules.MIN_AGE), fontSize = 14.sp)
             }
         }
-        vm.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+        vm.message?.let { Text(localizeMessage(it), color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
         Button(
             enabled = !busy,
             onClick = {
@@ -83,25 +86,25 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (busy) "Please wait…" else if (registering) "Create account" else "Sign in") }
+        ) { Text(stringResource(if (busy) Res.string.auth_wait else if (registering) Res.string.auth_create else Res.string.auth_sign_in)) }
         OutlinedButton(
             enabled = !busy,
             onClick = { vm.consumeMessage(); vm.signInGoogle(registering, ageOk) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Continue with Google") }
+        ) { Text(stringResource(Res.string.auth_google)) }
         if (vm.appleSupported) {
             OutlinedButton(
                 enabled = !busy,
                 onClick = { vm.consumeMessage(); vm.signInApple(registering, ageOk) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Continue with Apple") }
+            ) { Text(stringResource(Res.string.auth_apple)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (registering) "Have an account?" else "New to Drip?")
-            TextButton({ registering = !registering }) { Text(if (registering) "Sign in" else "Register") }
+            Text(stringResource(if (registering) Res.string.auth_have_account else Res.string.auth_new_to_drip))
+            TextButton({ registering = !registering }) { Text(stringResource(if (registering) Res.string.auth_sign_in else Res.string.auth_register)) }
         }
         Text(
-            "Demo: type a handle (ama, rui, ines, joao, marta, pedro… or u1–u20) as the email / ${Seed.DEMO_PASSWORD}",
+            stringResource(Res.string.auth_demo_hint, Seed.DEMO_PASSWORD),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
