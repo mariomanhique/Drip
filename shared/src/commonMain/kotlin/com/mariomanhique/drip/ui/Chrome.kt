@@ -1,5 +1,7 @@
 package com.mariomanhique.drip.ui
 
+import com.mariomanhique.drip.presentation.navigation.Tab
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,34 +50,6 @@ fun Ticker() {
             color = Color.Black, size = 11, spacing = 4f,
         )
     }
-}
-
-@Composable
-fun DripHeader(state: DripState, vm: DripViewModel, showBack: Boolean) {
-    Column {
-        Ticker()
-        Row(
-            Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (showBack) Text("‹", fontSize = 28.sp, modifier = Modifier.clickable { vm.back() })
-            Text("🔥", fontSize = 20.sp)
-            Text("DRIP", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
-            Box(Modifier.weight(1f))
-            HeaderLink("Feed") { vm.selectTab(Tab.FEED) }
-            HeaderLink("Ranks") { vm.selectTab(Tab.RANKS) }
-            Box(
-                Modifier.background(DripLime).clickable { vm.selectTab(Tab.PROFILE) }.padding(horizontal = 14.dp, vertical = 10.dp),
-            ) { MonoLabel("@" + (state.currentUser?.handle ?: "me"), color = Color.Black, size = 12, spacing = 1f) }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF26262E)))
-    }
-}
-
-@Composable
-private fun HeaderLink(label: String, onClick: () -> Unit) {
-    MonoLabel(label, Modifier.clickable(onClick = onClick), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13, spacing = 2f)
 }
 
 @Composable

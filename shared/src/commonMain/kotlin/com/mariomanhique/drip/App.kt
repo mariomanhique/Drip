@@ -42,12 +42,11 @@ import com.mariomanhique.drip.ui.LocalPhotoPicker
 import com.mariomanhique.drip.ui.LocalSharer
 import com.mariomanhique.drip.ui.PhotoPicker
 import com.mariomanhique.drip.ui.Sharer
-import com.mariomanhique.drip.ui.DripHeader
 import com.mariomanhique.drip.ui.NativeTabBar
 import com.mariomanhique.drip.ui.DripTheme
-import com.mariomanhique.drip.ui.DripViewModel
-import com.mariomanhique.drip.ui.Screen
-import com.mariomanhique.drip.ui.Tab
+import com.mariomanhique.drip.presentation.AppViewModel
+import com.mariomanhique.drip.presentation.navigation.Screen
+import com.mariomanhique.drip.presentation.navigation.Tab
 import com.mariomanhique.drip.ui.screens.AuthScreen
 import com.mariomanhique.drip.ui.screens.BattlesScreen
 import com.mariomanhique.drip.ui.screens.ChallengeDetailScreen
@@ -86,10 +85,10 @@ fun App(
 @Composable
 private fun AppContent() {
     DripTheme {
-        val vm = koinViewModel<DripViewModel>()
+        val vm = koinViewModel<AppViewModel>()
         val state by vm.state.collectAsStateWithLifecycle()
         if (state.currentUserId == null) {
-            AuthHost(vm)
+            AuthHost()
             return@DripTheme
         }
         val snackbar = remember { SnackbarHostState() }
@@ -117,20 +116,20 @@ private fun AppContent() {
                     Box(if (floating) Modifier.padding(top = padding.calculateTopPadding()) else Modifier.padding(padding)) {
                         when (screen) {
                             null -> when (vm.tab) {
-                                Tab.FEED -> FeedScreen(state, vm, feedListState)
-                                Tab.BATTLES -> BattlesScreen(state, vm)
-                                Tab.CHALLENGES -> ChallengesScreen(state, vm)
-                                Tab.RANKS -> RanksScreen(state, vm)
-                                Tab.PROFILE -> ProfileScreen(state, state.currentUserId!!, vm)
+                                Tab.FEED -> FeedScreen(state, listState = feedListState)
+                                Tab.BATTLES -> BattlesScreen(state)
+                                Tab.CHALLENGES -> ChallengesScreen(state)
+                                Tab.RANKS -> RanksScreen(state)
+                                Tab.PROFILE -> ProfileScreen(state, state.currentUserId!!)
                             }
-                            is Screen.OutfitDetail -> OutfitDetailScreen(state, screen.outfitId, vm)
-                            is Screen.ChallengeDetail -> ChallengeDetailScreen(state, screen.challengeId, vm)
-                            is Screen.UserProfile -> ProfileScreen(state, screen.userId, vm)
-                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, vm)
-                            Screen.EditProfile -> EditProfileScreen(state, vm)
-                            Screen.Settings -> SettingsScreen(vm)
-                            Screen.Saved -> SavedScreen(state, vm)
-                            Screen.Moderation -> ModerationScreen(state, vm)
+                            is Screen.OutfitDetail -> OutfitDetailScreen(state, screen.outfitId)
+                            is Screen.ChallengeDetail -> ChallengeDetailScreen(state, screen.challengeId)
+                            is Screen.UserProfile -> ProfileScreen(state, screen.userId)
+                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId)
+                            Screen.EditProfile -> EditProfileScreen(state)
+                            Screen.Settings -> SettingsScreen()
+                            Screen.Saved -> SavedScreen(state)
+                            Screen.Moderation -> ModerationScreen(state)
                             Screen.Rules -> RulesScreen()
                         }
                     }
@@ -146,10 +145,10 @@ private fun AppContent() {
 }
 
 @Composable
-private fun AuthHost(vm: DripViewModel) = androidx.compose.material3.Surface(
+private fun AuthHost() = androidx.compose.material3.Surface(
     color = androidx.compose.material3.MaterialTheme.colorScheme.background,
     modifier = Modifier.fillMaxSize(),
-) { AuthScreen(vm) }
+) { AuthScreen() }
 
 /** Taps on empty space and scrolling both close the keyboard. */
 @Composable

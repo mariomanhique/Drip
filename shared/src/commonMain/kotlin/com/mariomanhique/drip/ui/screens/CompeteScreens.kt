@@ -36,16 +36,17 @@ import com.mariomanhique.drip.domain.rankChallenge
 import com.mariomanhique.drip.domain.statsFor
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.DripLime
-import com.mariomanhique.drip.ui.DripViewModel
+import com.mariomanhique.drip.presentation.challenges.ChallengesViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.PhotoViewer
 import com.mariomanhique.drip.ui.Pill
-import com.mariomanhique.drip.ui.Screen
+import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
 
 @Composable
-fun ChallengesScreen(state: DripState, vm: DripViewModel) {
+fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(state.challenges.sortedBy { it.closed }, key = { it.id }) { c ->
             Card(
@@ -69,7 +70,7 @@ fun ChallengesScreen(state: DripState, vm: DripViewModel) {
 }
 
 @Composable
-fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: DripViewModel) {
+fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesViewModel = koinViewModel()) {
     val c = state.challenges.firstOrNull { it.id == challengeId }
     if (c == null) { EmptyState("Challenge not found"); return }
     val standings = state.challengeStandings(c.id).filter { !state.isBlocked(it.outfit.authorId) }
@@ -136,7 +137,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: DripViewMod
 }
 
 @Composable
-fun RanksScreen(state: DripState, vm: DripViewModel) {
+fun RanksScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
     var mode by remember { mutableStateOf(0) }
     val me = state.currentUserId
     val users = state.users.filter { !state.isBlocked(it.id) }.filter {

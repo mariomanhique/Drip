@@ -1,0 +1,68 @@
+package com.mariomanhique.drip.presentation.navigation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mariomanhique.drip.domain.usecase.ObserveDripState
+import com.mariomanhique.drip.domain.usecase.RefreshClock
+
+enum class Tab(val label: String, val icon: String) {
+    FEED("Feed", "🏠"),
+    BATTLES("Vote", "⚔️"),
+    CHALLENGES("Challenges", "🏆"),
+    RANKS("Ranks", "👑"),
+    PROFILE("Me", "👤"),
+}
+
+/** Typed destinations pushed on top of the selected [Tab]. */
+sealed interface Screen {
+    data class OutfitDetail(val outfitId: String) : Screen
+    data class ChallengeDetail(val challengeId: String) : Screen
+    data class UserProfile(val userId: String) : Screen
+    data class Create(val challengeId: String? = null) : Screen
+    data object EditProfile : Screen
+    data object Settings : Screen
+    data object Saved : Screen
+    data object Moderation : Screen
+    data object Rules : Screen
+}
+
+/**
+ * Single owner of navigation state, injected into ViewModels so they can navigate without
+ * knowing about the UI (same idea as Now in Android's Navigator).
+ */
+class Navigator(
+    private val observeState: ObserveDripState,
+    private val refreshClock: RefreshClock,
+) {
+    var tab by mutableStateOf(Tab.FEED)
+        private set
+    val stack = mutableStateListOf<Screen>()
+
+    fun selectTab(tab: Tab) {
+        refreshClock()
+        this.tab = tab
+        stack.clear()
+    }
+
+    fun navigate(screen: Screen) {
+        if (stack.lastOrNull() != screen) stack.add(screen)
+    }
+
+    fun goBack(): Boolean {
+        if (stack.isEmpty()) return false
+        stack.removeAt(stack.lastIndex)
+        return true
+    }
+
+    fun openProfile(userId: String) {
+        if (userId == observeState().value.currentUserId) selectTab(Tab.PROFILE)
+        else navigate(Screen.UserProfile(userId))
+    }
+
+    fun reset() {
+        stack.clear()
+        tab = Tab.FEED
+    }
+}

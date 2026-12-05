@@ -1,0 +1,17 @@
+package com.mariomanhique.drip.presentation.battles
+
+import com.mariomanhique.drip.domain.usecase.GetNowMs
+import com.mariomanhique.drip.domain.usecase.VoteBattle
+import com.mariomanhique.drip.presentation.Messenger
+import com.mariomanhique.drip.presentation.ScreenViewModel
+import com.mariomanhique.drip.presentation.navigation.Navigator
+
+class BattlesViewModel(
+    private val voteBattle: VoteBattle,
+    private val getNowMs: GetNowMs,
+    navigator: Navigator,
+    messenger: Messenger,
+) : ScreenViewModel(navigator, messenger) {
+    fun nowMs() = getNowMs()
+    fun vote(battleId: String, outfitId: String) = notify(voteBattle(battleId, outfitId), "Vote locked in")
+}

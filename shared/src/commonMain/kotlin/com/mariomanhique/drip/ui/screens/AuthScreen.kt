@@ -27,18 +27,19 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedButton
-import com.mariomanhique.drip.data.Seed
+import com.mariomanhique.drip.data.repository.Seed
 import com.mariomanhique.drip.ui.DripLime
-import com.mariomanhique.drip.ui.DripViewModel
+import com.mariomanhique.drip.presentation.auth.AuthViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun AuthScreen(vm: DripViewModel) {
+fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
     var registering by rememberSaveable { mutableStateOf(true) }
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var ageOk by rememberSaveable { mutableStateOf(false) }
-    val busy = vm.authBusy
+    val busy = vm.busy
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),

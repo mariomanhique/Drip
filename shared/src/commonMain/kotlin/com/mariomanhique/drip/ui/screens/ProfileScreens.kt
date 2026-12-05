@@ -50,16 +50,20 @@ import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.BadgeChip
 import com.mariomanhique.drip.ui.CategoryChips
 import com.mariomanhique.drip.ui.DripLime
-import com.mariomanhique.drip.ui.DripViewModel
+import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
+import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
+import com.mariomanhique.drip.presentation.profile.ProfileViewModel
+import com.mariomanhique.drip.presentation.profile.SettingsViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.Pill
-import com.mariomanhique.drip.ui.Screen
+import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(state: DripState, userId: String, vm: DripViewModel) {
+fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinViewModel()) {
     val user = state.user(userId)
     if (user == null) { EmptyState("User not found"); return }
     val isMe = userId == state.currentUserId
@@ -96,7 +100,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: DripViewModel) {
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ vm.repo.toggleFollow(userId) }) { Text(if (state.isFollowing(userId)) "Following" else "Follow") }
+                Button({ vm.toggleFollow(userId) }) { Text(if (state.isFollowing(userId)) "Following" else "Follow") }
                 OutlinedButton({ vm.block(userId) }) { Text(if (state.isBlocked(userId)) "Unblock" else "Block") }
                 OutlinedButton({ reporting = true }) { Text("Report") }
             }
@@ -157,7 +161,7 @@ private fun Stat(value: String, label: String) {
 }
 
 @Composable
-fun EditProfileScreen(state: DripState, vm: DripViewModel) {
+fun EditProfileScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val me = state.currentUser ?: return
     var name by remember { mutableStateOf(me.displayName) }
     var bio by remember { mutableStateOf(me.bio) }
@@ -199,7 +203,7 @@ private val palettes = listOf(
 private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "👜", "⌚", "🧣", "👖")
 
 @Composable
-fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: DripViewModel) {
+fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitViewModel = koinViewModel()) {
     var caption by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(state.challenges.firstOrNull { it.id == challengeId }?.category ?: Category.STREETWEAR) }
     var palette by remember { mutableStateOf(palettes.first()) }
@@ -213,11 +217,6 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: DripViewModel
         challenge?.let { Pill("🏆 Entering: ${it.title}") }
         Box(Modifier.fillMaxWidth().height(320.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
             OutfitArt(preview, Modifier.matchParentSize())
-            if (photoUri != null) {
-                Box(Modifier.fillMaxWidth().height(70.dp).background(Color.Black.copy(alpha = 0.45f)), Alignment.Center) {
-                    Text("Face zone: crop it out", color = Color.White, style = MaterialTheme.typography.labelMedium)
-                }
-            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ picker.pick { if (it != null) photoUri = it } }, Modifier.weight(1f)) {
@@ -226,7 +225,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: DripViewModel
             if (photoUri != null) androidx.compose.material3.OutlinedButton({ photoUri = null }) { Text("Remove") }
         }
         Text(
-            "Neck-down photos only (RULES.md): keep faces out of frame, no beauty filters. Without a photo your look uses a colour mood and hero piece.",
+            "No beauty filters. Without a photo your look uses a colour mood and hero piece.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text("Caption") })
@@ -276,7 +275,7 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 }
 
 @Composable
-fun SettingsScreen(vm: DripViewModel) {
+fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text("Saved") }
         OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text("Community rules & point system") }
@@ -286,7 +285,7 @@ fun SettingsScreen(vm: DripViewModel) {
 }
 
 @Composable
-fun SavedScreen(state: DripState, vm: DripViewModel) {
+fun SavedScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val me = state.currentUser ?: return
     val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -317,7 +316,7 @@ fun RulesScreen() {
 }
 
 @Composable
-fun ModerationScreen(state: DripState, vm: DripViewModel) {
+fun ModerationScreen(state: DripState, vm: ModerationViewModel = koinViewModel()) {
     val open = state.reports.filter { it.status == ReportStatus.OPEN }
     val openChallenges = state.challenges.filter { !it.closed }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -330,8 +329,8 @@ fun ModerationScreen(state: DripState, vm: DripViewModel) {
                     Text("${r.targetType.name.lowercase()}: ${label ?: r.targetId}", fontWeight = FontWeight.SemiBold)
                     Text("Reason: ${r.reason}", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ vm.repo.resolveReport(r.id, true) }) { Text("Remove") }
-                        OutlinedButton({ vm.repo.resolveReport(r.id, false) }) { Text("Dismiss") }
+                        Button({ vm.resolveReport(r.id, true) }) { Text("Remove") }
+                        OutlinedButton({ vm.resolveReport(r.id, false) }) { Text("Dismiss") }
                     }
                 }
             }

@@ -1,4 +1,4 @@
-package com.mariomanhique.drip.data
+package com.mariomanhique.drip.data.repository
 
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.BattleStatus

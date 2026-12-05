@@ -1,8 +1,8 @@
 package com.mariomanhique.drip
 
-import com.mariomanhique.drip.data.Seed.DEMO_PASSWORD
-import com.mariomanhique.drip.data.DripRepository
-import com.mariomanhique.drip.data.Seed
+import com.mariomanhique.drip.data.repository.Seed.DEMO_PASSWORD
+import com.mariomanhique.drip.data.repository.InMemoryDripRepository
+import com.mariomanhique.drip.data.repository.Seed
 import com.mariomanhique.drip.domain.BattleStatus
 import com.mariomanhique.drip.domain.User
 import com.mariomanhique.drip.domain.Badge
@@ -21,14 +21,14 @@ import com.mariomanhique.drip.domain.nextChallengePair
 import com.mariomanhique.drip.domain.shareable
 
 class DripRepositoryTest {
-    private fun repoAs(handle: String) = DripRepository().also { assertNull(it.login(handle, DEMO_PASSWORD)) }
+    private fun repoAs(handle: String) = InMemoryDripRepository().also { assertNull(it.login(handle, DEMO_PASSWORD)) }
     private var t = 100L * Rules.DAY_MS
-    private fun crowdRepo(): DripRepository {
+    private fun crowdRepo(): InMemoryDripRepository {
         val base = Seed.state(t)
         val crowd = (1..25).map { User("v$it", "voter$it", "Voter $it", password = DEMO_PASSWORD, joinedAt = 0) }
-        return DripRepository(now = { t }, initial = base.copy(users = base.users + crowd))
+        return InMemoryDripRepository(now = { t }, initial = base.copy(users = base.users + crowd))
     }
-    private fun DripRepository.voteAs(handle: String, battle: String, outfit: String): String? {
+    private fun InMemoryDripRepository.voteAs(handle: String, battle: String, outfit: String): String? {
         logout(); login(handle, DEMO_PASSWORD); t += 10 * 60_000
         return vote(battle, outfit)
     }
@@ -36,7 +36,7 @@ class DripRepositoryTest {
 
     @Test
     fun registerValidatesInput() {
-        val repo = DripRepository()
+        val repo = InMemoryDripRepository()
         assertNotNull(repo.register("", "newbie", "secret1", true))
         assertNotNull(repo.register("New", "ab", "secret1", true))
         assertNotNull(repo.register("New", "ama", "secret1", true))
@@ -48,7 +48,7 @@ class DripRepositoryTest {
 
     @Test
     fun loginRejectsWrongPassword() {
-        assertNotNull(DripRepository().login("ama", "nope"))
+        assertNotNull(InMemoryDripRepository().login("ama", "nope"))
     }
 
     @Test
@@ -173,7 +173,7 @@ class DripRepositoryTest {
         assertNotNull(repo.publish(" ", Category.STREETWEAR, palette, "🧥", null))
     }
 
-    private fun DripRepository.judgeAs(handle: String, challenge: String): String? {
+    private fun InMemoryDripRepository.judgeAs(handle: String, challenge: String): String? {
         logout(); login(handle, DEMO_PASSWORD)
         val pair = state.value.nextChallengePair(state.value.currentUserId!!, challenge, t) ?: return "no pair"
         val (w, l) = listOf(pair.first, pair.second).sortedBy { it.id }

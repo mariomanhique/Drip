@@ -49,15 +49,16 @@ import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.CategoryChips
 import com.mariomanhique.drip.ui.DripLime
-import com.mariomanhique.drip.ui.DripViewModel
+import com.mariomanhique.drip.presentation.feed.FeedViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.Pill
-import com.mariomanhique.drip.ui.Screen
+import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
 
 @Composable
-fun FeedScreen(state: DripState, vm: DripViewModel, listState: LazyListState = rememberLazyListState()) {
+fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState()) {
     var category by vm.feedCategory
     var followingOnly by vm.feedFollowingOnly
     val outfits = state.visibleOutfits()
@@ -83,7 +84,7 @@ fun FeedScreen(state: DripState, vm: DripViewModel, listState: LazyListState = r
 }
 
 @Composable
-fun OutfitCard(state: DripState, outfit: Outfit, vm: DripViewModel) {
+fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
     val author = state.user(outfit.authorId)
     val me = state.currentUserId
     var showComments by remember { mutableStateOf(false) }
@@ -108,7 +109,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: DripViewModel) {
         )
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val given = me != null && me in outfit.propsFrom
-            TextButton({ vm.repo.toggleProps(outfit.id) }, enabled = outfit.authorId != me) {
+            TextButton({ vm.toggleProps(outfit.id) }, enabled = outfit.authorId != me) {
                 androidx.compose.material3.Icon(
                     if (given) com.mariomanhique.drip.ui.FireFilled else com.mariomanhique.drip.ui.FireOutlined,
                     contentDescription = "Fire",
@@ -128,7 +129,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: DripViewModel) {
             }
             Spacer(Modifier.weight(1f))
             val saved = me != null && me in outfit.savedBy
-            androidx.compose.material3.IconButton({ vm.repo.toggleSave(outfit.id) }) {
+            androidx.compose.material3.IconButton({ vm.toggleSave(outfit.id) }) {
                 androidx.compose.material3.Icon(
                     if (saved) com.mariomanhique.drip.ui.BookmarkFilled else com.mariomanhique.drip.ui.BookmarkOutlined,
                     "Save", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
@@ -152,7 +153,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: DripViewModel) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(state: DripState, outfit: Outfit, vm: DripViewModel, onDismiss: () -> Unit) {
+private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val me = state.currentUserId?.let { state.user(it) }
     androidx.compose.material3.ModalBottomSheet(
@@ -192,14 +193,14 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: DripViewModel, o
                     placeholder = { Text("What do you think of this?") },
                     shape = RoundedCornerShape(24.dp), minLines = 1, maxLines = 5,
                 )
-                TextButton({ vm.repo.addComment(outfit.id, text); text = "" }, enabled = text.isNotBlank()) { Text("Post") }
+                TextButton({ vm.addComment(outfit.id, text); text = "" }, enabled = text.isNotBlank()) { Text("Post") }
             }
         }
     }
 }
 
 @Composable
-fun OutfitDetailScreen(state: DripState, outfitId: String, vm: DripViewModel) {
+fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinViewModel()) {
     val outfit = state.outfit(outfitId)
     if (outfit == null) { EmptyState("Fit not found"); return }
     val me = state.currentUserId
@@ -231,7 +232,7 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: DripViewModel) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(comment, { comment = it }, Modifier.weight(1f), placeholder = { Text("Add a comment") }, singleLine = true)
-                Button({ vm.repo.addComment(outfit.id, comment); comment = "" }, enabled = comment.isNotBlank()) { Text("Send") }
+                Button({ vm.addComment(outfit.id, comment); comment = "" }, enabled = comment.isNotBlank()) { Text("Send") }
             }
         }
     }

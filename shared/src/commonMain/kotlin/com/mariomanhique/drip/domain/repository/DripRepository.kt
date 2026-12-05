@@ -1,4 +1,4 @@
-package com.mariomanhique.drip.data
+package com.mariomanhique.drip.domain.repository
 
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.DripState
@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * What the UI needs from a data source. Mutators return an error message, or null on success.
- * The in-memory [DripRepository] answers synchronously; [RemoteRepository] is optimistic and
+ * The in-memory implementation answers synchronously; the remote one is optimistic and
  * reports server rejections later through [messages].
  */
-interface DripStore {
+interface DripRepository {
     val state: StateFlow<DripState>
     val messages: Flow<String> get() = emptyFlow()
 
