@@ -33,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,8 +107,10 @@ private fun AppContent() {
         val screen = vm.stack.lastOrNull()
         BackHandler(enabled = screen != null) { vm.back() }
         val feedListState = androidx.compose.foundation.lazy.rememberLazyListState()
-        val floating = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
-        val barInset = if (floating) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+        val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
+        val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
+        val barInset = if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        else if (floating) com.mariomanhique.drip.ui.FloatingBarHeight + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
@@ -118,8 +121,22 @@ private fun AppContent() {
                     snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barInset)) },
                 ) { padding ->
                     Box(if (floating) Modifier.padding(top = padding.calculateTopPadding()) else Modifier.padding(padding)) {
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = screen to vm.tab,
+                            transitionSpec = {
+                                val push = targetState.first != null && initialState.first == null
+                                val pop = targetState.first == null && initialState.first != null
+                                val enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) +
+                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(220, delayMillis = 60), initialScale = if (pop) 1.03f else 0.96f)
+                                val exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) +
+                                    if (push) androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.98f)
+                                    else androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.99f)
+                                enter togetherWith exit
+                            },
+                            label = "content",
+                        ) { (screen, tab) ->
                         when (screen) {
-                            null -> when (vm.tab) {
+                            null -> when (tab) {
                                 Tab.FEED -> FeedScreen(state, listState = feedListState)
                                 Tab.BATTLES -> BattlesScreen(state)
                                 Tab.CHALLENGES -> ChallengesScreen(state)
@@ -135,6 +152,7 @@ private fun AppContent() {
                             Screen.Saved -> SavedScreen(state)
                             Screen.Moderation -> ModerationScreen(state)
                             Screen.Rules -> RulesScreen()
+                        }
                         }
                     }
                 }
