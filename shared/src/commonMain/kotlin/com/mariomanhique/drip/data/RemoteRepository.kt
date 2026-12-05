@@ -178,6 +178,7 @@ class RemoteRepository(private val backend: Backend) : DripStore {
                 handle = d.data.str("handle").orEmpty(),
                 displayName = d.data.str("displayName").orEmpty(),
                 bio = d.data.str("bio").orEmpty(),
+                photoUri = d.data.str("photoUrl"),
                 interests = d.data.strings("interests").mapNotNull { category(it) }.toSet(),
                 joinedAt = d.data.long("joinedAt") ?: 0,
                 city = d.data.str("city") ?: "Porto",
@@ -288,7 +289,7 @@ class RemoteRepository(private val backend: Backend) : DripStore {
     private fun call(name: String, args: JsonObject) =
         backend.call(name, args.toString()) { _, error -> fail(error) }
 
-    override fun updateProfile(displayName: String, bio: String, interests: Set<Category>): String? {
+    override fun updateProfile(displayName: String, bio: String, interests: Set<Category>, photoUri: String?): String? {
         val uid = me ?: return "Not signed in"
         if (displayName.isBlank()) return "Name can't be empty"
         write(
@@ -300,6 +301,12 @@ class RemoteRepository(private val backend: Backend) : DripStore {
             },
             merge = true,
         )
+        if (photoUri != null) {
+            backend.upload("users/$uid/avatar", photoUri) { url, error ->
+                if (url != null) write("users/$uid", buildJsonObject { put("photoUrl", url) }, merge = true)
+                else fail(error ?: "Photo upload failed")
+            }
+        }
         return null
     }
 

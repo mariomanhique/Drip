@@ -116,7 +116,9 @@ fun Avatar(user: User, size: Dp = 36.dp) {
         Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(DripViolet, DripLime))),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (user.photoUri != null) {
+            AsyncImage(user.photoUri, user.displayName, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        } else Text(
             user.displayName.take(1).uppercase(),
             color = Color.Black,
             fontWeight = FontWeight.Bold,

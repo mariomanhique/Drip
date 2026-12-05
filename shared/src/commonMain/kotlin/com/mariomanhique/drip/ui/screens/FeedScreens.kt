@@ -66,7 +66,7 @@ fun FeedScreen(state: DripState, vm: DripViewModel, listState: LazyListState = r
 
     LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) }, { vm.selectTab(com.mariomanhique.drip.ui.Tab.RANKS) })
+            com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
         }
         item {
             Column {
