@@ -1,5 +1,7 @@
 package com.mariomanhique.drip.ui
 
+import com.mariomanhique.drip.presentation.navigation.Tab
+
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap

@@ -1,0 +1,63 @@
+package com.mariomanhique.drip.domain.usecase
+
+import com.mariomanhique.drip.domain.Category
+import com.mariomanhique.drip.domain.ReportTarget
+import com.mariomanhique.drip.domain.repository.DripRepository
+
+class ToggleFollow(private val repo: DripRepository) {
+    operator fun invoke(userId: String) = repo.toggleFollow(userId)
+}
+
+class ToggleBlock(private val repo: DripRepository) {
+    operator fun invoke(userId: String) = repo.toggleBlock(userId)
+}
+
+class ToggleProps(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String) = repo.toggleProps(outfitId)
+}
+
+class ToggleSave(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String) = repo.toggleSave(outfitId)
+}
+
+class AddComment(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, text: String) = repo.addComment(outfitId, text)
+}
+
+class PublishOutfit(private val repo: DripRepository) {
+    operator fun invoke(
+        caption: String,
+        category: Category,
+        palette: List<Long>,
+        emoji: String,
+        challengeId: String?,
+        constraintOk: Boolean,
+        photoUri: String?,
+    ): String? = repo.publish(caption, category, palette, emoji, challengeId, constraintOk, photoUri)
+}
+
+class StartBattle(private val repo: DripRepository) {
+    operator fun invoke(myOutfitId: String): String? = repo.startBattle(myOutfitId)
+}
+
+class VoteBattle(private val repo: DripRepository) {
+    operator fun invoke(battleId: String, outfitId: String): String? = repo.vote(battleId, outfitId)
+}
+
+class VoteChallenge(private val repo: DripRepository) {
+    operator fun invoke(challengeId: String, winnerId: String, loserId: String): String? =
+        repo.voteChallenge(challengeId, winnerId, loserId)
+}
+
+class CloseChallenge(private val repo: DripRepository) {
+    operator fun invoke(challengeId: String): String? = repo.closeChallenge(challengeId)
+}
+
+class ReportContent(private val repo: DripRepository) {
+    operator fun invoke(type: ReportTarget, targetId: String, reason: String): String? =
+        repo.report(type, targetId, reason)
+}
+
+class ResolveReport(private val repo: DripRepository) {
+    operator fun invoke(reportId: String, actioned: Boolean) = repo.resolveReport(reportId, actioned)
+}

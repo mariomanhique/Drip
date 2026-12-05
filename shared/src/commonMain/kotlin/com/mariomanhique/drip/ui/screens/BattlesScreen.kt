@@ -1,5 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
+import org.koin.compose.viewmodel.koinViewModel
+import com.mariomanhique.drip.presentation.battles.BattlesViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,7 +43,7 @@ import com.mariomanhique.drip.ui.OutfitArt
  * and only battles they are eligible for. Participants see a read-only status card for their own showdowns.
  */
 @Composable
-fun BattlesScreen(state: DripState, vm: com.mariomanhique.drip.ui.DripViewModel) {
+fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
     val me = state.currentUserId ?: return
     val now = vm.nowMs()
     val toVote = state.votableBattles(me, now)
@@ -65,7 +67,7 @@ fun BattlesScreen(state: DripState, vm: com.mariomanhique.drip.ui.DripViewModel)
 }
 
 @Composable
-private fun VoteCard(state: DripState, battle: Battle, vm: com.mariomanhique.drip.ui.DripViewModel) {
+private fun VoteCard(state: DripState, battle: Battle, vm: BattlesViewModel) {
     val a = state.outfit(battle.outfitAId) ?: return
     val b = state.outfit(battle.outfitBId ?: return) ?: return
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -88,7 +90,7 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
 }
 
 @Composable
-private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: com.mariomanhique.drip.ui.DripViewModel) {
+private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: BattlesViewModel) {
     val mineId = listOf(battle.outfitAId, battle.outfitBId).firstOrNull { state.outfit(it ?: "")?.authorId == me } ?: battle.outfitAId
     val won = battle.winnerOutfitId == mineId
     val status = when (battle.status) {

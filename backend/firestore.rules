@@ -11,7 +11,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow update: if me() == uid
-        && onlyChanges(['displayName', 'bio', 'interests'])
+        && onlyChanges(['displayName', 'bio', 'interests', 'photoUrl'])
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 40
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 160;
       allow create, delete: if false;

@@ -1,5 +1,6 @@
-package com.mariomanhique.drip.data
+package com.mariomanhique.drip.data.repository
 
+import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Constraint
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Category
@@ -33,10 +34,10 @@ import com.mariomanhique.drip.domain.voteBlocker
  * Swap this class for a networked implementation once a backend exists; the UI only talks to it.
  */
 @OptIn(ExperimentalTime::class)
-class DripRepository(
+class InMemoryDripRepository(
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     initial: DripState = Seed.state(now()),
-) : DripStore {
+) : DripRepository {
     private val _state = MutableStateFlow(initial)
     override val state: StateFlow<DripState> = _state.asStateFlow()
 

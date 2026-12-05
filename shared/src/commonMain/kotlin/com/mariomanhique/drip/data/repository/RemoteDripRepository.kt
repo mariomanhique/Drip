@@ -1,6 +1,15 @@
-package com.mariomanhique.drip.data
+package com.mariomanhique.drip.data.repository
 
+import com.mariomanhique.drip.data.Backend
 import com.mariomanhique.drip.data.Backend.Companion.SERVER_TIME
+import com.mariomanhique.drip.data.local.LocalCache
+import com.mariomanhique.drip.data.local.NoCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.BattleStatus
 import com.mariomanhique.drip.domain.Category
@@ -38,12 +47,17 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
- * Firestore-backed [DripStore]. Listens to the collections the UI needs and rebuilds [DripState]
+ * Firestore-backed [DripRepository]. Listens to the collections the UI needs and rebuilds [DripState]
  * on every snapshot. Writes are optimistic (the Firestore SDK echoes them locally at once); server
  * rejections arrive later through [messages]. All [Backend] callbacks are expected on one thread.
  */
 @OptIn(ExperimentalTime::class)
-class RemoteRepository(private val backend: Backend) : DripStore {
+class RemoteDripRepository(
+    private val backend: Backend,
+    private val cache: LocalCache = NoCache,
+) : DripRepository {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     private class Doc(val id: String, val path: String, val data: JsonObject) {
         val segments get() = path.split('/')
     }
@@ -82,15 +96,32 @@ class RemoteRepository(private val backend: Backend) : DripStore {
         profileRequested = false
         raw = emptyMap()
         _state.value = DripState(currentUserId = uid)
+        hydrateFromCache(uid)
         startAll(uid)
         return null
     }
 
     override fun logout() {
         stopAll()
+        me?.let { uid -> scope.launch { cache.clear(uid) } }
         me = null
         raw = emptyMap()
         _state.value = DripState()
+    }
+
+    /** Shows the last known data straight away; live snapshots then replace it. */
+    private fun hydrateFromCache(uid: String) {
+        scope.launch {
+            val saved = runCatching { cache.load(uid) }.getOrDefault(emptyMap())
+            if (saved.isEmpty()) return@launch
+            val docs = saved.mapValues { (_, json) -> runCatching { parseDocs(json) }.getOrDefault(emptyList()) }
+            withContext(Dispatchers.Main.immediate) {
+                if (me != uid) return@withContext
+                // Live snapshots that already arrived win over the cached ones.
+                raw = docs + raw
+                rebuild()
+            }
+        }
     }
 
     private fun stopAll() {
@@ -119,6 +150,7 @@ class RemoteRepository(private val backend: Backend) : DripStore {
         listening += key
         backend.listen(key, path, group, field, value, { json ->
             raw = raw + (key to parseDocs(json))
+            me?.let { uid -> scope.launch { runCatching { cache.save(uid, key, json) } } }
             if (key == "users") {
                 usersLoaded = true
                 ensureProfile()
