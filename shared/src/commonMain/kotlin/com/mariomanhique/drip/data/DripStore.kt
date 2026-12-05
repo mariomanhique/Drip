@@ -23,7 +23,7 @@ interface DripStore {
     fun login(handle: String, password: String): String?
     fun linkAccount(uid: String, email: String, displayName: String): String?
     fun logout()
-    fun updateProfile(displayName: String, bio: String, interests: Set<Category>): String?
+    fun updateProfile(displayName: String, bio: String, interests: Set<Category>, photoUri: String? = null): String?
 
     fun toggleFollow(userId: String)
     fun toggleBlock(userId: String)

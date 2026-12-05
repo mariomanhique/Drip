@@ -28,6 +28,7 @@ data class User(
     val votesCast: Int = 0,
     val showdownsStarted: Int = 0,
     val city: String = Rules.LAUNCH_CITY,
+    val photoUri: String? = null,
     val pointsTotal: Int? = null,
 ) {
     /** Drip Score stays hidden until enough rated battles make it meaningful. */

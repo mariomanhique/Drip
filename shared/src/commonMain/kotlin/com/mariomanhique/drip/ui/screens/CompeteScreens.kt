@@ -94,7 +94,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: DripViewMod
                     }
                 }
                 if (pair != null) {
-                    SectionTitle("Which outfit is better?")
+                    SectionTitle("Who is on fire")
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf("Look A" to pair.first, "Look B" to pair.second).forEach { (label, o) ->
                             val other = if (o == pair.first) pair.second else pair.first

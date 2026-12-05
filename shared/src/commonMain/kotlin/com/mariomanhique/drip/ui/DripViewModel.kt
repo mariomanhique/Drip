@@ -31,6 +31,7 @@ sealed interface Screen {
     data class Create(val challengeId: String? = null) : Screen
     data object EditProfile : Screen
     data object Settings : Screen
+    data object Saved : Screen
     data object Moderation : Screen
     data object Rules : Screen
 }
@@ -144,8 +145,8 @@ class DripViewModel(
         tab = Tab.FEED
     }
 
-    fun saveProfile(name: String, bio: String, interests: Set<Category>) {
-        if (notify(repo.updateProfile(name, bio, interests), "Profile saved")) back()
+    fun saveProfile(name: String, bio: String, interests: Set<Category>, photoUri: String? = null) {
+        if (notify(repo.updateProfile(name, bio, interests, photoUri), "Profile saved")) back()
     }
 
     fun publish(caption: String, category: Category, palette: List<Long>, emoji: String, challengeId: String?, constraintOk: Boolean = false, photoUri: String? = null) {

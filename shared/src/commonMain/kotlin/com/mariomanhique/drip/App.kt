@@ -61,6 +61,7 @@ import com.mariomanhique.drip.ui.screens.ProfileScreen
 import com.mariomanhique.drip.ui.screens.RanksScreen
 import com.mariomanhique.drip.ui.screens.RulesScreen
 import com.mariomanhique.drip.ui.screens.SettingsScreen
+import com.mariomanhique.drip.ui.screens.SavedScreen
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +129,7 @@ private fun AppContent() {
                             is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, vm)
                             Screen.EditProfile -> EditProfileScreen(state, vm)
                             Screen.Settings -> SettingsScreen(vm)
+                            Screen.Saved -> SavedScreen(state, vm)
                             Screen.Moderation -> ModerationScreen(state, vm)
                             Screen.Rules -> RulesScreen()
                         }

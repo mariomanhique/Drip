@@ -79,7 +79,7 @@ private fun HeaderLink(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun HeroBlock(onDrop: () -> Unit, onRanks: () -> Unit) {
+fun HeroBlock(onDrop: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().border(1.dp, Color(0xFF26262E)).background(Color(0xFF0D0D11)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -99,9 +99,6 @@ fun HeroBlock(onDrop: () -> Unit, onRanks: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.background(DripLime).clickable(onClick = onDrop).padding(horizontal = 20.dp, vertical = 18.dp)) {
                 MonoLabel("✦  Drop a fit", color = Color.Black, size = 14, spacing = 2f)
-            }
-            Box(Modifier.border(1.dp, Color(0xFF3A3A44)).clickable(onClick = onRanks).padding(horizontal = 20.dp, vertical = 18.dp)) {
-                MonoLabel("♛  See the ranks", color = Color(0xFFF4F1E8), size = 14, spacing = 2f)
             }
         }
     }

@@ -97,12 +97,12 @@ class DripRepository(
 
     override fun logout() = _state.update { it.copy(currentUserId = null) }
 
-    override fun updateProfile(displayName: String, bio: String, interests: Set<Category>): String? = mutate { s ->
+    override fun updateProfile(displayName: String, bio: String, interests: Set<Category>, photoUri: String?): String? = mutate { s ->
         val me = s.currentUser ?: return@mutate s.fail("Not signed in")
         if (displayName.isBlank()) return@mutate s.fail("Name can't be empty")
         s.copy(
             users = s.users.map {
-                if (it.id == me.id) it.copy(displayName = displayName.trim(), bio = bio.trim(), interests = interests) else it
+                if (it.id == me.id) it.copy(displayName = displayName.trim(), bio = bio.trim(), interests = interests, photoUri = photoUri ?: it.photoUri) else it
             },
         ).ok()
     }

@@ -162,13 +162,19 @@ fun EditProfileScreen(state: DripState, vm: DripViewModel) {
     var name by remember { mutableStateOf(me.displayName) }
     var bio by remember { mutableStateOf(me.bio) }
     var interests by remember { mutableStateOf(me.interests) }
+    var photoUri by remember { mutableStateOf<String?>(null) }
+    val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Avatar(me.copy(photoUri = photoUri ?: me.photoUri), 96.dp)
+            OutlinedButton({ picker.pick { if (it != null) photoUri = it } }) { Text(if (me.photoUri == null && photoUri == null) "Add photo" else "Change photo") }
+        }
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
         OutlinedTextField(bio, { bio = it }, Modifier.fillMaxWidth(), label = { Text("Bio") })
         SectionTitle("Style interests")
         Text("Used to personalise your feed and challenges.", style = MaterialTheme.typography.bodySmall)
         InterestPicker(interests) { interests = it }
-        Button({ vm.saveProfile(name, bio, interests) }, Modifier.fillMaxWidth()) { Text("Save") }
+        Button({ vm.saveProfile(name, bio, interests, photoUri) }, Modifier.fillMaxWidth()) { Text("Save") }
     }
 }
 
@@ -272,9 +278,26 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 @Composable
 fun SettingsScreen(vm: DripViewModel) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text("Saved") }
         OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text("Community rules & point system") }
         OutlinedButton({ vm.open(Screen.Moderation) }, Modifier.fillMaxWidth()) { Text("Moderation queue (demo)") }
         Button({ vm.logout() }, Modifier.fillMaxWidth()) { Text("Log out") }
+    }
+}
+
+@Composable
+fun SavedScreen(state: DripState, vm: DripViewModel) {
+    val me = state.currentUser ?: return
+    val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle("Saved")
+        if (saved.isEmpty()) Text("Nothing saved yet. Tap the bookmark on a post to keep it here.")
+        saved.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
