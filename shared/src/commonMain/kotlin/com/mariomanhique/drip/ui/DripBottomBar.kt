@@ -55,7 +55,7 @@ private fun AndroidBottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
             NavigationBarItem(
                 selected = isSelected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(TabIcons.of(tab, isSelected), contentDescription = tab.label) },
+                icon = { Icon(TabIcons.of(tab, isSelected), contentDescription = tab.localizedLabel()) },
             )
         }
     }
@@ -79,7 +79,7 @@ private fun IosBottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
                 ) {
                     Icon(
                         TabIcons.of(tab, isSelected),
-                        contentDescription = tab.label,
+                        contentDescription = tab.localizedLabel(),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(28.dp),
                     )

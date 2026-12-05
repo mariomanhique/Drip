@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mariomanhique.drip.domain.DripState
+import com.mariomanhique.drip.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MonoLabel(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, size: Int = 12, spacing: Float = 3f) {
@@ -45,7 +47,7 @@ fun MonoLabel(text: String, modifier: Modifier = Modifier, color: Color = Color.
 fun Ticker() {
     Box(Modifier.fillMaxWidth().background(DripLime).statusBarsPadding().padding(vertical = 8.dp)) {
         MonoLabel(
-            "◆ Post your ensemble   ◆ Rank style points   ◆ Cop the crown   ◆ Drop the fit   ◆ Post your ensemble   ◆ Rank style points",
+            stringResource(Res.string.ticker),
             Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
             color = Color.Black, size = 11, spacing = 4f,
         )
@@ -61,10 +63,10 @@ fun HeroBlock(onDrop: () -> Unit) {
         //MonoLabel("Vol. 01 — Daily Ensemble", color = DripLime, size = 13, spacing = 5f)
         val big = TextStyle(fontSize = 60.sp, lineHeight = 56.sp, fontWeight = FontWeight.Black, letterSpacing = (-3).sp)
         Column {
-            Text("DROP THE", style = big, color = Color(0xFFF4F1E8))
-            Text("FIT.", style = big, color = DripLime)
-            Text("COP THE", style = big.copy(drawStyle = Stroke(width = 3f)), color = Color(0xFFF4F1E8))
-            Text("CROWN.", style = big, color = DripPink)
+            Text(stringResource(Res.string.hero_drop_the), style = big, color = Color(0xFFF4F1E8))
+            Text(stringResource(Res.string.hero_fit), style = big, color = DripLime)
+            Text(stringResource(Res.string.hero_cop_the), style = big.copy(drawStyle = Stroke(width = 3f)), color = Color(0xFFF4F1E8))
+            Text(stringResource(Res.string.hero_crown), style = big, color = DripPink)
         }
         //Text(
           //  "Drop today's fit. Bank style points on every prop. Climb the ranks and unlock fashion icon badges. The drip community is watching.",
@@ -72,7 +74,7 @@ fun HeroBlock(onDrop: () -> Unit) {
         //)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.background(DripLime).clickable(onClick = onDrop).padding(horizontal = 20.dp, vertical = 18.dp)) {
-                MonoLabel("✦  Drop a fit", color = Color.Black, size = 14, spacing = 2f)
+                MonoLabel(stringResource(Res.string.hero_drop_a_fit), color = Color.Black, size = 14, spacing = 2f)
             }
         }
     }

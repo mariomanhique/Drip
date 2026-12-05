@@ -27,6 +27,9 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.ui.localizeMessage
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -93,9 +96,10 @@ private fun AppContent() {
         }
         val snackbar = remember { SnackbarHostState() }
         val message = vm.message
+        val shown = message?.let { localizeMessage(it) }
         LaunchedEffect(message) {
-            if (message != null) {
-                snackbar.showSnackbar(message)
+            if (shown != null) {
+                snackbar.showSnackbar(shown)
                 vm.consumeMessage()
             }
         }
@@ -174,6 +178,6 @@ private fun BackBar(onBack: () -> Unit) {
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp)
                 .clickable(onClick = onBack).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) { Text("‹  Back", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) }
+        ) { Text(stringResource(Res.string.back), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) }
     }
 }

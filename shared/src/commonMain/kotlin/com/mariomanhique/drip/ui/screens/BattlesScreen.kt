@@ -37,6 +37,8 @@ import com.mariomanhique.drip.domain.participantsOf
 import com.mariomanhique.drip.domain.votableBattles
 import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
+import com.mariomanhique.drip.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Anonymous, randomised voting (RULES.md section 3). Voters see "Look A / Look B" with no names, no live counts
@@ -52,15 +54,15 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text(
-                "Pick the harder fit. Votes are anonymous and results stay hidden until the showdown closes.",
+                stringResource(Res.string.battles_intro),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (toVote.isEmpty()) item { EmptyState("Nothing to vote on right now — check back soon") }
+        if (toVote.isEmpty()) item { EmptyState(stringResource(Res.string.battles_empty)) }
         items(toVote, key = { "v${it.id}" }) { VoteCard(state, it, vm) }
         if (mine.isNotEmpty()) {
-            item { Text("Your showdowns", style = MaterialTheme.typography.titleMedium) }
+            item { Text(stringResource(Res.string.battles_yours), style = MaterialTheme.typography.titleMedium) }
             items(mine, key = { "m${it.id}" }) { OwnBattleCard(state, it, me, vm) }
         }
     }
@@ -72,8 +74,8 @@ private fun VoteCard(state: DripState, battle: Battle, vm: BattlesViewModel) {
     val b = state.outfit(battle.outfitBId ?: return) ?: return
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Side("Look A", a, Modifier.weight(1f)) { vm.vote(battle.id, a.id) }
-            Side("Look B", b, Modifier.weight(1f)) { vm.vote(battle.id, b.id) }
+            Side(stringResource(Res.string.battles_look_a), a, Modifier.weight(1f)) { vm.vote(battle.id, a.id) }
+            Side(stringResource(Res.string.battles_look_b), b, Modifier.weight(1f)) { vm.vote(battle.id, b.id) }
         }
     }
 }
@@ -85,7 +87,7 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutfitArt(outfit, Modifier.fillMaxWidth().height(180.dp).clickable { viewing = true }, 56)
         Text(outfit.caption, maxLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onVote, Modifier.fillMaxWidth()) { Text("Vote $label") }
+        Button(onVote, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.battles_vote, label)) }
     }
 }
 
@@ -93,17 +95,17 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
 private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: BattlesViewModel) {
     val mineId = listOf(battle.outfitAId, battle.outfitBId).firstOrNull { state.outfit(it ?: "")?.authorId == me } ?: battle.outfitAId
     val won = battle.winnerOutfitId == mineId
-    val status = when (battle.status) {
-        BattleStatus.WAITING -> "⏳ Finding a fair opponent"
-        BattleStatus.VOTING -> "🗳️ Voting is open — you can't interact with it"
-        BattleStatus.UNDER_REVIEW -> "🔍 Under review"
-        BattleStatus.VOID -> "No result (not enough votes or no opponent)"
+    val status = stringResource(when (battle.status) {
+        BattleStatus.WAITING -> Res.string.battle_waiting
+        BattleStatus.VOTING -> Res.string.battle_voting
+        BattleStatus.UNDER_REVIEW -> Res.string.battle_review
+        BattleStatus.VOID -> Res.string.battle_void
         BattleStatus.CLOSED -> when {
-            battle.draw -> "🤝 Draw"
-            won -> "🏆 You won"
-            else -> "You lost this one"
+            battle.draw -> Res.string.battle_draw
+            won -> Res.string.battle_won
+            else -> Res.string.battle_lost
         }
-    }
+    })
     val opponent = (listOf(battle.outfitAId, battle.outfitBId).firstOrNull { it != null && it != mineId })
         ?.let { state.outfit(it) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

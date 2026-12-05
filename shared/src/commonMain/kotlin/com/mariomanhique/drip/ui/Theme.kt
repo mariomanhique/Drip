@@ -37,6 +37,8 @@ import com.mariomanhique.drip.domain.Badge
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.Outfit
 import com.mariomanhique.drip.domain.User
+import com.mariomanhique.drip.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 val DripViolet = Color(0xFF8B5CF6)
 val DripLime = Color(0xFFA6FF00)
@@ -104,7 +106,7 @@ fun OutfitArt(
         } else Text(outfit.emoji, fontSize = emojiSize.sp)
         if (outfit.hidden) {
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.7f)), Alignment.Center) {
-                Text("Hidden pending review", color = Color.White)
+                Text(stringResource(Res.string.hidden_pending_review), color = Color.White)
             }
         }
     }
@@ -151,9 +153,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun CategoryChips(selected: Category?, onSelect: (Category?) -> Unit, allowAll: Boolean = true) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (allowAll) FilterChip(selected == null, { onSelect(null) }, { Text("All") })
+        if (allowAll) FilterChip(selected == null, { onSelect(null) }, { Text(stringResource(Res.string.all)) })
         Category.entries.forEach {
-            FilterChip(selected == it, { onSelect(it) }, { Text("${it.emoji} ${it.label}") })
+            val label = it.localizedLabel()
+            FilterChip(selected == it, { onSelect(it) }, { Text("${it.emoji} $label") })
         }
     }
 }
@@ -162,7 +165,7 @@ fun CategoryChips(selected: Category?, onSelect: (Category?) -> Unit, allowAll: 
 fun BadgeChip(badge: Badge, earned: Boolean = true) {
     AssistChip(
         onClick = {},
-        label = { Text("${badge.emoji} ${badge.title} · ${badge.rarity.label}") },
+        label = { Text("${badge.emoji} ${badge.localizedTitle()} · ${badge.rarity.localizedLabel()}") },
         modifier = Modifier.padding(end = 6.dp),
         enabled = earned,
     )
