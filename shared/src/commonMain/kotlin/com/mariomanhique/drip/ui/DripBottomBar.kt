@@ -11,6 +11,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -47,16 +55,41 @@ fun DripBottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
     else if (LocalIosStyle.current) IosBottomBar(selected, onSelect) else AndroidBottomBar(selected, onSelect)
 }
 
+/** Height of the floating pill plus its gap above the system navigation bar. */
+val FloatingBarHeight = 56.dp + 12.dp
+
 @Composable
 private fun AndroidBottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
-    NavigationBar {
-        Tab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            NavigationBarItem(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                icon = { Icon(TabIcons.of(tab, isSelected), contentDescription = tab.localizedLabel()) },
-            )
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp)
+                .shadow(8.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = null, indication = null) { onSelect(tab) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val scale by androidx.compose.animation.core.animateFloatAsState(
+                        if (isSelected) 1.18f else 1f,
+                        androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f),
+                        label = "tabScale",
+                    )
+                    val alpha by androidx.compose.animation.core.animateFloatAsState(if (isSelected) 1f else 0.6f, label = "tabAlpha")
+                    Icon(
+                        TabIcons.of(tab, isSelected),
+                        contentDescription = tab.localizedLabel(),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                        modifier = Modifier.size(26.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                    )
+                }
+            }
         }
     }
 }
