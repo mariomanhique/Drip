@@ -133,6 +133,17 @@ data class AppNotification(
     val read: Boolean = false,
 )
 
+/** A 24h photo story. [viewerIds] is only populated for the author's own stories. */
+data class Story(
+    val id: String,
+    val authorId: String,
+    val photoUri: String,
+    val createdAt: Long,
+    val expiresAt: Long,
+    val viewerIds: List<String> = emptyList(),
+    val seen: Boolean = false,
+)
+
 data class DripState(
     val currentUserId: String? = null,
     val users: List<User> = emptyList(),
@@ -145,6 +156,7 @@ data class DripState(
     val reports: List<Report> = emptyList(),
     val ledger: List<PointEvent> = emptyList(),
     val notifications: List<AppNotification> = emptyList(),
+    val stories: List<Story> = emptyList(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
@@ -152,6 +164,17 @@ data class DripState(
     val currentUser: User? get() = users.firstOrNull { it.id == currentUserId }
 
     fun user(id: String): User? = users.firstOrNull { it.id == id }
+    /** Active stories grouped per author: own first, then people I follow with unseen ones first. */
+    fun storyGroups(now: Long): List<Pair<String, List<Story>>> {
+        val me = currentUserId ?: return emptyList()
+        val groups = stories.filter { it.expiresAt > now && !isBlocked(it.authorId) && (it.authorId == me || isFollowing(it.authorId)) }
+            .groupBy { it.authorId }.mapValues { (_, l) -> l.sortedBy { it.createdAt } }
+        return groups.toList().sortedWith(
+            compareBy<Pair<String, List<Story>>> { it.first != me }.thenBy { it.second.all { s -> s.seen } }
+                .thenByDescending { it.second.last().createdAt },
+        )
+    }
+
     fun outfit(id: String): Outfit? = outfits.firstOrNull { it.id == id }
 
     fun isBlocked(userId: String): Boolean =

@@ -53,6 +53,7 @@ import com.mariomanhique.drip.presentation.AppViewModel
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.presentation.navigation.Tab
 import com.mariomanhique.drip.ui.screens.AuthScreen
+import com.mariomanhique.drip.ui.screens.StoryViewerHost
 import com.mariomanhique.drip.ui.screens.BattlesScreen
 import com.mariomanhique.drip.ui.screens.ChallengeDetailScreen
 import com.mariomanhique.drip.ui.screens.ChallengesScreen
@@ -170,6 +171,7 @@ private fun AppContent() {
                     }
                 }
             }
+            StoryViewerHost(state)
             if (floating) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }

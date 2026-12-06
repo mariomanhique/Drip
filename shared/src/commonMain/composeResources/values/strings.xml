@@ -296,4 +296,9 @@
     <string name="notif_props">gave props to your fit</string>
     <string name="notif_comment">commented: %1$s</string>
     <string name="notif_follow">started following you</string>
+    <string name="story_your">Your story</string>
+    <string name="story_viewers">Viewers</string>
+    <string name="story_no_viewers">No views yet</string>
+    <string name="story_delete">Delete story</string>
+    <string name="story_close">Close</string>
 </resources>

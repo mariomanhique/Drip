@@ -77,6 +77,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
 
     LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { FeedTopBar(state.unreadNotifications, { vm.open(Screen.Search) }) { vm.open(Screen.Notifications) } }
+        item { StoriesRow(state) }
         item {
             com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
         }

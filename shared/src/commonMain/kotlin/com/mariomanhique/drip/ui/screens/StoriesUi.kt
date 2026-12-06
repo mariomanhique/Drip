@@ -1,0 +1,208 @@
+package com.mariomanhique.drip.ui.screens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.mariomanhique.drip.domain.DripState
+import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.presentation.feed.StoriesViewModel
+import com.mariomanhique.drip.ui.Avatar
+import com.mariomanhique.drip.ui.DripLime
+import com.mariomanhique.drip.ui.DripViolet
+import com.mariomanhique.drip.ui.LocalPhotoPicker
+import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
+
+private const val STORY_MS = 5000
+
+@Composable
+fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
+    val me = state.currentUserId ?: return
+    val picker = LocalPhotoPicker.current
+    val groups = state.storyGroups(Clock.System.now().toEpochMilliseconds())
+    val mine = groups.firstOrNull { it.first == me }
+    val others = groups.filter { it.first != me }
+
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        item(key = "me") {
+            state.user(me)?.let { meUser -> StoryTile(
+                user = meUser,
+                label = stringResource(Res.string.story_your),
+                ring = if (mine != null) RingState.UNSEEN else RingState.NONE,
+                showPlus = true,
+                onClick = { if (mine != null) vm.view(me) else picker.pick { it?.let(vm::post) } },
+                onPlus = { picker.pick { it?.let(vm::post) } },
+            ) }
+        }
+        items(others, key = { it.first }) { (author, stories) ->
+            state.user(author)?.let { u -> StoryTile(
+                user = u,
+                label = state.user(author)?.displayName.orEmpty(),
+                ring = if (stories.all { it.seen }) RingState.SEEN else RingState.UNSEEN,
+                onClick = { vm.view(author) },
+            ) }
+        }
+    }
+}
+
+private enum class RingState { NONE, SEEN, UNSEEN }
+
+@Composable
+private fun StoryTile(
+    user: com.mariomanhique.drip.domain.User,
+    label: String,
+    ring: RingState,
+    onClick: () -> Unit,
+    showPlus: Boolean = false,
+    onPlus: () -> Unit = {},
+) {
+    Column(Modifier.width(68.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            val ringMod = when (ring) {
+                RingState.UNSEEN -> Modifier.border(2.5.dp, Brush.linearGradient(listOf(DripViolet, DripLime)), CircleShape)
+                RingState.SEEN -> Modifier.border(2.dp, Color.Gray.copy(alpha = 0.5f), CircleShape)
+                RingState.NONE -> Modifier
+            }
+            Box(ringMod.padding(4.dp)) { Avatar(user, 56.dp) }
+            if (showPlus) Box(
+                Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(DripLime).clickable(onClick = onPlus),
+                contentAlignment = Alignment.Center,
+            ) { Text("+", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+        }
+        Text(label, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Immersive full-screen viewer, drawn above everything while [StoriesViewModel.viewingAuthor] is set. */
+@Composable
+fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
+    val author = vm.viewingAuthor.value ?: return
+    val me = state.currentUserId
+    val stories = state.stories.filter { it.authorId == author && it.expiresAt > Clock.System.now().toEpochMilliseconds() }
+        .sortedBy { it.createdAt }
+    if (stories.isEmpty()) {
+        LaunchedEffect(Unit) { vm.close() }
+        return
+    }
+    val firstUnseen = remember(author) { stories.indexOfFirst { !it.seen }.coerceAtLeast(0) }
+    var index by remember(author) { mutableIntStateOf(firstUnseen) }
+    var paused by remember { mutableStateOf(false) }
+    var showViewers by remember { mutableStateOf(false) }
+    val i = index.coerceIn(0, stories.lastIndex)
+    val story = stories[i]
+    val progress = remember(story.id) { Animatable(0f) }
+
+    LaunchedEffect(story.id) { vm.viewed(story.id) }
+    LaunchedEffect(story.id, paused) {
+        if (paused) return@LaunchedEffect
+        try {
+            progress.animateTo(1f, tween(((1f - progress.value) * STORY_MS).toInt(), easing = LinearEasing))
+            if (i < stories.lastIndex) index = i + 1 else vm.close()
+        } catch (e: CancellationException) {
+            throw e
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(story.id) {
+        detectTapGestures(
+            onPress = { paused = true; tryAwaitRelease(); paused = false },
+            onTap = { offset ->
+                if (offset.x < size.width / 3) { if (i > 0) index = i - 1 else vm.close() }
+                else if (i < stories.lastIndex) index = i + 1 else vm.close()
+            },
+        )
+    }) {
+        AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                stories.forEachIndexed { n, _ ->
+                    val fill = when { n < i -> 1f; n == i -> progress.value; else -> 0f }
+                    Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
+                        Box(Modifier.fillMaxWidth(fill).height(3.dp).background(Color.White))
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.user(author)?.let { Avatar(it, 32.dp) }
+                Text(state.user(author)?.displayName.orEmpty(), color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton({ vm.close() }) { Text(stringResource(Res.string.story_close), color = Color.White) }
+            }
+        }
+        if (author == me) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp).background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton({ showViewers = true; paused = true }) {
+                    Text("👁 ${story.viewerIds.size}", color = Color.White)
+                }
+                TextButton({ vm.delete(story.id); if (stories.size == 1) vm.close() }) {
+                    Text(stringResource(Res.string.story_delete), color = Color(0xFFFF6B6B))
+                }
+            }
+        }
+    }
+
+    if (showViewers) AlertDialog(
+        onDismissRequest = { showViewers = false; paused = false },
+        confirmButton = { TextButton({ showViewers = false; paused = false }) { Text(stringResource(Res.string.story_close)) } },
+        title = { Text(stringResource(Res.string.story_viewers)) },
+        text = {
+            if (story.viewerIds.isEmpty()) Text(stringResource(Res.string.story_no_viewers), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                story.viewerIds.forEach { id ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.user(id)?.let { Avatar(it, 32.dp) }
+                        Text(state.user(id)?.displayName.orEmpty())
+                    }
+                }
+            }
+        },
+    )
+}

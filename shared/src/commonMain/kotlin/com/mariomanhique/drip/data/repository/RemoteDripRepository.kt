@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Battle
+import com.mariomanhique.drip.domain.Rules
+import com.mariomanhique.drip.domain.Story
 import com.mariomanhique.drip.domain.BattleStatus
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.Challenge
@@ -145,6 +147,9 @@ class RemoteDripRepository(
         listen("points", "pointEvents", field = "userId", value = uid)
         listen("saves", "users/$uid/saves")
         listen("notifications", "users/$uid/notifications")
+        listen("stories", "stories")
+        listen("myViews", "views", group = true, field = "viewerId", value = uid)
+        listen("storyViews", "views", group = true, field = "storyAuthorId", value = uid)
         listen("props", "props", group = true)
         listen("comments", "comments", group = true)
         listen("votes", "votes", group = true, field = "voterId", value = uid)
@@ -319,9 +324,19 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.at }
 
+        val seenIds = raw["myViews"].orEmpty().mapNotNull { it.segments.getOrNull(1) }.toSet()
+        val viewers = raw["storyViews"].orEmpty().groupBy({ it.segments.getOrNull(1).orEmpty() }, { it.data.str("viewerId").orEmpty() })
+        val stories = raw["stories"].orEmpty().mapNotNull { d ->
+            val url = d.data.str("photoUrl") ?: return@mapNotNull null
+            Story(
+                d.id, d.data.str("authorId").orEmpty(), url, d.data.long("createdAt") ?: nowMs(), d.data.long("expiresAt") ?: 0,
+                viewers[d.id].orEmpty().filter { it != uid }, d.id in seenIds,
+            )
+        }
+
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, entryStats = entryStats,
         )
     }
 
@@ -451,6 +466,36 @@ class RemoteDripRepository(
                 put("at", SERVER_TIME)
             },
         )
+    }
+
+    override fun postStory(photoUri: String) {
+        val uid = me ?: return
+        val id = "s_${uid}_${nowMs()}"
+        backend.upload("stories/$uid/$id", photoUri) { url, error ->
+            if (url == null) return@upload fail(error ?: "Photo upload failed")
+            write("stories/$id", buildJsonObject {
+                put("authorId", uid)
+                put("photoUrl", url)
+                put("createdAt", SERVER_TIME)
+                put("expiresAt", nowMs() + Rules.DAY_MS)
+            })
+        }
+    }
+
+    override fun markStoryViewed(storyId: String) {
+        val uid = me ?: return
+        val story = state.value.stories.firstOrNull { it.id == storyId } ?: return
+        if (story.authorId == uid || story.seen) return
+        write("stories/$storyId/views/$uid", buildJsonObject {
+            put("viewerId", uid)
+            put("storyAuthorId", story.authorId)
+            put("at", SERVER_TIME)
+        })
+    }
+
+    override fun deleteStory(storyId: String) {
+        if (state.value.stories.firstOrNull { it.id == storyId }?.authorId != me) return
+        backend.delete("stories/$storyId", ::fail)
     }
 
     override fun deleteOutfit(outfitId: String) {

@@ -4,6 +4,7 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { getStorage } from "firebase-admin/storage";
 import * as rules from "./rules";
 import { R, DAY } from "./rules";
 
@@ -381,4 +382,13 @@ export const onFollowed = onDocumentCreated({ document: "follows/{pair}", region
   const f = event.data?.data();
   if (!f) return;
   await notify(f.followedId, f.followerId, `follow_${f.followerId}`, { type: "FOLLOW" });
+});
+
+export const expireStories = onSchedule({ ...opts, schedule: "every 60 minutes" }, async () => {
+  const expired = await db.collection("stories").where("expiresAt", "<=", Date.now()).limit(200).get();
+  for (const d of expired.docs) {
+    const author = d.get("authorId") as string | undefined;
+    await db.recursiveDelete(d.ref);
+    if (author) await getStorage().bucket().file(`stories/${author}/${d.id}`).delete({ ignoreNotFound: true }).catch(() => undefined);
+  }
 });

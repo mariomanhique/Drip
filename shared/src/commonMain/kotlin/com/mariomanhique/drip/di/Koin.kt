@@ -20,6 +20,7 @@ import com.mariomanhique.drip.presentation.challenges.ChallengesViewModel
 import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
 import com.mariomanhique.drip.presentation.feed.FeedViewModel
 import com.mariomanhique.drip.presentation.feed.SearchViewModel
+import com.mariomanhique.drip.presentation.feed.StoriesViewModel
 import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
@@ -60,6 +61,9 @@ val useCaseModule = module {
     factoryOf(::AddComment)
     factoryOf(::DeleteOutfit)
     factoryOf(::SetOutfitArchived)
+    factoryOf(::PostStory)
+    factoryOf(::MarkStoryViewed)
+    factoryOf(::DeleteStory)
     factoryOf(::SetCommentsDisabled)
     factoryOf(::MarkNotificationsRead)
     factoryOf(::EditCaption)
@@ -88,6 +92,7 @@ val presentationModule = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::FeedViewModel)
+    viewModelOf(::StoriesViewModel)
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfileViewModel)
     viewModelOf(::SettingsViewModel)

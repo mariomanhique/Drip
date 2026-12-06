@@ -189,6 +189,9 @@ class InMemoryDripRepository(
         updateOwnOutfit(outfitId) { it.copy(commentsDisabled = disabled) }
 
     override fun markNotificationsRead() = Unit
+    override fun postStory(photoUri: String) = Unit
+    override fun markStoryViewed(storyId: String) = Unit
+    override fun deleteStory(storyId: String) = Unit
 
     override fun editCaption(outfitId: String, caption: String) {
         if (caption.isBlank()) return

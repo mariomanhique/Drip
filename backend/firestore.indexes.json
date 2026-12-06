@@ -105,6 +105,20 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "views",
+      "fieldPath": "viewerId",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "views",
+      "fieldPath": "storyAuthorId",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "votes",
       "fieldPath": "voterId",
       "indexes": [

@@ -60,6 +60,27 @@ service cloud.firestore {
       }
     }
 
+    // Stories: photo, expires after 24h (a scheduled function removes them). Views drive the viewer list.
+    match /stories/{sid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.authorId == me()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt <= request.time.toMillis() + 25 * 60 * 60 * 1000
+        && request.resource.data.photoUrl is string;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.authorId == me();
+      match /views/{viewer} {
+        allow read: if signedIn();
+        allow create: if signedIn() && viewer == me()
+          && request.resource.data.viewerId == me()
+          && request.resource.data.storyAuthorId == get(/databases/$(database)/documents/stories/$(sid)).data.authorId;
+        allow update, delete: if false;
+      }
+    }
+    match /{path=**}/views/{viewer} { allow read: if signedIn(); }
+
     match /outfits/{oid} {
       allow read: if signedIn();
       // Challenge entries use the id c_{challengeId}_{uid}: one entry per user per challenge.
