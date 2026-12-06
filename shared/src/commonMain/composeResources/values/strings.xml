@@ -287,6 +287,11 @@
     <string name="edit_caption_title">Edit caption</string>
     <string name="comments_turned_off">Comments are turned off</string>
     <string name="notifications">Notifications</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search by name or handle</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_clear">Clear all</string>
+    <string name="search_empty">No one found.</string>
     <string name="notifications_empty">Nothing yet. Props, comments and new followers show up here.</string>
     <string name="notif_props">gave props to your fit</string>
     <string name="notif_comment">commented: %1$s</string>

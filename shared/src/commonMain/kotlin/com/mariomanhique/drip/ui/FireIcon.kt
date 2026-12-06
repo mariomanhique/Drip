@@ -66,6 +66,15 @@ val BellOutlined: ImageVector = glyph("Bell", false) {
     arcTo(2f, 2f, 0f, false, false, 14f, 21f)
 }
 
+val SearchOutlined: ImageVector = glyph("Search", false) {
+    moveTo(10.5f, 3.5f)
+    arcTo(7f, 7f, 0f, true, true, 10.5f, 17.5f)
+    arcTo(7f, 7f, 0f, true, true, 10.5f, 3.5f)
+    close()
+    moveTo(15.5f, 15.5f)
+    lineTo(20.5f, 20.5f)
+}
+
 val CommentOutlined: ImageVector = bubble(false)
 val BookmarkOutlined: ImageVector = bookmark(false)
 val BookmarkFilled: ImageVector = bookmark(true)

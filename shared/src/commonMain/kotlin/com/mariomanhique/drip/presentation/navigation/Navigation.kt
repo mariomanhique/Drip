@@ -24,6 +24,7 @@ sealed interface Screen {
     data object EditProfile : Screen
     data object Settings : Screen
     data object Notifications : Screen
+    data object Search : Screen
     data object Saved : Screen
     data object Moderation : Screen
     data object Rules : Screen

@@ -19,6 +19,7 @@ import com.mariomanhique.drip.presentation.battles.BattlesViewModel
 import com.mariomanhique.drip.presentation.challenges.ChallengesViewModel
 import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
 import com.mariomanhique.drip.presentation.feed.FeedViewModel
+import com.mariomanhique.drip.presentation.feed.SearchViewModel
 import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
@@ -35,6 +36,8 @@ val dataModule = module {
     single { buildDripDatabase(platformDatabaseBuilder(this)) }
     single { settingsStore() }
     single { get<DripDatabase>().snapshotDao() }
+    single { get<DripDatabase>().recentSearchDao() }
+    single { com.mariomanhique.drip.data.local.RecentSearches(get()) }
     single<LocalCache> { RoomLocalCache(get()) }
     single<DripRepository> { getOrNull<Backend>()?.let { RemoteDripRepository(it, get()) } ?: InMemoryDripRepository() }
 }
@@ -85,6 +88,7 @@ val presentationModule = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::FeedViewModel)
+    viewModelOf(::SearchViewModel)
     viewModelOf(::ProfileViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CreateOutfitViewModel)

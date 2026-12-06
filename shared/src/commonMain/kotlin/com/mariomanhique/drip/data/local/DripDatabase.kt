@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
@@ -30,10 +31,39 @@ interface SnapshotDao {
     suspend fun clearUser(prefix: String)
 }
 
-@Database(entities = [SnapshotEntity::class], version = 1, exportSchema = true)
+/** A profile the user opened from search, scoped per signed-in account. */
+@Entity(tableName = "recent_searches", primaryKeys = ["uid", "userId"])
+data class RecentSearchEntity(
+    val uid: String,
+    val userId: String,
+    val searchedAt: Long,
+)
+
+@Dao
+interface RecentSearchDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: RecentSearchEntity)
+
+    @Query("SELECT userId FROM recent_searches WHERE uid = :uid ORDER BY searchedAt DESC LIMIT :limit")
+    fun observe(uid: String, limit: Int): kotlinx.coroutines.flow.Flow<List<String>>
+
+    @Query("DELETE FROM recent_searches WHERE uid = :uid AND userId = :userId")
+    suspend fun delete(uid: String, userId: String)
+
+    @Query("DELETE FROM recent_searches WHERE uid = :uid")
+    suspend fun clear(uid: String)
+}
+
+@Database(
+    entities = [SnapshotEntity::class, RecentSearchEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @ConstructedBy(DripDatabaseConstructor::class)
 abstract class DripDatabase : RoomDatabase() {
     abstract fun snapshotDao(): SnapshotDao
+    abstract fun recentSearchDao(): RecentSearchDao
 }
 
 @Suppress("KotlinNoActualForExpect")
