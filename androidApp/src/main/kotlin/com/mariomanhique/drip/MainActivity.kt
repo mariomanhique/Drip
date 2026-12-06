@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             App(
+                faceBlurrer = remember { AndroidFaceBlurrer(applicationContext) },
                 sharer = remember { AndroidSharer(applicationContext) },
                 photoPicker = remember {
                     com.mariomanhique.drip.ui.PhotoPicker { cb ->
