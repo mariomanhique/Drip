@@ -71,7 +71,11 @@
     <string name="show_history">Show points history</string>
     <string name="no_points">No points yet — enter a challenge or play a showdown.</string>
     <string name="fits">Fits</string>
+    <string name="tab_arena">Arena</string>
+    <string name="tab_archived">Archived</string>
     <string name="no_fits_dropped">No fits dropped yet</string>
+    <string name="no_compete_fits">No showdown or challenge fits yet</string>
+    <string name="no_archived_fits">Nothing archived</string>
     <string name="add_photo">Add photo</string>
     <string name="change_photo">Change photo</string>
     <string name="display_name">Display name</string>

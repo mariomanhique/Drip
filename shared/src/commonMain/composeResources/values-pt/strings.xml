@@ -71,7 +71,11 @@
     <string name="show_history">Mostrar histórico de pontos</string>
     <string name="no_points">Ainda sem pontos — entra num desafio ou joga um duelo.</string>
     <string name="fits">Fits</string>
+    <string name="tab_arena">Arena</string>
+    <string name="tab_archived">Arquivados</string>
     <string name="no_fits_dropped">Ainda não publicaste fits</string>
+    <string name="no_compete_fits">Ainda sem fits em showdowns ou desafios</string>
+    <string name="no_archived_fits">Nada arquivado</string>
     <string name="add_photo">Adicionar foto</string>
     <string name="change_photo">Alterar foto</string>
     <string name="display_name">Nome de apresentação</string>

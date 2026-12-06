@@ -80,7 +80,10 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     val isMe = userId == state.currentUserId
     val stats = state.statsFor(userId)
     val badges = state.badgesFor(userId)
-    val outfits = state.outfits.filter { it.authorId == userId && !it.hidden && (!it.archived || isMe) }
+    val mine = state.outfits.filter { it.authorId == userId && !it.hidden }
+    val outfits = mine.filter { !it.archived }
+    val battleIds = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
+    var tab by remember { mutableStateOf(0) }
     var showLedger by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
 
@@ -145,9 +148,36 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             }
         }
 
-        SectionTitle(stringResource(Res.string.fits))
-        if (outfits.isEmpty()) EmptyState(stringResource(Res.string.no_fits_dropped))
-        outfits.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
+        val tabs = listOfNotNull(
+            stringResource(Res.string.fits),
+            stringResource(Res.string.tab_arena),
+            if (isMe) stringResource(Res.string.tab_archived) else null,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { i, glyph ->
+                val selected = tab == i
+                Column(
+                    Modifier.weight(1f).clickable { tab = i }.padding(top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(glyph, style = MaterialTheme.typography.titleSmall,
+                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(2.dp)
+                        .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent))
+                }
+            }
+        }
+        val shown = when (tab) {
+            1 -> outfits.filter { it.challengeId != null || it.id in battleIds }
+            2 -> mine.filter { it.archived }
+            else -> outfits
+        }
+        if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
+            1 -> Res.string.no_compete_fits
+            2 -> Res.string.no_archived_fits
+            else -> Res.string.no_fits_dropped
+        }))
+        shown.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
