@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import com.mariomanhique.drip.ui.LocalPhotoPicker
 import com.mariomanhique.drip.ui.LocalSharer
@@ -83,7 +84,15 @@ fun App(
         com.mariomanhique.drip.ui.LocalIosStyle provides iosStyle,
         com.mariomanhique.drip.ui.LocalNativeTabBar provides nativeTabBar,
     ) {
-        Box(Modifier.dismissKeyboardOnOutsideInteraction()) { AppContent() }
+        val settings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
+        val language by settings.language.collectAsStateWithLifecycle(null)
+        language?.let { lang ->
+            // Re-create the tree so every string resource resolves in the new locale.
+            key(lang) {
+                com.mariomanhique.drip.data.local.applyPlatformLanguage(lang.tag)
+                Box(Modifier.dismissKeyboardOnOutsideInteraction()) { AppContent() }
+            }
+        }
     }
 }
 

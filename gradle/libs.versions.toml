@@ -25,11 +25,13 @@ kotlin = "2.4.21"
 room = "2.8.5"
 ksp = "2.3.15"
 sqlite = "2.6.2"
+datastore = "1.1.7"
 material3 = "1.12.0-alpha03"
 
 [libraries]
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore-preferences = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
 androidx-credentials-playServices = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }

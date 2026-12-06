@@ -59,6 +59,8 @@
     <string name="drop_a_fit">＋ Publicar um fit</string>
     <string name="edit">Editar</string>
     <string name="settings">Definições</string>
+    <string name="language">Idioma</string>
+    <string name="language_system">Padrão do sistema</string>
     <string name="follow">Seguir</string>
     <string name="unblock">Desbloquear</string>
     <string name="badges">Distintivos</string>

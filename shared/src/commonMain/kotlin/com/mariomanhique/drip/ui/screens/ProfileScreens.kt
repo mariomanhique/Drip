@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,6 +91,9 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
                 Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("@${user.handle}${if (user.country.isNotBlank()) " · ${user.country}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (isMe) androidx.compose.material3.IconButton({ vm.open(Screen.Settings) }) {
+                Text("⚙\uFE0E", style = MaterialTheme.typography.headlineSmall)
+            }
         }
         if (user.bio.isNotBlank()) Text(user.bio)
         if (user.interests.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -106,7 +110,6 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ vm.open(Screen.Create()) }) { Text(stringResource(Res.string.drop_a_fit)) }
                 OutlinedButton({ vm.open(Screen.EditProfile) }) { Text(stringResource(Res.string.edit)) }
-                OutlinedButton({ vm.open(Screen.Settings) }) { Text(stringResource(Res.string.settings)) }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,7 +324,26 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
+    val language by vm.language.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(stringResource(Res.string.language))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.mariomanhique.drip.data.local.AppLanguage.entries.forEach { option ->
+                androidx.compose.material3.FilterChip(
+                    selected = option == language,
+                    onClick = { vm.setLanguage(option) },
+                    label = {
+                        Text(
+                            when (option) {
+                                com.mariomanhique.drip.data.local.AppLanguage.SYSTEM -> stringResource(Res.string.language_system)
+                                com.mariomanhique.drip.data.local.AppLanguage.ENGLISH -> "English"
+                                com.mariomanhique.drip.data.local.AppLanguage.PORTUGUESE -> "Português"
+                            },
+                        )
+                    },
+                )
+            }
+        }
         OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.saved)) }
         OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.rules_and_points)) }
         OutlinedButton({ vm.open(Screen.Moderation) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.moderation_queue)) }

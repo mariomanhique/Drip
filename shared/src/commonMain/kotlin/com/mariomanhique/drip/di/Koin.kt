@@ -7,6 +7,7 @@ import com.mariomanhique.drip.data.local.LocalCache
 import com.mariomanhique.drip.data.local.RoomLocalCache
 import com.mariomanhique.drip.data.local.buildDripDatabase
 import com.mariomanhique.drip.data.local.platformDatabaseBuilder
+import com.mariomanhique.drip.data.local.settingsStore
 import com.mariomanhique.drip.data.repository.InMemoryDripRepository
 import com.mariomanhique.drip.data.repository.RemoteDripRepository
 import com.mariomanhique.drip.domain.repository.DripRepository
@@ -32,6 +33,7 @@ import org.koin.dsl.module
 
 val dataModule = module {
     single { buildDripDatabase(platformDatabaseBuilder(this)) }
+    single { settingsStore() }
     single { get<DripDatabase>().snapshotDao() }
     single<LocalCache> { RoomLocalCache(get()) }
     single<DripRepository> { getOrNull<Backend>()?.let { RemoteDripRepository(it, get()) } ?: InMemoryDripRepository() }
