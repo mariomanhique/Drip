@@ -3,8 +3,20 @@ package com.mariomanhique.drip.ui
 import androidx.compose.runtime.compositionLocalOf
 
 /** Opens the system gallery. [onPicked] gets a local file URI of the stored copy, or null if cancelled. */
-fun interface PhotoPicker {
+interface PhotoPicker {
     fun pick(onPicked: (String?) -> Unit)
+
+    /** Like [pick] but also offers videos. Defaults to photos only. */
+    fun pickMedia(onPicked: (PickedMedia?) -> Unit) = pick { onPicked(it?.let { uri -> PickedMedia(uri, false) }) }
+}
+
+data class PickedMedia(val uri: String, val isVideo: Boolean, val durationMs: Long = 0, val sizeBytes: Long = 0, val thumbUri: String? = null)
+
+const val MAX_VIDEO_MS = 30_000L
+const val MAX_VIDEO_BYTES = 50L * 1024 * 1024
+
+fun PhotoPicker(block: (onPicked: (String?) -> Unit) -> Unit): PhotoPicker = object : PhotoPicker {
+    override fun pick(onPicked: (String?) -> Unit) = block(onPicked)
 }
 
 val LocalPhotoPicker = compositionLocalOf { PhotoPicker { it(null) } }

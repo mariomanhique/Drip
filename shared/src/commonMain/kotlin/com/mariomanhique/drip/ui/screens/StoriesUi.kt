@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import com.mariomanhique.drip.ui.VideoPlayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -68,6 +70,13 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     val mine = groups.firstOrNull { it.first == me }
     val others = groups.filter { it.first != me }
 
+    val platform = coil3.compose.LocalPlatformContext.current
+    val thumbs = state.stories.mapNotNull { it.thumbUri }
+    LaunchedEffect(thumbs) {
+        val loader = coil3.SingletonImageLoader.get(platform)
+        thumbs.forEach { loader.enqueue(coil3.request.ImageRequest.Builder(platform).data(it).build()) }
+    }
+
     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         item(key = "me") {
             state.user(me)?.let { meUser -> StoryTile(
@@ -75,8 +84,8 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 label = stringResource(Res.string.story_your),
                 ring = if (mine != null) RingState.UNSEEN else RingState.NONE,
                 showPlus = true,
-                onClick = { if (mine != null) vm.view(me) else picker.pick { it?.let(vm::post) } },
-                onPlus = { picker.pick { it?.let(vm::post) } },
+                onClick = { if (mine != null) vm.view(me) else picker.pickMedia { it?.let(vm::post) } },
+                onPlus = { picker.pickMedia { it?.let(vm::post) } },
             ) }
         }
         items(others, key = { it.first }) { (author, stories) ->
@@ -133,31 +142,50 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     var index by remember(author) { mutableIntStateOf(firstUnseen) }
     var paused by remember { mutableStateOf(false) }
     var showViewers by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val i = index.coerceIn(0, stories.lastIndex)
     val story = stories[i]
     val progress = remember(story.id) { Animatable(0f) }
+    var playerMs by remember(story.id) { mutableStateOf(0L) }
+    val storyMs = when {
+        !story.isVideo -> STORY_MS
+        playerMs > 0 -> playerMs.toInt()
+        story.durationMs > 0 -> story.durationMs.toInt()
+        else -> STORY_MS
+    }
 
     LaunchedEffect(story.id) { vm.viewed(story.id) }
-    LaunchedEffect(story.id, paused) {
-        if (paused) return@LaunchedEffect
+    var ready by remember(story.id) { mutableStateOf(!story.isVideo) }
+    LaunchedEffect(story.id, paused, ready) {
+        if (paused || !ready) return@LaunchedEffect
         try {
-            progress.animateTo(1f, tween(((1f - progress.value) * STORY_MS).toInt(), easing = LinearEasing))
+            progress.animateTo(1f, tween(((1f - progress.value) * storyMs).toInt(), easing = LinearEasing))
             if (i < stories.lastIndex) index = i + 1 else vm.close()
         } catch (e: CancellationException) {
             throw e
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(story.id) {
-        detectTapGestures(
-            onPress = { paused = true; tryAwaitRelease(); paused = false },
-            onTap = { offset ->
-                if (offset.x < size.width / 3) { if (i > 0) index = i - 1 else vm.close() }
-                else if (i < stories.lastIndex) index = i + 1 else vm.close()
-            },
-        )
-    }) {
-        AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (story.isVideo) androidx.compose.runtime.key(story.id) { Box(Modifier.fillMaxSize()) {
+            VideoPlayer(story.photoUri, playing = !paused, onReady = { playerMs = it; ready = true }, modifier = Modifier.fillMaxSize())
+            if (!ready) story.thumbUri?.let { AsyncImage(it, null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Fit) }
+            if (!ready) androidx.compose.material3.CircularProgressIndicator(
+                Modifier.align(Alignment.Center), color = Color.White,
+            )
+        } }
+        else AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        // Overlay above the media so native video views can't swallow touches.
+        Box(Modifier.fillMaxSize().pointerInput(story.id, i) {
+            detectTapGestures(
+                onPress = { paused = true; tryAwaitRelease(); paused = false },
+                onLongPress = { },
+                onTap = { offset ->
+                    if (offset.x < size.width / 3) { if (i > 0) index = i - 1 else vm.close() }
+                    else if (i < stories.lastIndex) index = i + 1 else vm.close()
+                },
+            )
+        })
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 stories.forEachIndexed { n, _ ->
@@ -170,24 +198,40 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.user(author)?.let { Avatar(it, 32.dp) }
                 Text(state.user(author)?.displayName.orEmpty(), color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (author == me) TextButton({ confirmDelete = true; paused = true }) {
+                    Text(stringResource(Res.string.story_delete), color = Color(0xFFFF6B6B))
+                }
                 TextButton({ vm.close() }) { Text(stringResource(Res.string.story_close), color = Color.White) }
             }
         }
         if (author == me) {
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp).background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp).background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton({ showViewers = true; paused = true }) {
                     Text("👁 ${story.viewerIds.size}", color = Color.White)
                 }
-                TextButton({ vm.delete(story.id); if (stories.size == 1) vm.close() }) {
+                TextButton({ confirmDelete = true; paused = true }) {
                     Text(stringResource(Res.string.story_delete), color = Color(0xFFFF6B6B))
                 }
             }
         }
     }
+
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false; paused = false },
+        title = { Text(stringResource(Res.string.story_delete)) },
+        confirmButton = {
+            TextButton({
+                confirmDelete = false
+                vm.delete(story.id)
+                if (stories.size == 1) vm.close() else { index = i.coerceAtMost(stories.size - 2); paused = false }
+            }) { Text(stringResource(Res.string.story_delete), color = Color(0xFFFF6B6B)) }
+        },
+        dismissButton = { TextButton({ confirmDelete = false; paused = false }) { Text(stringResource(Res.string.story_close)) } },
+    )
 
     if (showViewers) AlertDialog(
         onDismissRequest = { showViewers = false; paused = false },

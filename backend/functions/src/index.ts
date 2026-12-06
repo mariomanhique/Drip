@@ -389,6 +389,10 @@ export const expireStories = onSchedule({ ...opts, schedule: "every 60 minutes" 
   for (const d of expired.docs) {
     const author = d.get("authorId") as string | undefined;
     await db.recursiveDelete(d.ref);
-    if (author) await getStorage().bucket().file(`stories/${author}/${d.id}`).delete({ ignoreNotFound: true }).catch(() => undefined);
+    if (author) {
+      for (const name of [d.id, `${d.id}_t`]) {
+        await getStorage().bucket().file(`stories/${author}/${name}`).delete({ ignoreNotFound: true }).catch(() => undefined);
+      }
+    }
   }
 });

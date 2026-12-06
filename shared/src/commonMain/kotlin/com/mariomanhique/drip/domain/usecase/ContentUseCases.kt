@@ -37,7 +37,7 @@ class SetCommentsDisabled(private val repo: DripRepository) {
 }
 
 class PostStory(private val repo: DripRepository) {
-    operator fun invoke(photoUri: String) = repo.postStory(photoUri)
+    operator fun invoke(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?) = repo.postStory(mediaUri, isVideo, durationMs, thumbUri)
 }
 
 class MarkStoryViewed(private val repo: DripRepository) {

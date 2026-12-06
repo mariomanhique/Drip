@@ -1,6 +1,13 @@
 package com.mariomanhique.drip
 
 import com.mariomanhique.drip.ui.PhotoPicker
+import com.mariomanhique.drip.ui.PickedMedia
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVAssetImageGenerator
+import platform.CoreMedia.CMTimeMake
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileSize
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDate
 import platform.Foundation.NSDocumentDirectory
@@ -23,7 +30,7 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-private class PickerDelegate(val onPicked: (String?) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+private class PickerDelegate(val video: Boolean, val onPicked: (String?) -> Unit, val onMedia: ((PickedMedia?) -> Unit)? = null) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, null)
         val result = didFinishPicking.firstOrNull() as? PHPickerResult
@@ -31,10 +38,35 @@ private class PickerDelegate(val onPicked: (String?) -> Unit) : NSObject(), PHPi
             onPicked(null)
             return
         }
+        if (result.itemProvider.hasItemConformingToTypeIdentifier("public.movie")) {
+            result.itemProvider.loadFileRepresentationForTypeIdentifier("public.movie") { tmp, _ ->
+                val media = tmp?.let { copyVideo(it) }
+                dispatch_async(dispatch_get_main_queue()) { onMedia?.invoke(media) }
+            }
+            return
+        }
         result.itemProvider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ ->
             val path = data?.let { UIImage.imageWithData(it) }?.let { save(it) }
-            dispatch_async(dispatch_get_main_queue()) { onPicked(path) }
+            dispatch_async(dispatch_get_main_queue()) {
+                if (onMedia != null) onMedia.invoke(path?.let { PickedMedia(it, false) }) else onPicked(path)
+            }
         }
+    }
+
+    // The provider's temp file is deleted when this callback returns, so copy it first.
+    @OptIn(ExperimentalForeignApi::class)
+    private fun copyVideo(src: NSURL): PickedMedia? {
+        val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return null
+        val ext = src.pathExtension?.lowercase()?.takeIf { it == "mp4" || it == "mov" } ?: "mov"
+        val path = "$dir/story_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.$ext"
+        val dest = NSURL.fileURLWithPath(path)
+        if (!NSFileManager.defaultManager.copyItemAtURL(src, dest, null)) return null
+        val seconds = CMTimeGetSeconds(AVURLAsset.URLAssetWithURL(dest, null).duration)
+        val size = (NSFileManager.defaultManager.attributesOfItemAtPath(path, null)?.get(NSFileSize) as? Number)?.toLong() ?: 0L
+        val gen = AVAssetImageGenerator(AVURLAsset.URLAssetWithURL(dest, null)).apply { appliesPreferredTrackTransform = true }
+        val cg = gen.copyCGImageAtTime(CMTimeMake(0, 600), null, null)
+        val thumb = cg?.let { save(UIImage.imageWithCGImage(it)) }
+        return PickedMedia(dest.absoluteString ?: return null, true, (seconds * 1000).toLong(), size, thumb)
     }
 
     @OptIn(ExperimentalForeignApi::class)
@@ -50,13 +82,17 @@ private class PickerDelegate(val onPicked: (String?) -> Unit) : NSObject(), PHPi
 private var activeDelegate: PickerDelegate? = null
 
 object IosPhotoPicker : PhotoPicker {
-    override fun pick(onPicked: (String?) -> Unit) {
+    override fun pick(onPicked: (String?) -> Unit) = present(false, { onPicked(it) }, null)
+
+    override fun pickMedia(onPicked: (PickedMedia?) -> Unit) = present(true, {}, onPicked)
+
+    private fun present(video: Boolean, onPicked: (String?) -> Unit, onMedia: ((PickedMedia?) -> Unit)?) {
         val config = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary()).apply {
-            filter = PHPickerFilter.imagesFilter
+            filter = if (video) PHPickerFilter.anyFilterMatchingSubfilters(listOf(PHPickerFilter.imagesFilter, PHPickerFilter.videosFilter)) else PHPickerFilter.imagesFilter
             selectionLimit = 1
         }
         val picker = PHPickerViewController(config)
-        val delegate = PickerDelegate { activeDelegate = null; onPicked(it) }
+        val delegate = PickerDelegate(video, { activeDelegate = null; onPicked(it) }, onMedia?.let { cb -> { m: PickedMedia? -> activeDelegate = null; cb(m) } })
         activeDelegate = delegate
         picker.delegate = delegate
         var vc: UIViewController? = UIApplication.sharedApplication.keyWindow?.rootViewController

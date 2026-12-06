@@ -45,7 +45,7 @@ interface DripRepository {
     fun setArchived(outfitId: String, archived: Boolean)
     fun setCommentsDisabled(outfitId: String, disabled: Boolean)
     fun markNotificationsRead()
-    fun postStory(photoUri: String)
+    fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?)
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)
     fun editCaption(outfitId: String, caption: String)

@@ -17,10 +17,18 @@ import org.koin.dsl.koinConfiguration
 class MainActivity : ComponentActivity() {
     private var onPicked: ((String?) -> Unit)? = null
 
+    private var onMedia: ((com.mariomanhique.drip.ui.PickedMedia?) -> Unit)? = null
+
     private val gallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val callback = onPicked
         onPicked = null
         callback?.invoke(uri?.let { copyToAppStorage(it) })
+    }
+
+    private val mediaGallery = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val callback = onMedia
+        onMedia = null
+        callback?.invoke(uri?.let { copyMedia(it) })
     }
 
     private fun copyToAppStorage(uri: android.net.Uri): String? = runCatching {
@@ -28,6 +36,27 @@ class MainActivity : ComponentActivity() {
         contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
         android.net.Uri.fromFile(file).toString()
     }.getOrNull()
+
+    private fun copyMedia(uri: android.net.Uri): com.mariomanhique.drip.ui.PickedMedia? {
+        val isVideo = contentResolver.getType(uri)?.startsWith("video/") == true
+        if (!isVideo) return copyToAppStorage(uri)?.let { com.mariomanhique.drip.ui.PickedMedia(it, false) }
+        return runCatching {
+            val file = java.io.File(filesDir, "story_${System.currentTimeMillis()}.mp4")
+            contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
+            val retriever = android.media.MediaMetadataRetriever()
+            var thumb: String? = null
+            val duration = try {
+                retriever.setDataSource(file.absolutePath)
+                retriever.getFrameAtTime(0)?.let { bmp ->
+                    val tf = java.io.File(filesDir, "story_${System.currentTimeMillis()}_t.jpg")
+                    tf.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+                    thumb = android.net.Uri.fromFile(tf).toString()
+                }
+                retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            } finally { retriever.release() }
+            com.mariomanhique.drip.ui.PickedMedia(android.net.Uri.fromFile(file).toString(), true, duration, file.length(), thumb)
+        }.getOrNull()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -42,9 +71,16 @@ class MainActivity : ComponentActivity() {
                 faceBlurrer = remember { AndroidFaceBlurrer(applicationContext) },
                 sharer = remember { AndroidSharer(applicationContext) },
                 photoPicker = remember {
-                    com.mariomanhique.drip.ui.PhotoPicker { cb ->
-                        onPicked = cb
-                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    object : com.mariomanhique.drip.ui.PhotoPicker {
+                        override fun pick(onPicked: (String?) -> Unit) {
+                            this@MainActivity.onPicked = onPicked
+                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+
+                        override fun pickMedia(onPicked: (com.mariomanhique.drip.ui.PickedMedia?) -> Unit) {
+                            onMedia = onPicked
+                            mediaGallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                        }
                     }
                 },
             )

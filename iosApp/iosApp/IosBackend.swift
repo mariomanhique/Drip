@@ -53,7 +53,11 @@ final class IosBackend: Backend {
         guard let url = URL(string: localUri) else { onDone(nil, "Bad file"); return }
         let ref = Storage.storage().reference().child(storagePath)
         let meta = StorageMetadata()
-        meta.contentType = "image/jpeg"
+        switch url.pathExtension.lowercased() {
+        case "mp4": meta.contentType = "video/mp4"
+        case "mov": meta.contentType = "video/quicktime"
+        default: meta.contentType = "image/jpeg"
+        }
         ref.putFile(from: url, metadata: meta) { _, error in
             if let error = error { onDone(nil, error.localizedDescription); return }
             ref.downloadURL { url, error in

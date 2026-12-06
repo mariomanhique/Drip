@@ -71,7 +71,11 @@ class AndroidBackend(private val context: Context) : Backend {
 
     override fun upload(storagePath: String, localUri: String, onDone: (String?, String?) -> Unit) {
         val uri = Uri.parse(localUri)
-        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+        val mime = context.contentResolver.getType(uri) ?: when (localUri.substringAfterLast('.', "").lowercase()) {
+            "mp4" -> "video/mp4"
+            "mov" -> "video/quicktime"
+            else -> "image/jpeg"
+        }
         val ref = FirebaseStorage.getInstance().reference.child(storagePath)
         val meta = StorageMetadata.Builder().setContentType(mime).build()
         ref.putFile(uri, meta)

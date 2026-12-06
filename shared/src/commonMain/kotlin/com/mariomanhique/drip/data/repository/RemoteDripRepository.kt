@@ -331,6 +331,7 @@ class RemoteDripRepository(
             Story(
                 d.id, d.data.str("authorId").orEmpty(), url, d.data.long("createdAt") ?: nowMs(), d.data.long("expiresAt") ?: 0,
                 viewers[d.id].orEmpty().filter { it != uid }, d.id in seenIds,
+                d.data.str("mediaType") == "video", d.data.long("durationMs") ?: 0, d.data.str("thumbUrl"),
             )
         }
 
@@ -468,17 +469,30 @@ class RemoteDripRepository(
         )
     }
 
-    override fun postStory(photoUri: String) {
+    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?) {
         val uid = me ?: return
         val id = "s_${uid}_${nowMs()}"
-        backend.upload("stories/$uid/$id", photoUri) { url, error ->
-            if (url == null) return@upload fail(error ?: "Photo upload failed")
+        val publish = { url: String, thumbUrl: String? ->
             write("stories/$id", buildJsonObject {
                 put("authorId", uid)
                 put("photoUrl", url)
+                if (thumbUrl != null) put("thumbUrl", thumbUrl)
+                put("mediaType", if (isVideo) "video" else "image")
+                put("durationMs", durationMs)
                 put("createdAt", SERVER_TIME)
                 put("expiresAt", nowMs() + Rules.DAY_MS)
             })
+        }
+        backend.upload("stories/$uid/$id", mediaUri) { url, error ->
+            if (url == null) return@upload fail(error ?: "Upload failed")
+            if (thumbUri == null) {
+                if (isVideo) fail("No preview frame generated")
+                return@upload publish(url, null)
+            }
+            backend.upload("stories/$uid/${id}_t", thumbUri) { thumbUrl, err ->
+                if (thumbUrl == null) fail("Preview upload failed: $err")
+                publish(url, thumbUrl)
+            }
         }
     }
 

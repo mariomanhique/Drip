@@ -133,7 +133,7 @@ data class AppNotification(
     val read: Boolean = false,
 )
 
-/** A 24h photo story. [viewerIds] is only populated for the author's own stories. */
+/** A 24h photo or short video story. [viewerIds] is only populated for the author's own stories. */
 data class Story(
     val id: String,
     val authorId: String,
@@ -142,6 +142,9 @@ data class Story(
     val expiresAt: Long,
     val viewerIds: List<String> = emptyList(),
     val seen: Boolean = false,
+    val isVideo: Boolean = false,
+    val durationMs: Long = 0,
+    val thumbUri: String? = null,
 )
 
 data class DripState(
