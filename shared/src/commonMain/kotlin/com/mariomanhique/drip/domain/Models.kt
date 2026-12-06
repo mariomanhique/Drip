@@ -121,6 +121,18 @@ data class Report(
 /** Every Drip Point is traceable to an entry here, so the rules stay transparent to users. */
 data class PointEvent(val userId: String, val points: Int, val reason: String, val at: Long = 0)
 
+enum class NotificationType { PROPS, COMMENT, FOLLOW }
+
+data class AppNotification(
+    val id: String,
+    val type: NotificationType,
+    val actorId: String,
+    val outfitId: String? = null,
+    val text: String? = null,
+    val at: Long = 0,
+    val read: Boolean = false,
+)
+
 data class DripState(
     val currentUserId: String? = null,
     val users: List<User> = emptyList(),
@@ -132,9 +144,11 @@ data class DripState(
     val blocks: Set<Pair<String, String>> = emptySet(),
     val reports: List<Report> = emptyList(),
     val ledger: List<PointEvent> = emptyList(),
+    val notifications: List<AppNotification> = emptyList(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
+    val unreadNotifications: Int get() = notifications.count { !it.read }
     val currentUser: User? get() = users.firstOrNull { it.id == currentUserId }
 
     fun user(id: String): User? = users.firstOrNull { it.id == id }

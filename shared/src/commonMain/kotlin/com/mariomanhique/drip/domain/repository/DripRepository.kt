@@ -44,6 +44,7 @@ interface DripRepository {
     fun deleteOutfit(outfitId: String)
     fun setArchived(outfitId: String, archived: Boolean)
     fun setCommentsDisabled(outfitId: String, disabled: Boolean)
+    fun markNotificationsRead()
     fun editCaption(outfitId: String, caption: String)
 
     fun startBattle(myOutfitId: String): String?

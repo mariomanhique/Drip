@@ -90,6 +90,14 @@ service cloud.firestore {
         allow delete: if signedIn() && resource.data.authorId == me();
       }
     }
+    match /users/{uid}/notifications/{nid} {
+      allow read, delete: if signedIn() && uid == me();
+      allow update: if signedIn() && uid == me() && onlyChanges(['read']);
+      allow create: if false;
+    }
+    match /users/{uid}/devices/{token} {
+      allow read, write: if signedIn() && uid == me();
+    }
     match /users/{uid}/saves/{oid} {
       allow read, write: if signedIn() && uid == me();
     }

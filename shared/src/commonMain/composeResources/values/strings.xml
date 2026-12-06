@@ -286,4 +286,9 @@
     <string name="delete_post_message">This can't be undone.</string>
     <string name="edit_caption_title">Edit caption</string>
     <string name="comments_turned_off">Comments are turned off</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_empty">Nothing yet. Props, comments and new followers show up here.</string>
+    <string name="notif_props">gave props to your fit</string>
+    <string name="notif_comment">commented: %1$s</string>
+    <string name="notif_follow">started following you</string>
 </resources>

@@ -54,6 +54,18 @@ private fun bookmark(filled: Boolean) = glyph("Bookmark", filled) {
     lineTo(12f, 15.5f); lineTo(6f, 20.5f); close()
 }
 
+val BellOutlined: ImageVector = glyph("Bell", false) {
+    moveTo(6f, 16.5f)
+    lineTo(6f, 11f)
+    arcTo(6f, 6f, 0f, false, true, 18f, 11f)
+    lineTo(18f, 16.5f)
+    lineTo(20f, 18.5f)
+    lineTo(4f, 18.5f)
+    close()
+    moveTo(10f, 21f)
+    arcTo(2f, 2f, 0f, false, false, 14f, 21f)
+}
+
 val CommentOutlined: ImageVector = bubble(false)
 val BookmarkOutlined: ImageVector = bookmark(false)
 val BookmarkFilled: ImageVector = bookmark(true)

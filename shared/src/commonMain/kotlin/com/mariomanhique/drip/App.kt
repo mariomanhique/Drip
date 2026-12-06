@@ -161,6 +161,7 @@ private fun AppContent() {
                             Screen.EditProfile -> EditProfileScreen(state)
                             Screen.Settings -> SettingsScreen()
                             Screen.Saved -> SavedScreen(state)
+                            Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
                             Screen.Moderation -> ModerationScreen(state)
                             Screen.Rules -> RulesScreen()
                         }

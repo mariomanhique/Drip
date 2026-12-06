@@ -36,6 +36,10 @@ class SetCommentsDisabled(private val repo: DripRepository) {
     operator fun invoke(outfitId: String, disabled: Boolean) = repo.setCommentsDisabled(outfitId, disabled)
 }
 
+class MarkNotificationsRead(private val repo: DripRepository) {
+    operator fun invoke() = repo.markNotificationsRead()
+}
+
 class EditCaption(private val repo: DripRepository) {
     operator fun invoke(outfitId: String, caption: String) = repo.editCaption(outfitId, caption)
 }

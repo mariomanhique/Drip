@@ -188,6 +188,8 @@ class InMemoryDripRepository(
     override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
         updateOwnOutfit(outfitId) { it.copy(commentsDisabled = disabled) }
 
+    override fun markNotificationsRead() = Unit
+
     override fun editCaption(outfitId: String, caption: String) {
         if (caption.isBlank()) return
         updateOwnOutfit(outfitId) { it.copy(caption = caption.trim().take(280)) }

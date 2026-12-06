@@ -4,6 +4,8 @@ import GoogleSignIn
 
 @main
 struct iOSApp: App {
+    // @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     init() {
         FirebaseApp.configure()
     }

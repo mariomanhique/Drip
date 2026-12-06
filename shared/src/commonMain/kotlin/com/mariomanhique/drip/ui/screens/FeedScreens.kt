@@ -2,6 +2,12 @@ package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,6 +76,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
         .filter { !followingOnly || state.isFollowing(it.authorId) }
 
     LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { FeedTopBar(state.unreadNotifications) { vm.open(Screen.Notifications) } }
         item {
             com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
         }
@@ -319,4 +326,19 @@ fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
         confirmButton = { TextButton({ onSubmit(reason) }) { Text(stringResource(Res.string.submit)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+@Composable
+private fun FeedTopBar(unread: Int, onBell: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Drip", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBell), contentAlignment = Alignment.Center) {
+            Icon(com.mariomanhique.drip.ui.BellOutlined, stringResource(Res.string.notifications), Modifier.size(26.dp))
+            if (unread > 0) Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 4.dp).size(if (unread > 9) 20.dp else 18.dp)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.error),
+                contentAlignment = Alignment.Center,
+            ) { Text(if (unread > 9) "9+" else unread.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        }
+    }
 }

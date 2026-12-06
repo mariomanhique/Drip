@@ -6,6 +6,7 @@ import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.domain.usecase.AddComment
 import com.mariomanhique.drip.domain.usecase.DeleteOutfit
+import com.mariomanhique.drip.domain.usecase.MarkNotificationsRead
 import com.mariomanhique.drip.domain.usecase.EditCaption
 import com.mariomanhique.drip.domain.usecase.ReportContent
 import com.mariomanhique.drip.domain.usecase.SetCommentsDisabled
@@ -30,12 +31,14 @@ class FeedViewModel(
     private val editCaption: EditCaption,
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
+    private val markNotificationsRead: MarkNotificationsRead,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
     val feedCategory: MutableState<Category?> = mutableStateOf(null)
     val feedFollowingOnly: MutableState<Boolean> = mutableStateOf(false)
 
+    fun markNotificationsRead() = markNotificationsRead.invoke()
     fun toggleProps(outfitId: String) = toggleProps.invoke(outfitId)
     fun toggleSave(outfitId: String) = toggleSave.invoke(outfitId)
     fun addComment(outfitId: String, text: String) = addComment.invoke(outfitId, text)

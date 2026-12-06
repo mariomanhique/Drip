@@ -23,6 +23,7 @@ sealed interface Screen {
     data class Create(val challengeId: String? = null) : Screen
     data object EditProfile : Screen
     data object Settings : Screen
+    data object Notifications : Screen
     data object Saved : Screen
     data object Moderation : Screen
     data object Rules : Screen

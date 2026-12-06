@@ -15,6 +15,8 @@ import com.mariomanhique.drip.domain.BattleStatus
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.Challenge
 import com.mariomanhique.drip.domain.ChallengeVote
+import com.mariomanhique.drip.domain.AppNotification
+import com.mariomanhique.drip.domain.NotificationType
 import com.mariomanhique.drip.domain.Comment
 import com.mariomanhique.drip.domain.Constraint
 import com.mariomanhique.drip.domain.DripState
@@ -95,6 +97,7 @@ class RemoteDripRepository(
         usersLoaded = false
         profileRequested = false
         raw = emptyMap()
+
         _state.value = DripState(currentUserId = uid)
         hydrateFromCache(uid)
         startAll(uid)
@@ -141,6 +144,7 @@ class RemoteDripRepository(
         listen("blocks", "blocks", field = "blockerId", value = uid)
         listen("points", "pointEvents", field = "userId", value = uid)
         listen("saves", "users/$uid/saves")
+        listen("notifications", "users/$uid/notifications")
         listen("props", "props", group = true)
         listen("comments", "comments", group = true)
         listen("votes", "votes", group = true, field = "voterId", value = uid)
@@ -307,9 +311,17 @@ class RemoteDripRepository(
             PointEvent(uid, it.data.int("points") ?: 0, it.data.str("reason").orEmpty(), it.data.long("at") ?: 0)
         }.sortedByDescending { it.at }
 
+        val notifications = raw["notifications"].orEmpty().mapNotNull { d ->
+            val type = NotificationType.entries.firstOrNull { it.name == d.data.str("type") } ?: return@mapNotNull null
+            AppNotification(
+                d.id, type, d.data.str("actorId").orEmpty(), d.data.str("outfitId"), d.data.str("text"),
+                d.data.long("at") ?: 0, d.data.bool("read") ?: false,
+            )
+        }.sortedByDescending { it.at }
+
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, entryStats = entryStats,
         )
     }
 
@@ -456,6 +468,13 @@ class RemoteDripRepository(
 
     override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
         updateOwnOutfit(outfitId, buildJsonObject { put("commentsDisabled", disabled) })
+
+    override fun markNotificationsRead() {
+        val uid = me ?: return
+        state.value.notifications.filter { !it.read }.forEach {
+            write("users/$uid/notifications/${it.id}", buildJsonObject { put("read", true) }, merge = true)
+        }
+    }
 
     override fun editCaption(outfitId: String, caption: String) {
         if (caption.isBlank()) return

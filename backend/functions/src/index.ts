@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, Firestore, getFirestore, Transaction } from "firebase-admin/firestore";
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import * as rules from "./rules";
@@ -330,4 +331,54 @@ export const onFollowWritten = onDocumentWritten({ document: "follows/{pair}", r
   batch.set(db.doc(`userStats/${d.followerId}`), { followingCount: FieldValue.increment(delta) }, { merge: true });
   batch.set(db.doc(`userStats/${d.followedId}`), { followerCount: FieldValue.increment(delta) }, { merge: true });
   await batch.commit();
+});
+
+/* ---------- Notifications (users/{uid}/notifications, written only by these triggers) ---------- */
+
+async function notify(to: string, actorId: string, id: string, data: Record<string, unknown>) {
+  if (!to || to === actorId) return;
+  // A fixed id per event means toggling a prop on and off never piles up duplicates.
+  await db.doc(`users/${to}/notifications/${id}`).set({ actorId, at: Date.now(), read: false, ...data });
+  await push(to, actorId, data).catch((e) => console.error("push failed", e));
+}
+
+async function push(to: string, actorId: string, data: Record<string, unknown>) {
+  const devices = await db.collection(`users/${to}/devices`).get();
+  if (devices.empty) return;
+  const actor = await db.doc(`users/${actorId}`).get();
+  const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
+  const body = data.type === "PROPS" ? `${name} gave props to your fit`
+    : data.type === "COMMENT" ? `${name} commented: ${String(data.text ?? "")}`
+    : `${name} started following you`;
+  const tokens = devices.docs.map((d) => d.id);
+  const res = await getMessaging().sendEachForMulticast({
+    tokens,
+    notification: { title: "Drip", body },
+    data: { type: String(data.type) },
+    apns: { payload: { aps: { sound: "default" } } },
+    android: { notification: { channelId: "drip_default" } },
+  });
+  // Drop tokens FCM reports as dead so the list doesn't grow forever.
+  await Promise.all(res.responses.map((r, i) =>
+    !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
+      ? devices.docs[i].ref.delete() : null));
+}
+
+export const onPropsGiven = onDocumentCreated({ document: "outfits/{oid}/props/{uid}", region: REGION }, async (event) => {
+  const { oid, uid } = event.params;
+  const outfit = await db.doc(`outfits/${oid}`).get();
+  await notify(outfit.get("authorId"), uid, `props_${oid}_${uid}`, { type: "PROPS", outfitId: oid });
+});
+
+export const onCommentAdded = onDocumentCreated({ document: "outfits/{oid}/comments/{cid}", region: REGION }, async (event) => {
+  const { oid, cid } = event.params;
+  const c = event.data?.data();
+  if (!c) return;
+  await notify(c.outfitAuthorId, c.authorId, `comment_${cid}`, { type: "COMMENT", outfitId: oid, text: String(c.text ?? "").slice(0, 120) });
+});
+
+export const onFollowed = onDocumentCreated({ document: "follows/{pair}", region: REGION }, async (event) => {
+  const f = event.data?.data();
+  if (!f) return;
+  await notify(f.followedId, f.followerId, `follow_${f.followerId}`, { type: "FOLLOW" });
 });
