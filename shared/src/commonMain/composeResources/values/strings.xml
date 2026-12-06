@@ -265,4 +265,9 @@
     <string name="msg_password_min">Password needs %1$d+ characters</string>
     <string name="msg_daily_limit">Daily showdown limit reached (%1$d)</string>
     <string name="msg_confirm_pledge">Confirm the %1$s pledge to enter</string>
+    <string name="hide_my_face">Hide my face</string>
+    <string name="hide_my_face_hint">Faces are blurred on your phone before upload.</string>
+    <string name="blurring">Blurring faces…</string>
+    <string name="faces_blurred">Faces blurred. Only the blurred photo is uploaded.</string>
+    <string name="no_face_found">No face found, the photo is used as is.</string>
 </resources>

@@ -265,4 +265,9 @@
     <string name="msg_password_min">A palavra-passe precisa de %1$d+ caracteres</string>
     <string name="msg_daily_limit">Limite diário de duelos atingido (%1$d)</string>
     <string name="msg_confirm_pledge">Confirma o compromisso «%1$s» para entrar</string>
+    <string name="hide_my_face">Esconder o meu rosto</string>
+    <string name="hide_my_face_hint">Os rostos são desfocados no teu telemóvel antes do envio.</string>
+    <string name="blurring">A desfocar rostos…</string>
+    <string name="faces_blurred">Rostos desfocados. Só a foto desfocada é enviada.</string>
+    <string name="no_face_found">Nenhum rosto encontrado, a foto é usada como está.</string>
 </resources>

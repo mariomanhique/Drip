@@ -3,6 +3,7 @@ package com.mariomanhique.drip.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import com.mariomanhique.drip.domain.Constraint
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -219,20 +221,53 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
     var palette by remember { mutableStateOf(palettes.first()) }
     var emoji by remember { mutableStateOf(emojis.first()) }
     val challenge = state.challenges.firstOrNull { it.id == challengeId }
-    var photoUri by remember { mutableStateOf<String?>(null) }
+    var originalUri by remember { mutableStateOf<String?>(null) }
+    var blurred by remember { mutableStateOf<com.mariomanhique.drip.ui.BlurResult?>(null) }
+    var hideFace by remember { mutableStateOf(true) }
+    var blurring by remember { mutableStateOf(false) }
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
+    val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val photoUri = if (hideFace && blurred != null) blurred!!.uri else originalUri
     val preview = Outfit("preview", "", caption, category, palette, emoji, 0, photoUri = photoUri)
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         challenge?.let { Pill(stringResource(Res.string.entering, it.title)) }
-        Box(Modifier.fillMaxWidth().height(320.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
+        Box(Modifier.fillMaxWidth().then(if (photoUri != null) Modifier.aspectRatio(4f / 5f) else Modifier.height(320.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
             OutfitArt(preview, Modifier.matchParentSize())
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ picker.pick { if (it != null) photoUri = it } }, Modifier.weight(1f)) {
+            Button({
+                picker.pick { uri ->
+                    if (uri != null) {
+                        originalUri = uri
+                        blurred = null
+                        if (blurrer != null) scope.launch {
+                            blurring = true
+                            blurred = blurrer.blur(uri)
+                            blurring = false
+                        }
+                    }
+                }
+            }, Modifier.weight(1f)) {
                 Text(stringResource(if (photoUri == null) Res.string.choose_gallery else Res.string.change_photo))
             }
-            if (photoUri != null) androidx.compose.material3.OutlinedButton({ photoUri = null }) { Text(stringResource(Res.string.remove)) }
+            if (photoUri != null) androidx.compose.material3.OutlinedButton({ originalUri = null; blurred = null }) { Text(stringResource(Res.string.remove)) }
+        }
+        if (blurrer != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.hide_my_face))
+                    val note = when {
+                        blurring -> Res.string.blurring
+                        originalUri != null && blurred?.faces == 0 -> Res.string.no_face_found
+                        blurred != null && hideFace -> Res.string.faces_blurred
+                        else -> Res.string.hide_my_face_hint
+                    }
+                    Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(hideFace, { hideFace = it })
+            }
         }
         Text(
             stringResource(Res.string.no_filters),
@@ -262,7 +297,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
                 Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = caption.isNotBlank() && (!pledged || pledgeOk)) {
+        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = !blurring && caption.isNotBlank() && (!pledged || pledgeOk)) {
             Text(stringResource(Res.string.drop_it))
         }
     }
