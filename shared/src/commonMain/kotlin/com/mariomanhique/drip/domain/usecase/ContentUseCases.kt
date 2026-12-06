@@ -24,6 +24,22 @@ class AddComment(private val repo: DripRepository) {
     operator fun invoke(outfitId: String, text: String) = repo.addComment(outfitId, text)
 }
 
+class DeleteOutfit(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String) = repo.deleteOutfit(outfitId)
+}
+
+class SetOutfitArchived(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, archived: Boolean) = repo.setArchived(outfitId, archived)
+}
+
+class SetCommentsDisabled(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, disabled: Boolean) = repo.setCommentsDisabled(outfitId, disabled)
+}
+
+class EditCaption(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, caption: String) = repo.editCaption(outfitId, caption)
+}
+
 class PublishOutfit(private val repo: DripRepository) {
     operator fun invoke(
         caption: String,

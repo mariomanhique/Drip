@@ -247,6 +247,8 @@ class RemoteDripRepository(
                 hidden = o.bool("hidden") ?: false,
                 constraintConfirmed = o.bool("constraintConfirmed") ?: false,
                 photoUri = o.str("photoUrl"),
+                archived = o.bool("archived") ?: false,
+                commentsDisabled = o.bool("commentsDisabled") ?: false,
             )
         }
 
@@ -427,7 +429,7 @@ class RemoteDripRepository(
     override fun addComment(outfitId: String, text: String) {
         val uid = me ?: return
         val outfit = state.value.outfit(outfitId) ?: return
-        if (text.isBlank()) return
+        if (text.isBlank() || outfit.commentsDisabled) return
         write(
             "outfits/$outfitId/comments/cm_${uid}_${nowMs()}",
             buildJsonObject {
@@ -437,6 +439,27 @@ class RemoteDripRepository(
                 put("at", SERVER_TIME)
             },
         )
+    }
+
+    override fun deleteOutfit(outfitId: String) {
+        if (state.value.outfit(outfitId)?.authorId != me) return
+        backend.delete("outfits/$outfitId", ::fail)
+    }
+
+    private fun updateOwnOutfit(outfitId: String, json: JsonObject) {
+        if (state.value.outfit(outfitId)?.authorId != me) return
+        write("outfits/$outfitId", json, merge = true)
+    }
+
+    override fun setArchived(outfitId: String, archived: Boolean) =
+        updateOwnOutfit(outfitId, buildJsonObject { put("archived", archived) })
+
+    override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
+        updateOwnOutfit(outfitId, buildJsonObject { put("commentsDisabled", disabled) })
+
+    override fun editCaption(outfitId: String, caption: String) {
+        if (caption.isBlank()) return
+        updateOwnOutfit(outfitId, buildJsonObject { put("caption", caption.trim().take(280)) })
     }
 
     // --- Server-decided actions -----------------------------------------------------------

@@ -174,9 +174,29 @@ class InMemoryDripRepository(
         o.copy(savedBy = if (me in o.savedBy) o.savedBy - me else o.savedBy + me)
     }
 
+    override fun deleteOutfit(outfitId: String) = _state.update { s ->
+        val me = s.currentUserId
+        if (s.outfit(outfitId)?.authorId != me) s else s.copy(outfits = s.outfits.filter { it.id != outfitId }).bump()
+    }
+
+    private fun updateOwnOutfit(id: String, transform: (Outfit) -> Outfit) = updateOutfit(id) { o, me ->
+        if (o.authorId == me) transform(o) else o
+    }
+
+    override fun setArchived(outfitId: String, archived: Boolean) = updateOwnOutfit(outfitId) { it.copy(archived = archived) }
+
+    override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
+        updateOwnOutfit(outfitId) { it.copy(commentsDisabled = disabled) }
+
+    override fun editCaption(outfitId: String, caption: String) {
+        if (caption.isBlank()) return
+        updateOwnOutfit(outfitId) { it.copy(caption = caption.trim().take(280)) }
+    }
+
     override fun addComment(outfitId: String, text: String) {
         if (text.isBlank()) return
         _state.update { s ->
+            if (s.outfit(outfitId)?.commentsDisabled == true) return@update s
             val comment = Comment(s.id("cm"), s.currentUserId ?: return@update s, text.trim(), now())
             s.copy(
                 outfits = s.outfits.map { if (it.id == outfitId) it.copy(comments = it.comments + comment) else it },

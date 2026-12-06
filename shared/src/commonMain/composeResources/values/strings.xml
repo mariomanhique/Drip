@@ -272,4 +272,14 @@
     <string name="blurring">Blurring faces…</string>
     <string name="faces_blurred">Faces blurred. Only the blurred photo is uploaded.</string>
     <string name="no_face_found">No face found, the photo is used as is.</string>
+    <string name="option_unsave">Remove from saved</string>
+    <string name="option_archive">Archive</string>
+    <string name="option_unarchive">Unarchive</string>
+    <string name="option_comments_off">Turn off comments</string>
+    <string name="option_comments_on">Turn on comments</string>
+    <string name="option_delete">Delete</string>
+    <string name="delete_post_title">Delete this post?</string>
+    <string name="delete_post_message">This can't be undone.</string>
+    <string name="edit_caption_title">Edit caption</string>
+    <string name="comments_turned_off">Comments are turned off</string>
 </resources>

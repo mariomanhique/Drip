@@ -88,11 +88,12 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
 }
 
 @Composable
-fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
+fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: () -> Unit = {}) {
     val author = state.user(outfit.authorId)
     val unknown = stringResource(Res.string.unknown_user)
     val me = state.currentUserId
     var showComments by remember { mutableStateOf(false) }
+    var showOptions by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable { vm.openProfile(outfit.authorId) }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -107,6 +108,9 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
                 }
             }
             Pill("${outfit.category.emoji} ${outfit.category.localizedLabel()}")
+            androidx.compose.material3.IconButton({ showOptions = true }, Modifier.size(32.dp)) {
+                Text("•••", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            }
         }
         OutfitArt(
             outfit,
@@ -154,6 +158,66 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel) {
         }
     }
     if (showComments) CommentsSheet(state, outfit, vm) { showComments = false }
+    if (showOptions) PostOptionsSheet(outfit, outfit.authorId == me, me != null && me in outfit.savedBy, vm, onDeleted) { showOptions = false }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PostOptionsSheet(
+    outfit: Outfit, isOwner: Boolean, saved: Boolean, vm: FeedViewModel,
+    onDeleted: () -> Unit, onDismiss: () -> Unit,
+) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var caption by remember { mutableStateOf(outfit.caption) }
+
+    @Composable
+    fun Option(label: String, destructive: Boolean = false, onClick: () -> Unit) {
+        Text(
+            label,
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+            color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Option(stringResource(if (saved) Res.string.option_unsave else Res.string.save)) { vm.toggleSave(outfit.id); onDismiss() }
+            if (isOwner) {
+                Option(stringResource(Res.string.edit)) { editing = true }
+                Option(stringResource(if (outfit.archived) Res.string.option_unarchive else Res.string.option_archive)) {
+                    vm.setArchived(outfit.id, !outfit.archived); onDismiss()
+                }
+                Option(stringResource(if (outfit.commentsDisabled) Res.string.option_comments_on else Res.string.option_comments_off)) {
+                    vm.setCommentsDisabled(outfit.id, !outfit.commentsDisabled); onDismiss()
+                }
+                Option(stringResource(Res.string.option_delete), destructive = true) { confirmDelete = true }
+            }
+        }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(Res.string.delete_post_title)) },
+        text = { Text(stringResource(Res.string.delete_post_message)) },
+        confirmButton = {
+            TextButton({ vm.delete(outfit.id); confirmDelete = false; onDismiss(); onDeleted() }) {
+                Text(stringResource(Res.string.option_delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
+    if (editing) AlertDialog(
+        onDismissRequest = { editing = false },
+        title = { Text(stringResource(Res.string.edit_caption_title)) },
+        text = { OutlinedTextField(caption, { caption = it.take(280) }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6) },
+        confirmButton = {
+            TextButton({ vm.editCaption(outfit.id, caption); editing = false; onDismiss() }, enabled = caption.isNotBlank()) {
+                Text(stringResource(Res.string.save))
+            }
+        },
+        dismissButton = { TextButton({ editing = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -188,7 +252,10 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                     }
                 }
             }
-            Row(
+            if (outfit.commentsDisabled) Text(
+                stringResource(Res.string.comments_turned_off), Modifier.fillMaxWidth().padding(16.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) else Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -214,7 +281,7 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = k
     var reporting by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutfitCard(state, outfit, vm)
+        OutfitCard(state, outfit, vm, onDeleted = { vm.back() })
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (outfit.authorId == me) {
                 Button({ vm.startBattle(outfit.id) }) { Text(stringResource(Res.string.start_showdown)) }
@@ -236,7 +303,8 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = k
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (outfit.commentsDisabled) Text(stringResource(Res.string.comments_turned_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(comment, { comment = it }, Modifier.weight(1f), placeholder = { Text(stringResource(Res.string.comment_add)) }, singleLine = true)
                 Button({ vm.addComment(outfit.id, comment); comment = "" }, enabled = comment.isNotBlank()) { Text(stringResource(Res.string.comment_send)) }
             }

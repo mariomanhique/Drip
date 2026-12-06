@@ -272,4 +272,14 @@
     <string name="blurring">A desfocar rostos…</string>
     <string name="faces_blurred">Rostos desfocados. Só a foto desfocada é enviada.</string>
     <string name="no_face_found">Nenhum rosto encontrado, a foto é usada como está.</string>
+    <string name="option_unsave">Remover dos salvos</string>
+    <string name="option_archive">Arquivar</string>
+    <string name="option_unarchive">Desarquivar</string>
+    <string name="option_comments_off">Desativar comentários</string>
+    <string name="option_comments_on">Ativar comentários</string>
+    <string name="option_delete">Excluir</string>
+    <string name="delete_post_title">Excluir esta publicação?</string>
+    <string name="delete_post_message">Isto não pode ser desfeito.</string>
+    <string name="edit_caption_title">Editar legenda</string>
+    <string name="comments_turned_off">Os comentários estão desativados</string>
 </resources>
