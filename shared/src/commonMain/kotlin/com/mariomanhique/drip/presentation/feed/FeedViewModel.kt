@@ -5,7 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.domain.usecase.AddComment
+import com.mariomanhique.drip.domain.usecase.DeleteOutfit
+import com.mariomanhique.drip.domain.usecase.EditCaption
 import com.mariomanhique.drip.domain.usecase.ReportContent
+import com.mariomanhique.drip.domain.usecase.SetCommentsDisabled
+import com.mariomanhique.drip.domain.usecase.SetOutfitArchived
 import com.mariomanhique.drip.domain.usecase.StartBattle
 import com.mariomanhique.drip.domain.usecase.ToggleBlock
 import com.mariomanhique.drip.domain.usecase.ToggleProps
@@ -20,6 +24,10 @@ class FeedViewModel(
     private val toggleSave: ToggleSave,
     private val addComment: AddComment,
     private val startBattle: StartBattle,
+    private val deleteOutfit: DeleteOutfit,
+    private val setArchived: SetOutfitArchived,
+    private val setCommentsDisabled: SetCommentsDisabled,
+    private val editCaption: EditCaption,
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
     navigator: Navigator,
@@ -31,6 +39,11 @@ class FeedViewModel(
     fun toggleProps(outfitId: String) = toggleProps.invoke(outfitId)
     fun toggleSave(outfitId: String) = toggleSave.invoke(outfitId)
     fun addComment(outfitId: String, text: String) = addComment.invoke(outfitId, text)
+
+    fun delete(outfitId: String) = deleteOutfit.invoke(outfitId)
+    fun setArchived(outfitId: String, archived: Boolean) = setArchived.invoke(outfitId, archived)
+    fun setCommentsDisabled(outfitId: String, disabled: Boolean) = setCommentsDisabled.invoke(outfitId, disabled)
+    fun editCaption(outfitId: String, caption: String) = editCaption.invoke(outfitId, caption)
 
     fun startBattle(mine: String) =
         notify(startBattle.invoke(mine), "Looking for an opponent — we'll match you with someone fair")

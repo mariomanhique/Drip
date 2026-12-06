@@ -72,7 +72,7 @@ service cloud.firestore {
           || (oid == 'c_' + request.resource.data.challengeId + '_' + me()
               && get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId)).data.closed == false));
       allow update: if signedIn() && resource.data.authorId == me()
-        && onlyChanges(['caption', 'category']);
+        && onlyChanges(['caption', 'category', 'archived', 'commentsDisabled']);
       allow delete: if signedIn() && resource.data.authorId == me();
 
       match /props/{uid} {
@@ -84,6 +84,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.authorId == me()
           && request.resource.data.outfitAuthorId == get(/databases/$(database)/documents/outfits/$(oid)).data.authorId
+          && get(/databases/$(database)/documents/outfits/$(oid)).data.get('commentsDisabled', false) == false
           && request.resource.data.text is string && request.resource.data.text.size() <= 280
           && request.resource.data.at == request.time;
         allow delete: if signedIn() && resource.data.authorId == me();

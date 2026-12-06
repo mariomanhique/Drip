@@ -53,6 +53,8 @@ data class Outfit(
     val hidden: Boolean = false,
     val constraintConfirmed: Boolean = false,
     val photoUri: String? = null,
+    val archived: Boolean = false,
+    val commentsDisabled: Boolean = false,
 ) {
     val props: Int get() = propsFrom.size
 }
@@ -151,7 +153,7 @@ data class DripState(
 
     /** Outfits the current user is allowed to see (not hidden by moderation, not from blocked users). */
     fun visibleOutfits(): List<Outfit> =
-        outfits.filter { !it.hidden && !isBlocked(it.authorId) }.sortedByDescending { it.createdAt }
+        outfits.filter { !it.hidden && !it.archived && !isBlocked(it.authorId) }.sortedByDescending { it.createdAt }
 }
 
 object Rules {
