@@ -111,6 +111,27 @@ service cloud.firestore {
         allow delete: if signedIn() && resource.data.authorId == me();
       }
     }
+    // Direct messages. Chat id is the two uids sorted and joined by '_'; the inbox entries are written by a function.
+    match /chats/{cid}/messages/{mid} {
+      allow read: if signedIn() && me() in cid.split('~');
+      allow create: if signedIn()
+        && cid.split('~').size() == 2
+        && me() in cid.split('~')
+        && request.resource.data.senderId == me()
+        && request.resource.data.at == request.time
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at'])
+        && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
+        && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]));
+      allow update, delete: if false;
+    }
+    match /users/{uid}/conversations/{otherId} {
+      allow read: if signedIn() && uid == me();
+      allow update: if signedIn() && uid == me() && onlyChanges(['unread']) && request.resource.data.unread == 0;
+      allow create, delete: if false;
+    }
     match /users/{uid}/notifications/{nid} {
       allow read, delete: if signedIn() && uid == me();
       allow update: if signedIn() && uid == me() && onlyChanges(['read']);

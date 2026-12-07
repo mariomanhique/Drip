@@ -48,6 +48,11 @@ class DeleteStory(private val repo: DripRepository) {
     operator fun invoke(storyId: String) = repo.deleteStory(storyId)
 }
 
+class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.openChat(userId) }
+class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
+class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String) = repo.sendMessage(userId, text) }
+class MarkConversationRead(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.markConversationRead(userId) }
+
 class MarkNotificationsRead(private val repo: DripRepository) {
     operator fun invoke() = repo.markNotificationsRead()
 }

@@ -301,4 +301,11 @@
     <string name="story_no_viewers">Ainda sem visualizações</string>
     <string name="story_delete">Apagar story</string>
     <string name="story_close">Fechar</string>
+    <string name="messages">Mensagens</string>
+    <string name="message">Mensagem</string>
+    <string name="messages_empty">Ainda sem conversas. Abre um perfil e toca em Mensagem.</string>
+    <string name="message_hint">Mensagem…</string>
+    <string name="message_send">Enviar</string>
+    <string name="message_blocked">Não podes enviar mensagem a este utilizador.</string>
+    <string name="chat_empty">Diz olá 👋</string>
 </resources>

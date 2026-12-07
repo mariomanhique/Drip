@@ -76,7 +76,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
         .filter { !followingOnly || state.isFollowing(it.authorId) }
 
     LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { FeedTopBar(state.unreadNotifications, { vm.open(Screen.Search) }) { vm.open(Screen.Notifications) } }
+        item { FeedTopBar(state.unreadNotifications, state.unreadMessages, { vm.open(Screen.Search) }, { vm.open(Screen.Inbox) }) { vm.open(Screen.Notifications) } }
         item { StoriesRow(state) }
         item {
             com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
@@ -330,11 +330,19 @@ fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
 }
 
 @Composable
-private fun FeedTopBar(unread: Int, onSearch: () -> Unit, onBell: () -> Unit) {
+private fun FeedTopBar(unread: Int, unreadMessages: Int, onSearch: () -> Unit, onInbox: () -> Unit, onBell: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Drip", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
             Icon(com.mariomanhique.drip.ui.SearchOutlined, stringResource(Res.string.search), Modifier.size(26.dp))
+        }
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onInbox), contentAlignment = Alignment.Center) {
+            Icon(com.mariomanhique.drip.ui.CommentOutlined, stringResource(Res.string.messages), Modifier.size(26.dp))
+            if (unreadMessages > 0) Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 4.dp).size(if (unreadMessages > 9) 20.dp else 18.dp)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.error),
+                contentAlignment = Alignment.Center,
+            ) { Text(if (unreadMessages > 9) "9+" else unreadMessages.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         }
         Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBell), contentAlignment = Alignment.Center) {
             Icon(com.mariomanhique.drip.ui.BellOutlined, stringResource(Res.string.notifications), Modifier.size(26.dp))

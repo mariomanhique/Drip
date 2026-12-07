@@ -107,6 +107,15 @@ private fun AppContent() {
             AuthHost()
             return@DripTheme
         }
+        val pendingChat by com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingChat) {
+            pendingChat?.let {
+                com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.value = null
+                vm.selectTab(vm.tab)
+                vm.stack.add(Screen.Inbox)
+                vm.stack.add(Screen.Chat(it))
+            }
+        }
         val snackbar = remember { SnackbarHostState() }
         val message = vm.message
         val shown = message?.let { localizeMessage(it) }
@@ -163,6 +172,8 @@ private fun AppContent() {
                             Screen.Settings -> SettingsScreen()
                             Screen.Search -> com.mariomanhique.drip.ui.screens.SearchScreen(state)
             Screen.Saved -> SavedScreen(state)
+                            Screen.Inbox -> com.mariomanhique.drip.ui.screens.InboxScreen(state)
+                            is Screen.Chat -> com.mariomanhique.drip.ui.screens.ChatScreen(state, screen.userId)
                             Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
                             Screen.Moderation -> ModerationScreen(state)
                             Screen.Rules -> RulesScreen()
@@ -172,7 +183,8 @@ private fun AppContent() {
                 }
             }
             StoryViewerHost(state)
-            if (floating) {
+            val viewingStory = koinViewModel<com.mariomanhique.drip.presentation.feed.StoriesViewModel>().viewingAuthor.value != null
+            if (floating && !viewingStory) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
                 }

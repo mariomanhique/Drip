@@ -396,3 +396,36 @@ export const expireStories = onSchedule({ ...opts, schedule: "every 60 minutes" 
     }
   }
 });
+
+/* ---------- Direct messages ---------- */
+
+export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
+  const m = event.data?.data();
+  if (!m) return;
+  const [a, b] = event.params.cid.split("~");
+  const sender = String(m.senderId);
+  const to = sender === a ? b : a;
+  if (!to || (sender !== a && sender !== b)) return;
+  const text = String(m.text ?? "").slice(0, 200);
+  const at = Date.now();
+  const mine = db.doc(`users/${sender}/conversations/${to}`);
+  const theirs = db.doc(`users/${to}/conversations/${sender}`);
+  await Promise.all([
+    mine.set({ otherId: to, lastText: text, lastSenderId: sender, lastAt: at, unread: 0 }, { merge: true }),
+    theirs.set({ otherId: sender, lastText: text, lastSenderId: sender, lastAt: at, unread: FieldValue.increment(1) }, { merge: true }),
+  ]);
+  const devices = await db.collection(`users/${to}/devices`).get();
+  if (devices.empty) return;
+  const actor = await db.doc(`users/${sender}`).get();
+  const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
+  const res = await getMessaging().sendEachForMulticast({
+    tokens: devices.docs.map((d) => d.id),
+    notification: { title: name, body: text },
+    data: { type: "MESSAGE", userId: sender },
+    apns: { payload: { aps: { sound: "default" } } },
+    android: { notification: { channelId: "drip_default" } },
+  });
+  await Promise.all(res.responses.map((r, i) =>
+    !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
+      ? devices.docs[i].ref.delete() : null));
+});

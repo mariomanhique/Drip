@@ -24,6 +24,8 @@ sealed interface Screen {
     data object EditProfile : Screen
     data object Settings : Screen
     data object Notifications : Screen
+    data object Inbox : Screen
+    data class Chat(val userId: String) : Screen
     data object Search : Screen
     data object Saved : Screen
     data object Moderation : Screen

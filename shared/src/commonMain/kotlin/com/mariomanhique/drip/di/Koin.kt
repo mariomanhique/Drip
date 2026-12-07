@@ -21,6 +21,7 @@ import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
 import com.mariomanhique.drip.presentation.feed.FeedViewModel
 import com.mariomanhique.drip.presentation.feed.SearchViewModel
 import com.mariomanhique.drip.presentation.feed.StoriesViewModel
+import com.mariomanhique.drip.presentation.messages.MessagesViewModel
 import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
@@ -64,6 +65,10 @@ val useCaseModule = module {
     factoryOf(::PostStory)
     factoryOf(::MarkStoryViewed)
     factoryOf(::DeleteStory)
+    factoryOf(::OpenChat)
+    factoryOf(::CloseChat)
+    factoryOf(::SendMessage)
+    factoryOf(::MarkConversationRead)
     factoryOf(::SetCommentsDisabled)
     factoryOf(::MarkNotificationsRead)
     factoryOf(::EditCaption)
@@ -93,6 +98,7 @@ val presentationModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::FeedViewModel)
     viewModelOf(::StoriesViewModel)
+    viewModelOf(::MessagesViewModel)
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfileViewModel)
     viewModelOf(::SettingsViewModel)

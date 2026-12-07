@@ -10,6 +10,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mariomanhique.drip.domain.repository.DripRepository
+import com.mariomanhique.drip.domain.Conversation
+import com.mariomanhique.drip.domain.Message
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Rules
 import com.mariomanhique.drip.domain.Story
@@ -100,7 +102,6 @@ class RemoteDripRepository(
         profileRequested = false
         raw = emptyMap()
 
-        _state.value = DripState(currentUserId = uid)
         hydrateFromCache(uid)
         startAll(uid)
         return null
@@ -148,6 +149,7 @@ class RemoteDripRepository(
         listen("saves", "users/$uid/saves")
         listen("notifications", "users/$uid/notifications")
         listen("stories", "stories")
+        listen("inbox", "users/$uid/conversations")
         listen("myViews", "views", group = true, field = "viewerId", value = uid)
         listen("storyViews", "views", group = true, field = "storyAuthorId", value = uid)
         listen("props", "props", group = true)
@@ -324,6 +326,17 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.at }
 
+        val conversations = raw["inbox"].orEmpty().map { d ->
+            Conversation(
+                d.id, d.data.str("lastText").orEmpty(), d.data.str("lastSenderId").orEmpty(),
+                d.data.long("lastAt") ?: 0, d.data.int("unread") ?: 0,
+            )
+        }.sortedByDescending { it.lastAt }
+        val chat = raw["chat"].orEmpty().map { d ->
+            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs())
+        }.sortedBy { it.at }
+
+
         val seenIds = raw["myViews"].orEmpty().mapNotNull { it.segments.getOrNull(1) }.toSet()
         val viewers = raw["storyViews"].orEmpty().groupBy({ it.segments.getOrNull(1).orEmpty() }, { it.data.str("viewerId").orEmpty() })
         val stories = raw["stories"].orEmpty().mapNotNull { d ->
@@ -337,7 +350,7 @@ class RemoteDripRepository(
 
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, conversations = conversations, chat = chat, entryStats = entryStats,
         )
     }
 
@@ -527,6 +540,41 @@ class RemoteDripRepository(
 
     override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
         updateOwnOutfit(outfitId, buildJsonObject { put("commentsDisabled", disabled) })
+
+    private fun chatId(other: String): String? = me?.let { listOf(it, other).sorted().joinToString("~") }
+
+    override fun openChat(userId: String) {
+        val cid = chatId(userId) ?: return
+        closeChat()
+        listening += "chat"
+        backend.listen("chat", "chats/$cid/messages", false, null, null, { json ->
+            raw = raw + ("chat" to parseDocs(json))
+            rebuild()
+        }, { error -> _messages.tryEmit("Sync problem (chat): $error") })
+    }
+
+    override fun closeChat() {
+        if (listening.remove("chat")) backend.stopListening("chat")
+        if (raw.containsKey("chat")) { raw = raw - "chat"; rebuild() }
+    }
+
+    override fun sendMessage(userId: String, text: String) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        val body = text.trim().take(1000)
+        if (body.isEmpty()) return
+        write("chats/$cid/messages/m_${nowMs()}_${Random.nextInt(1000, 9999)}", buildJsonObject {
+            put("senderId", uid)
+            put("text", body)
+            put("at", SERVER_TIME)
+        })
+    }
+
+    override fun markConversationRead(userId: String) {
+        val uid = me ?: return
+        if ((state.value.conversations.firstOrNull { it.otherId == userId }?.unread ?: 0) == 0) return
+        write("users/$uid/conversations/$userId", buildJsonObject { put("unread", 0) }, merge = true)
+    }
 
     override fun markNotificationsRead() {
         val uid = me ?: return

@@ -147,6 +147,16 @@ data class Story(
     val thumbUri: String? = null,
 )
 
+data class Conversation(
+    val otherId: String,
+    val lastText: String,
+    val lastSenderId: String,
+    val lastAt: Long,
+    val unread: Int,
+)
+
+data class Message(val id: String, val senderId: String, val text: String, val at: Long)
+
 data class DripState(
     val currentUserId: String? = null,
     val users: List<User> = emptyList(),
@@ -160,10 +170,13 @@ data class DripState(
     val ledger: List<PointEvent> = emptyList(),
     val notifications: List<AppNotification> = emptyList(),
     val stories: List<Story> = emptyList(),
+    val conversations: List<Conversation> = emptyList(),
+    val chat: List<Message> = emptyList(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
     val unreadNotifications: Int get() = notifications.count { !it.read }
+    val unreadMessages: Int get() = conversations.filter { !isBlocked(it.otherId) }.sumOf { it.unread }
     val currentUser: User? get() = users.firstOrNull { it.id == currentUserId }
 
     fun user(id: String): User? = users.firstOrNull { it.id == id }

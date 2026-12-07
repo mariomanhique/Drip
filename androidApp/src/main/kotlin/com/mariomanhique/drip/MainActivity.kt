@@ -58,9 +58,21 @@ class MainActivity : ComponentActivity() {
         }.getOrNull()
     }
 
+    private fun handlePushIntent(intent: android.content.Intent?) {
+        if (intent?.getStringExtra("type") == "MESSAGE") {
+            intent.getStringExtra("userId")?.let { com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.value = it }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handlePushIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handlePushIntent(intent)
         get<AndroidAuthService>().attach(this)
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)

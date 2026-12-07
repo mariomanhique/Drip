@@ -117,6 +117,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ vm.toggleFollow(userId) }) { Text(stringResource(if (state.isFollowing(userId)) Res.string.stat_following else Res.string.follow)) }
+                if (!state.isBlocked(userId)) OutlinedButton({ vm.open(Screen.Chat(userId)) }) { Text(stringResource(Res.string.message)) }
                 OutlinedButton({ vm.block(userId) }) { Text(stringResource(if (state.isBlocked(userId)) Res.string.unblock else Res.string.block)) }
                 OutlinedButton({ reporting = true }) { Text(stringResource(Res.string.report)) }
             }
