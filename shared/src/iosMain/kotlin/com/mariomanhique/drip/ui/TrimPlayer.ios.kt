@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
-import platform.AVFoundation.AVLayerVideoGravityResizeAspect
+import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.currentTime
@@ -25,7 +25,7 @@ import platform.UIKit.UIColor
 actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier) {
     val player = remember(url) { AVPlayer(uRL = NSURL.URLWithString(url)!!) }
     DisposableEffect(player) { onDispose { player.pause() } }
-    val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspect } }
+    val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
     fun seek(ms: Long) = player.seekToTime(CMTimeMake(ms, 1000))
     fun position(): Long = (CMTimeGetSeconds(player.currentTime()) * 1000).toLong()
     LaunchedEffect(startMs) { seek(startMs) }

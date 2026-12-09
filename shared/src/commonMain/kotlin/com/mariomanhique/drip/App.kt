@@ -189,6 +189,7 @@ private fun AppContent() {
                     com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
                 }
             }
+            com.mariomanhique.drip.ui.FullscreenOverlayHost()
         }
     }
 }

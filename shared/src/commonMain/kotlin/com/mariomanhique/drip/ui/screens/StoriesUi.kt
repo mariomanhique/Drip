@@ -313,10 +313,7 @@ private fun TrimDialog(
     fun fmt(ms: Long): String { val s = ms / 1000; return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }
     val handle = 18.dp
 
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onCancel,
-        properties = com.mariomanhique.drip.ui.fullscreenDialogProperties(),
-    ) {
+    com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
@@ -427,10 +424,7 @@ private fun CaptionDialog(
     onConfirm: (String) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onCancel,
-        properties = com.mariomanhique.drip.ui.fullscreenDialogProperties(),
-    ) {
+    com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             if (media.isVideo) com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), true, Modifier.fillMaxSize())
