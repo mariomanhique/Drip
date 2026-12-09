@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Conversation
 import com.mariomanhique.drip.domain.Message
+import com.mariomanhique.drip.domain.Sticker
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Rules
 import com.mariomanhique.drip.domain.Story
@@ -148,6 +149,7 @@ class RemoteDripRepository(
         listen("blocks", "blocks", field = "blockerId", value = uid)
         listen("points", "pointEvents", field = "userId", value = uid)
         listen("saves", "users/$uid/saves")
+        listen("stickers", "users/$uid/stickers")
         listen("notifications", "users/$uid/notifications")
         listen("stories", "stories")
         listen("duelsOut", "duelRequests", field = "fromId", value = uid)
@@ -344,7 +346,7 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.lastAt }
         val chat = raw["chat"].orEmpty().map { d ->
-            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L)
+            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"))
         }.sortedBy { it.at }
 
 
@@ -361,7 +363,7 @@ class RemoteDripRepository(
 
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat, stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -601,6 +603,38 @@ class RemoteDripRepository(
             })
             onDone()
         }
+    }
+
+    override fun sendSticker(userId: String, stickerUri: String) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        val id = "m_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        write("chats/$cid/messages/$id", buildJsonObject {
+            put("senderId", uid)
+            put("text", "")
+            put("stickerUri", stickerUri)
+            put("at", SERVER_TIME)
+        })
+    }
+
+    override fun addSticker(source: String, onDone: () -> Unit) {
+        val uid = me ?: run { onDone(); return }
+        val id = "s_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        fun save(url: String) = write("users/$uid/stickers/$id", buildJsonObject { put("url", url); put("at", nowMs()) })
+        if (source.startsWith("http")) {
+            if (state.value.stickers.none { it.url == source }) save(source)
+            onDone()
+            return
+        }
+        backend.upload("stickers/$uid/$id", source) { url, error ->
+            if (url == null) fail(error ?: "Sticker upload failed") else save(url)
+            onDone()
+        }
+    }
+
+    override fun removeSticker(stickerId: String) {
+        val uid = me ?: return
+        backend.delete("users/$uid/stickers/$stickerId", ::fail)
     }
 
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) {

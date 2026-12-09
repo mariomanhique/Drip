@@ -6,6 +6,9 @@ import com.mariomanhique.drip.domain.usecase.OpenChat
 import com.mariomanhique.drip.domain.usecase.SendMessage
 import com.mariomanhique.drip.domain.usecase.SendPhotoMessage
 import com.mariomanhique.drip.domain.usecase.SendVoiceMessage
+import com.mariomanhique.drip.domain.usecase.SendSticker
+import com.mariomanhique.drip.domain.usecase.AddSticker
+import com.mariomanhique.drip.domain.usecase.RemoveSticker
 import com.mariomanhique.drip.presentation.Messenger
 import com.mariomanhique.drip.presentation.ScreenViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
@@ -18,6 +21,9 @@ class MessagesViewModel(
     private val sendMessage: SendMessage,
     private val sendPhotoMessage: SendPhotoMessage,
     private val sendVoiceMessage: SendVoiceMessage,
+    private val sendStickerUc: SendSticker,
+    private val addStickerUc: AddSticker,
+    private val removeStickerUc: RemoveSticker,
     private val markRead: MarkConversationRead,
     navigator: Navigator,
     messenger: Messenger,
@@ -35,5 +41,11 @@ class MessagesViewModel(
         sendingPhoto = true
         sendVoiceMessage(userId, uri, durationMs) { sendingPhoto = false }
     }
+    fun sendSticker(userId: String, uri: String) = sendStickerUc(userId, uri)
+    fun addSticker(source: String) {
+        sendingPhoto = true
+        addStickerUc(source) { sendingPhoto = false }
+    }
+    fun removeSticker(id: String) = removeStickerUc(id)
     fun read(userId: String) = markRead(userId)
 }

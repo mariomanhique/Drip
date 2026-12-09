@@ -50,6 +50,10 @@ interface DripRepository {
     fun closeChat()
     fun sendMessage(userId: String, text: String)
     fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit)
+    fun sendSticker(userId: String, stickerUri: String)
+    /** Makes a favourite from a local photo (uploaded) or from an https URL (a received sticker). */
+    fun addSticker(source: String, onDone: () -> Unit)
+    fun removeSticker(stickerId: String)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)

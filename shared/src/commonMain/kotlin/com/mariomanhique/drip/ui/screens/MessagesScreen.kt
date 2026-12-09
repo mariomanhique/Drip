@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.presentation.messages.MessagesViewModel
 import com.mariomanhique.drip.resources.*
@@ -93,6 +94,16 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
+    var showStickers by remember { mutableStateOf(false) }
+    var saveSticker by remember { mutableStateOf<String?>(null) }
+    saveSticker?.let { url ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { saveSticker = null },
+            text = { coil3.compose.AsyncImage(url, null, Modifier.size(160.dp).clip(RoundedCornerShape(14.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) },
+            confirmButton = { androidx.compose.material3.TextButton({ vm.addSticker(url); saveSticker = null }) { Text("Add to favourites") } },
+            dismissButton = { androidx.compose.material3.TextButton({ saveSticker = null }) { Text("Close") } },
+        )
+    }
     val voice = com.mariomanhique.drip.ui.LocalVoiceTools.current
     var recording by remember { mutableStateOf(false) }
     var elapsed by remember { mutableStateOf(0L) }
@@ -140,7 +151,14 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 items(messages, key = { it.id }) { m ->
                     val mine = m.senderId == state.currentUserId
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                        if (m.audioUri != null) Row(
+                        if (m.stickerUri != null) {
+                            if (m.stickerUri.startsWith(EMOJI_STICKER_PREFIX)) Text(m.stickerUri.removePrefix(EMOJI_STICKER_PREFIX), fontSize = 72.sp)
+                            else coil3.compose.AsyncImage(
+                                m.stickerUri, null,
+                                Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).clickable { saveSticker = m.stickerUri },
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        } else if (m.audioUri != null) Row(
                             Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable {
@@ -202,6 +220,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                androidx.compose.material3.IconButton({ showStickers = !showStickers }) { Text(if (showStickers) "⌨️" else "😀") }
                 androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }) {
                     Text("📷")
                 }
@@ -216,6 +235,12 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 else Button({ vm.send(userId, text); text = "" }) { Text(stringResource(Res.string.message_send)) }
             }
         }
+        if (showStickers && !blocked) StickerPanel(
+            favourites = state.stickers,
+            onSend = { vm.sendSticker(userId, it); showStickers = false },
+            onCreate = { picker.pick { uri -> if (uri != null) vm.addSticker(uri) } },
+            onRemove = { vm.removeSticker(it.id) },
+        )
         Spacer(Modifier.size(com.mariomanhique.drip.ui.LocalBottomBarInset.current))
     }
 }

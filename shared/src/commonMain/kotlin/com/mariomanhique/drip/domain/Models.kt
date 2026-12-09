@@ -170,7 +170,9 @@ data class Conversation(
     val unread: Int,
 )
 
-data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0)
+data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0, val stickerUri: String? = null)
+
+data class Sticker(val id: String, val url: String, val at: Long)
 
 data class DripState(
     val currentUserId: String? = null,
@@ -188,6 +190,7 @@ data class DripState(
     val duels: List<DuelRequest> = emptyList(),
     val conversations: List<Conversation> = emptyList(),
     val chat: List<Message> = emptyList(),
+    val stickers: List<Sticker> = emptyList(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
