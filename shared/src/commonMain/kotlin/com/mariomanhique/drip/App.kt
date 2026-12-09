@@ -75,12 +75,14 @@ fun App(
     sharer: Sharer = Sharer { _, _ -> false },
     photoPicker: PhotoPicker = PhotoPicker { it(null) },
     faceBlurrer: com.mariomanhique.drip.ui.FaceBlurrer? = null,
+    voiceTools: com.mariomanhique.drip.ui.VoiceTools = object : com.mariomanhique.drip.ui.VoiceTools {},
     iosStyle: Boolean = false,
     nativeTabBar: NativeTabBar? = null,
 ) {
     CompositionLocalProvider(
         LocalSharer provides sharer,
         LocalPhotoPicker provides photoPicker,
+        com.mariomanhique.drip.ui.LocalVoiceTools provides voiceTools,
         com.mariomanhique.drip.ui.LocalFaceBlurrer provides faceBlurrer,
         com.mariomanhique.drip.ui.LocalIosStyle provides iosStyle,
         com.mariomanhique.drip.ui.LocalNativeTabBar provides nativeTabBar,

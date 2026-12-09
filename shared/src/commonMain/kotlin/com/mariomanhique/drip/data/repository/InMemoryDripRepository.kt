@@ -192,6 +192,7 @@ class InMemoryDripRepository(
     override fun openChat(userId: String) = Unit
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String) = Unit
+    override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = onDone()
     override fun markConversationRead(userId: String) = Unit
     override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) = Unit

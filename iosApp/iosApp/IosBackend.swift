@@ -56,6 +56,7 @@ final class IosBackend: Backend {
         switch url.pathExtension.lowercased() {
         case "mp4": meta.contentType = "video/mp4"
         case "mov": meta.contentType = "video/quicktime"
+        case "m4a": meta.contentType = "audio/mp4"
         default: meta.contentType = "image/jpeg"
         }
         ref.putFile(from: url, metadata: meta) { _, error in

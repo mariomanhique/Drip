@@ -31,6 +31,14 @@ class MainActivity : ComponentActivity() {
         callback?.invoke(uri?.let { copyMedia(it) })
     }
 
+    private var onMic: ((Boolean) -> Unit)? = null
+
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val callback = onMic
+        onMic = null
+        callback?.invoke(granted)
+    }
+
     private fun copyToAppStorage(uri: android.net.Uri): String? = runCatching {
         val file = java.io.File(filesDir, "outfit_${System.currentTimeMillis()}.jpg")
         contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
@@ -82,6 +90,7 @@ class MainActivity : ComponentActivity() {
             App(
                 faceBlurrer = remember { AndroidFaceBlurrer(applicationContext) },
                 sharer = remember { AndroidSharer(applicationContext) },
+                voiceTools = remember { AndroidVoiceTools(this@MainActivity) { cb -> onMic = cb; micPermission.launch(android.Manifest.permission.RECORD_AUDIO) } },
                 photoPicker = remember {
                     object : com.mariomanhique.drip.ui.PhotoPicker {
                         override fun pick(onPicked: (String?) -> Unit) {

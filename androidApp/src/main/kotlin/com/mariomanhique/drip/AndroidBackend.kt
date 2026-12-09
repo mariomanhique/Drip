@@ -74,6 +74,7 @@ class AndroidBackend(private val context: Context) : Backend {
         val mime = context.contentResolver.getType(uri) ?: when (localUri.substringAfterLast('.', "").lowercase()) {
             "mp4" -> "video/mp4"
             "mov" -> "video/quicktime"
+            "m4a" -> "audio/mp4"
             else -> "image/jpeg"
         }
         val ref = FirebaseStorage.getInstance().reference.child(storagePath)

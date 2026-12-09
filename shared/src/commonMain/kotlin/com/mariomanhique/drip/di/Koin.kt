@@ -69,6 +69,7 @@ val useCaseModule = module {
     factoryOf(::CloseChat)
     factoryOf(::SendMessage)
     factoryOf(::SendPhotoMessage)
+    factoryOf(::SendVoiceMessage)
     factoryOf(::MarkConversationRead)
     factoryOf(::SetCommentsDisabled)
     factoryOf(::MarkNotificationsRead)

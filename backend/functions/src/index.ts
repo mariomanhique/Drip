@@ -493,7 +493,7 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
   const sender = String(m.senderId);
   const to = sender === a ? b : a;
   if (!to || (sender !== a && sender !== b)) return;
-  const text = m.photoUri ? `📷 ${String(m.text ?? "").slice(0, 190) || "Photo"}` : String(m.text ?? "").slice(0, 200);
+  const text = m.audioUri ? "🎤 Voice message" : m.photoUri ? `📷 ${String(m.text ?? "").slice(0, 190) || "Photo"}` : String(m.text ?? "").slice(0, 200);
   const at = Date.now();
   const mine = db.doc(`users/${sender}/conversations/${to}`);
   const theirs = db.doc(`users/${to}/conversations/${sender}`);

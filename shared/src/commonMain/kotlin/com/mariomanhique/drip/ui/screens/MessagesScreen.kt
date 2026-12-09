@@ -93,6 +93,24 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
+    val voice = com.mariomanhique.drip.ui.LocalVoiceTools.current
+    var recording by remember { mutableStateOf(false) }
+    var elapsed by remember { mutableStateOf(0L) }
+    var playingId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(recording) {
+        elapsed = 0
+        while (recording) {
+            kotlinx.coroutines.delay(200)
+            elapsed += 200
+            if (elapsed >= com.mariomanhique.drip.ui.MAX_VOICE_MS) {
+                recording = false
+                voice.stopRecording(true) { uri, ms -> if (uri != null) vm.sendVoice(userId, uri, ms) }
+            }
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { voice.stopPlayback(); if (recording) voice.stopRecording(false) { _, _ -> } }
+    }
     viewing?.let { url ->
         com.mariomanhique.drip.ui.FullscreenOverlay(onDismiss = { viewing = null }) {
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { viewing = null }) {
@@ -122,7 +140,23 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 items(messages, key = { it.id }) { m ->
                     val mine = m.senderId == state.currentUserId
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                        if (m.photoUri != null) Column(
+                        if (m.audioUri != null) Row(
+                            Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(18.dp))
+                                .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable {
+                                    if (playingId == m.id) voice.stopPlayback()
+                                    else {
+                                        playingId = m.id
+                                        voice.play(m.audioUri) { if (playingId == m.id) playingId = null }
+                                    }
+                                }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            val tint = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            Text(if (playingId == m.id) "⏸" else "▶", color = tint)
+                            Text("🎤 " + com.mariomanhique.drip.ui.formatDuration(m.audioMs), color = tint)
+                        } else if (m.photoUri != null) Column(
                             Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                         ) {
@@ -149,7 +183,21 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         if (blocked) {
             Text(stringResource(Res.string.message_blocked), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Row(
+            if (recording) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.TextButton({
+                    recording = false
+                    voice.stopRecording(false) { _, _ -> }
+                }) { Text("✕") }
+                Text("🔴 " + com.mariomanhique.drip.ui.formatDuration(elapsed), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                Button({
+                    recording = false
+                    voice.stopRecording(true) { uri, ms -> if (uri != null) vm.sendVoice(userId, uri, ms) }
+                }) { Text(stringResource(Res.string.message_send)) }
+            } else Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -162,7 +210,10 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     placeholder = { Text(stringResource(Res.string.message_hint)) },
                     shape = RoundedCornerShape(24.dp),
                 )
-                Button({ vm.send(userId, text); text = "" }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.message_send)) }
+                if (text.isBlank()) androidx.compose.material3.IconButton({
+                    voice.startRecording { started -> recording = started }
+                }) { Text("🎤") }
+                else Button({ vm.send(userId, text); text = "" }) { Text(stringResource(Res.string.message_send)) }
             }
         }
         Spacer(Modifier.size(com.mariomanhique.drip.ui.LocalBottomBarInset.current))
