@@ -5,6 +5,7 @@ import com.mariomanhique.drip.ui.PickedMedia
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.AVAssetExportSession
 import platform.AVFoundation.AVAssetExportPresetPassthrough
+import platform.AVFoundation.AVAssetExportPreset1280x720
 import platform.AVFoundation.AVAssetExportSessionStatusCompleted
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVFileTypeQuickTimeMovie
@@ -125,7 +126,9 @@ object IosPhotoPicker : PhotoPicker {
         val mov = src.pathExtension?.lowercase() != "mp4"
         val path = "$dir/story_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.${if (mov) "mov" else "mp4"}"
         val dest = NSURL.fileURLWithPath(path)
-        val session = AVAssetExportSession.exportSessionWithAsset(AVURLAsset.URLAssetWithURL(src, null), AVAssetExportPresetPassthrough)
+        val estimated = media.sizeBytes * (endMs - startMs) / media.durationMs.coerceAtLeast(1L)
+        val preset = if (estimated > 35L * 1024 * 1024) AVAssetExportPreset1280x720 else AVAssetExportPresetPassthrough
+        val session = AVAssetExportSession.exportSessionWithAsset(AVURLAsset.URLAssetWithURL(src, null), preset)
         if (session == null) return onDone(null)
         session.outputURL = dest
         session.outputFileType = if (mov) AVFileTypeQuickTimeMovie else AVFileTypeMPEG4

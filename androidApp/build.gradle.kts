@@ -18,6 +18,9 @@ dependencies {
     implementation(libs.koin.compose)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.media3.common)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)

@@ -13,6 +13,45 @@ import java.nio.ByteBuffer
 
 /** Lossless clip of [startMs, endMs) by remuxing; the cut snaps to the preceding keyframe. */
 object VideoTrimmer {
+    /** Trim + re-encode to 720p H.264 for clips too big to upload as-is. Must be called on the main thread. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun transcode(context: android.content.Context, dir: File, source: String, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) {
+        val out = File(dir, "story_${System.currentTimeMillis()}.mp4")
+        val item = androidx.media3.common.MediaItem.Builder()
+            .setUri(source)
+            .setClippingConfiguration(
+                androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(startMs).setEndPositionMs(endMs).build(),
+            ).build()
+        val edited = androidx.media3.transformer.EditedMediaItem.Builder(item)
+            .setEffects(androidx.media3.transformer.Effects(emptyList(), listOf(androidx.media3.effect.Presentation.createForHeight(720))))
+            .build()
+        val transformer = androidx.media3.transformer.Transformer.Builder(context)
+            .setVideoMimeType(androidx.media3.common.MimeTypes.VIDEO_H264)
+            .addListener(object : androidx.media3.transformer.Transformer.Listener {
+                override fun onCompleted(composition: androidx.media3.transformer.Composition, result: androidx.media3.transformer.ExportResult) {
+                    Thread { val m = describe(dir, out); android.os.Handler(android.os.Looper.getMainLooper()).post { onDone(m) } }.start()
+                }
+                override fun onError(composition: androidx.media3.transformer.Composition, result: androidx.media3.transformer.ExportResult, exception: androidx.media3.transformer.ExportException) = onDone(null)
+            }).build()
+        transformer.start(edited, out.absolutePath)
+    }
+
+    private fun describe(dir: File, out: File): PickedMedia? = runCatching {
+        var thumb: String? = null
+        var duration = 0L
+        MediaMetadataRetriever().use { r ->
+            r.setDataSource(out.absolutePath)
+            duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            r.getFrameAtTime(0)?.let { bmp ->
+                val tf = File(dir, "story_${System.currentTimeMillis()}_t.jpg")
+                tf.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                thumb = Uri.fromFile(tf).toString()
+            }
+        }
+        PickedMedia(Uri.fromFile(out).toString(), true, duration, out.length(), thumb)
+    }.getOrNull()
+
     fun frames(dir: File, source: String, durationMs: Long, count: Int): List<String> = runCatching {
         val stamp = System.currentTimeMillis()
         MediaMetadataRetriever().use { r ->

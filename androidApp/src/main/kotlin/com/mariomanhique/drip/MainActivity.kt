@@ -102,6 +102,11 @@ class MainActivity : ComponentActivity() {
                         }
 
                         override fun trimVideo(media: com.mariomanhique.drip.ui.PickedMedia, startMs: Long, endMs: Long, onDone: (com.mariomanhique.drip.ui.PickedMedia?) -> Unit) {
+                            val estimated = media.sizeBytes * (endMs - startMs) / media.durationMs.coerceAtLeast(1L)
+                            if (estimated > 35L * 1024 * 1024) {
+                                VideoTrimmer.transcode(this@MainActivity, filesDir, media.uri, startMs, endMs, onDone)
+                                return
+                            }
                             Thread {
                                 val result = VideoTrimmer.trim(filesDir, media.uri, startMs, endMs)
                                 runOnUiThread { onDone(result) }
