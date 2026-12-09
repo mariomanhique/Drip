@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.AVFoundation.AVLayerVideoGravityResizeAspect
+import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.currentItem
@@ -40,7 +40,7 @@ internal class PlayerHost : UIView(frame = platform.CoreGraphics.CGRectZero.read
 actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, modifier: Modifier) {
     val player = remember(url) { AVPlayer(uRL = NSURL.URLWithString(url)!!) }
     DisposableEffect(player) { onDispose { player.pause() } }
-    val playerLayer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspect } }
+    val playerLayer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
     var shown by remember(player) { mutableStateOf(false) }
     LaunchedEffect(player) {
         while (player.currentItem?.status != AVPlayerItemStatusReadyToPlay) delay(100)

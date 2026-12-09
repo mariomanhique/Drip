@@ -202,12 +202,12 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (story.isVideo) androidx.compose.runtime.key(story.id) { Box(Modifier.fillMaxSize()) {
             VideoPlayer(story.photoUri, playing = !paused, onReady = { playerMs = it; ready = true }, modifier = Modifier.fillMaxSize())
-            if (!ready) story.thumbUri?.let { AsyncImage(it, null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Fit) }
+            if (!ready) story.thumbUri?.let { AsyncImage(it, null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Crop) }
             if (!ready) androidx.compose.material3.CircularProgressIndicator(
                 Modifier.align(Alignment.Center), color = Color.White,
             )
         } }
-        else AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // Overlay above the media so native video views can't swallow touches.
         Box(Modifier.fillMaxSize().pointerInput(story.id, i) {
             detectTapGestures(
@@ -428,7 +428,7 @@ private fun CaptionDialog(
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             if (media.isVideo) com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), true, Modifier.fillMaxSize())
-            else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },

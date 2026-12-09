@@ -31,7 +31,7 @@ actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, m
     }
     LaunchedEffect(playing) { player.playWhenReady = playing }
     AndroidView(
-        factory = { PlayerView(it).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
+        factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
         update = { it.player = player },
         modifier = modifier,
     )
