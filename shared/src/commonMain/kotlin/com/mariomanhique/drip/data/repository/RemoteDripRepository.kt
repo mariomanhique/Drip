@@ -424,6 +424,7 @@ class RemoteDripRepository(
         challengeId: String?,
         constraintOk: Boolean,
         photoUri: String?,
+        duelTargetId: String?,
     ): String? {
         val uid = me ?: return "Not signed in"
         val s = state.value
@@ -438,7 +439,7 @@ class RemoteDripRepository(
         }
         val id = if (challengeId != null) "c_${challengeId}_$uid" else "o_${uid}_${nowMs()}"
         val confirmed = challenge != null && challenge.constraint != Constraint.OPEN
-        fun save(photoUrl: String?) = write(
+        fun save(photoUrl: String?) = backend.set(
             "outfits/$id",
             buildJsonObject {
                 put("authorId", uid)
@@ -451,8 +452,12 @@ class RemoteDripRepository(
                 put("challengeId", challengeId)
                 put("constraintConfirmed", confirmed)
                 put("photoUrl", photoUrl)
-            },
-        )
+            }.toString(),
+            false,
+        ) { error ->
+            fail(error)
+            if (error == null && duelTargetId != null) sendDuel(id, duelTargetId)
+        }
         if (photoUri == null) {
             save(null)
         } else {

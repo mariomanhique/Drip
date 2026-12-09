@@ -384,6 +384,9 @@ private fun DuelPicker(state: DripState, target: Outfit, vm: FeedViewModel, onDi
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = {
+            TextButton({ vm.open(Screen.Create(duelTargetId = target.id)); onDismiss() }) { Text(stringResource(Res.string.duel_from_gallery)) }
+        },
         title = { Text(stringResource(Res.string.duel_pick_title)) },
         text = {
             if (mine.isEmpty()) Text(stringResource(Res.string.duel_no_outfits))

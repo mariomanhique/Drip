@@ -321,4 +321,5 @@
     <string name="notif_duel_declined">declined your duel</string>
     <string name="duel_theirs">Theirs</string>
     <string name="duel_yours">Yours</string>
+    <string name="duel_from_gallery">New photo from gallery</string>
 </resources>

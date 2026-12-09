@@ -19,7 +19,9 @@ class CreateOutfitViewModel(
         challengeId: String?,
         constraintOk: Boolean = false,
         photoUri: String? = null,
+        duelTargetId: String? = null,
     ) {
-        if (notify(publishOutfit(caption, category, palette, emoji, challengeId, constraintOk, photoUri), "Fit dropped 🔥")) back()
+        val ok = if (duelTargetId != null) "Duel request sent" else "Fit dropped 🔥"
+        if (notify(publishOutfit(caption, category, palette, emoji, challengeId, constraintOk, photoUri, duelTargetId), ok)) back()
     }
 }

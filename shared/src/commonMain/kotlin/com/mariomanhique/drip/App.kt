@@ -167,7 +167,7 @@ private fun AppContent() {
                             is Screen.OutfitDetail -> OutfitDetailScreen(state, screen.outfitId)
                             is Screen.ChallengeDetail -> ChallengeDetailScreen(state, screen.challengeId)
                             is Screen.UserProfile -> ProfileScreen(state, screen.userId)
-                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId)
+                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, screen.duelTargetId)
                             Screen.EditProfile -> EditProfileScreen(state)
                             Screen.Settings -> SettingsScreen()
                             Screen.Search -> com.mariomanhique.drip.ui.screens.SearchScreen(state)

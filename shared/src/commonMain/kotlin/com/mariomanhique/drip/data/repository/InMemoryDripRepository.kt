@@ -135,6 +135,7 @@ class InMemoryDripRepository(
         challengeId: String?,
         constraintOk: Boolean,
         photoUri: String?,
+        duelTargetId: String?,
     ): String? = mutate { s ->
         val me = s.currentUserId ?: return@mutate s.fail("Not signed in")
         val challenge = challengeId?.let { id -> s.challenges.firstOrNull { it.id == id } }

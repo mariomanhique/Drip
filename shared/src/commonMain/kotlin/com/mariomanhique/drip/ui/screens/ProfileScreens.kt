@@ -249,7 +249,7 @@ private val palettes = listOf(
 private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "👜", "⌚", "🧣", "👖")
 
 @Composable
-fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitViewModel = koinViewModel()) {
+fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: String? = null, vm: CreateOutfitViewModel = koinViewModel()) {
     var caption by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(state.challenges.firstOrNull { it.id == challengeId }?.category ?: Category.STREETWEAR) }
     val palette = palettes.first()
@@ -316,7 +316,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
                 Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk)) {
+        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri, duelTargetId) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk)) {
             Text(stringResource(Res.string.drop_it))
         }
     }

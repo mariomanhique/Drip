@@ -321,4 +321,5 @@
     <string name="notif_duel_declined">recusou o teu duelo</string>
     <string name="duel_theirs">Dele(a)</string>
     <string name="duel_yours">Teu</string>
+    <string name="duel_from_gallery">Nova foto da galeria</string>
 </resources>

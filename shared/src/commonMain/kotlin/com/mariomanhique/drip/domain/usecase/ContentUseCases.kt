@@ -70,7 +70,8 @@ class PublishOutfit(private val repo: DripRepository) {
         challengeId: String?,
         constraintOk: Boolean,
         photoUri: String?,
-    ): String? = repo.publish(caption, category, palette, emoji, challengeId, constraintOk, photoUri)
+        duelTargetId: String? = null,
+    ): String? = repo.publish(caption, category, palette, emoji, challengeId, constraintOk, photoUri, duelTargetId)
 }
 
 class StartBattle(private val repo: DripRepository) {

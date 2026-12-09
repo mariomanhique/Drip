@@ -36,6 +36,7 @@ interface DripRepository {
         challengeId: String?,
         constraintOk: Boolean = false,
         photoUri: String? = null,
+        duelTargetId: String? = null,
     ): String?
 
     fun toggleProps(outfitId: String)
