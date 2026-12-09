@@ -48,9 +48,21 @@ val LocalBottomBarInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
 @Composable
 fun bottomBarListPadding() = androidx.compose.foundation.layout.PaddingValues(16.dp, 16.dp, 16.dp, 16.dp + LocalBottomBarInset.current)
 
+/** Number of full-screen dialogs currently shown; the native tab bar is an overlay and must hide meanwhile. */
+private val fullscreenOverlays = androidx.compose.runtime.mutableStateOf(0)
+
+@Composable
+fun HideTabBarWhileShown() {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        fullscreenOverlays.value++
+        onDispose { fullscreenOverlays.value-- }
+    }
+}
+
 @Composable
 fun DripBottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
     val native = LocalNativeTabBar.current
+    if (native != null && fullscreenOverlays.value > 0) return
     if (native != null) native(selected, onSelect)
     else if (LocalIosStyle.current) IosBottomBar(selected, onSelect) else AndroidBottomBar(selected, onSelect)
 }

@@ -317,6 +317,7 @@ private fun TrimDialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
                 com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize())
@@ -430,8 +431,10 @@ private fun CaptionDialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
-            AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            if (media.isVideo) com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), true, Modifier.fillMaxSize())
+            else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Box(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
