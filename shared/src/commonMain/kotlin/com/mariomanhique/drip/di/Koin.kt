@@ -71,6 +71,7 @@ val useCaseModule = module {
     factoryOf(::SendPhotoMessage)
     factoryOf(::SendVoiceMessage)
     factoryOf(::SendSticker)
+    factoryOf(::ReactToMessage)
     factoryOf(::AddSticker)
     factoryOf(::RemoveSticker)
     factoryOf(::MarkConversationRead)

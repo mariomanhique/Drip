@@ -346,7 +346,8 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.lastAt }
         val chat = raw["chat"].orEmpty().map { d ->
-            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"))
+            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"),
+                (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap())
         }.sortedBy { it.at }
 
 
@@ -603,6 +604,15 @@ class RemoteDripRepository(
             })
             onDone()
         }
+    }
+
+    override fun reactToMessage(userId: String, messageId: String, emoji: String) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        val current = state.value.chat.firstOrNull { it.id == messageId }?.reactions?.get(uid)
+        write("chats/$cid/messages/$messageId", buildJsonObject {
+            put("reactions", buildJsonObject { put(uid, if (current == emoji) "" else emoji) })
+        }, merge = true)
     }
 
     override fun sendSticker(userId: String, stickerUri: String) {

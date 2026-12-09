@@ -7,6 +7,7 @@ import com.mariomanhique.drip.domain.usecase.SendMessage
 import com.mariomanhique.drip.domain.usecase.SendPhotoMessage
 import com.mariomanhique.drip.domain.usecase.SendVoiceMessage
 import com.mariomanhique.drip.domain.usecase.SendSticker
+import com.mariomanhique.drip.domain.usecase.ReactToMessage
 import com.mariomanhique.drip.domain.usecase.AddSticker
 import com.mariomanhique.drip.domain.usecase.RemoveSticker
 import com.mariomanhique.drip.presentation.Messenger
@@ -22,6 +23,7 @@ class MessagesViewModel(
     private val sendPhotoMessage: SendPhotoMessage,
     private val sendVoiceMessage: SendVoiceMessage,
     private val sendStickerUc: SendSticker,
+    private val reactUc: ReactToMessage,
     private val addStickerUc: AddSticker,
     private val removeStickerUc: RemoveSticker,
     private val markRead: MarkConversationRead,
@@ -41,6 +43,7 @@ class MessagesViewModel(
         sendingPhoto = true
         sendVoiceMessage(userId, uri, durationMs) { sendingPhoto = false }
     }
+    fun react(userId: String, messageId: String, emoji: String) = reactUc(userId, messageId, emoji)
     fun sendSticker(userId: String, uri: String) = sendStickerUc(userId, uri)
     fun addSticker(source: String) {
         sendingPhoto = true

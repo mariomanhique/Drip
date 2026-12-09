@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.sp
 import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.presentation.messages.MessagesViewModel
@@ -77,6 +78,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinViewModel()) {
     DisposableEffect(userId) {
@@ -94,6 +96,20 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
+    var reactTo by remember { mutableStateOf<String?>(null) }
+    reactTo?.let { mid ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { reactTo = null },
+            text = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf("❤️", "😂", "🔥", "😮", "😢", "👍").forEach { e ->
+                        Text(e, Modifier.clickable { vm.react(userId, mid, e); reactTo = null }.padding(4.dp), fontSize = 30.sp)
+                    }
+                }
+            },
+            confirmButton = {},
+        )
+    }
     var showStickers by remember { mutableStateOf(false) }
     var saveSticker by remember { mutableStateOf<String?>(null) }
     saveSticker?.let { url ->
@@ -151,17 +167,18 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 items(messages, key = { it.id }) { m ->
                     val mine = m.senderId == state.currentUserId
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                      Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                         if (m.stickerUri != null) {
                             if (m.stickerUri.startsWith(EMOJI_STICKER_PREFIX)) Text(m.stickerUri.removePrefix(EMOJI_STICKER_PREFIX), fontSize = 72.sp)
                             else coil3.compose.AsyncImage(
                                 m.stickerUri, null,
-                                Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).clickable { saveSticker = m.stickerUri },
+                                Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = { saveSticker = m.stickerUri }, onLongClick = { reactTo = m.id }),
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             )
                         } else if (m.audioUri != null) Row(
                             Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable {
+                                .combinedClickable(onLongClick = { reactTo = m.id }) {
                                     if (playingId == m.id) voice.stopPlayback()
                                     else {
                                         playingId = m.id
@@ -179,7 +196,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                         ) {
                             coil3.compose.AsyncImage(
-                                m.photoUri, null, Modifier.size(220.dp, 280.dp).clickable { viewing = m.photoUri },
+                                m.photoUri, null, Modifier.size(220.dp, 280.dp).combinedClickable(onLongClick = { reactTo = m.id }) { viewing = m.photoUri },
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             )
                             if (m.text.isNotBlank()) Text(
@@ -190,9 +207,16 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             m.text,
                             Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .combinedClickable(onLongClick = { reactTo = m.id }) {}
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         )
+                        if (m.reactions.isNotEmpty()) Text(
+                            m.reactions.values.groupingBy { it }.eachCount().entries.joinToString(" ") { if (it.value > 1) "${it.key}${it.value}" else it.key },
+                            Modifier.padding(top = 2.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 6.dp, vertical = 2.dp),
+                            fontSize = 13.sp,
+                        )
+                      }
                     }
                 }
             }

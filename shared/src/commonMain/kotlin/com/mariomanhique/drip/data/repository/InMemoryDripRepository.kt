@@ -193,6 +193,7 @@ class InMemoryDripRepository(
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String) = Unit
     override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()
+    override fun reactToMessage(userId: String, messageId: String, emoji: String) = Unit
     override fun sendSticker(userId: String, stickerUri: String) = Unit
     override fun addSticker(source: String, onDone: () -> Unit) = onDone()
     override fun removeSticker(stickerId: String) = Unit

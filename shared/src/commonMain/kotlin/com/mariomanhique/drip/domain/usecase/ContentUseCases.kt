@@ -52,6 +52,7 @@ class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: S
 class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
 class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendVoiceMessage(private val repo: DripRepository) { operator fun invoke(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = repo.sendVoiceMessage(userId, audioUri, durationMs, onDone) }
+class ReactToMessage(private val repo: DripRepository) { operator fun invoke(userId: String, messageId: String, emoji: String) = repo.reactToMessage(userId, messageId, emoji) }
 class SendSticker(private val repo: DripRepository) { operator fun invoke(userId: String, stickerUri: String) = repo.sendSticker(userId, stickerUri) }
 class AddSticker(private val repo: DripRepository) { operator fun invoke(source: String, onDone: () -> Unit) = repo.addSticker(source, onDone) }
 class RemoveSticker(private val repo: DripRepository) { operator fun invoke(id: String) = repo.removeSticker(id) }

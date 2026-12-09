@@ -125,7 +125,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri', 'audioUri', 'audioMs', 'stickerUri'])
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]));
-      allow update, delete: if false;
+      allow update: if signedIn() && me() in cid.split('~')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
+        && request.resource.data.reactions[me()] is string
+        && request.resource.data.reactions[me()].size() <= 16;
+      allow delete: if false;
     }
     match /users/{uid}/conversations/{otherId} {
       allow read: if signedIn() && uid == me();
