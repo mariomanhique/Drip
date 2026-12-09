@@ -322,4 +322,8 @@
     <string name="duel_theirs">Dele(a)</string>
     <string name="duel_yours">Teu</string>
     <string name="duel_from_gallery">Nova foto da galeria</string>
+    <string name="category_gym">Ginásio</string>
+    <string name="category_work">Trabalho</string>
+    <string name="show_locked_badges">Mostrar badges bloqueados</string>
+    <string name="hide_locked_badges">Ocultar badges bloqueados</string>
 </resources>

@@ -85,6 +85,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     val battleIds = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
     var tab by remember { mutableStateOf(0) }
     var showLedger by remember { mutableStateOf(false) }
+    var showAllBadges by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,11 +126,12 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
 
         SectionTitle(stringResource(Res.string.badges))
         FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (isMe) Badge.entries.forEach { BadgeChip(it, it in badges) }
+            if (isMe) Badge.entries.filter { showAllBadges || it in badges }.forEach { BadgeChip(it, it in badges) }
             else if (badges.isEmpty()) Text(stringResource(Res.string.no_badges), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else badges.forEach { BadgeChip(it) }
         }
         if (isMe) {
+            TextButton({ showAllBadges = !showAllBadges }) { Text(stringResource(if (showAllBadges) Res.string.hide_locked_badges else Res.string.show_locked_badges)) }
             val nextBadge = Badge.entries.firstOrNull { it !in badges }
             Text(
                 if (nextBadge != null) stringResource(Res.string.next_up, nextBadge.localizedTitle(), nextBadge.localizedCriteria())
@@ -246,7 +248,7 @@ private val palettes = listOf(
     listOf(0xFF1F1B3A, 0xFF8B5CF6), listOf(0xFF111827, 0xFF374151), listOf(0xFFF59E0B, 0xFFEF4444),
     listOf(0xFF065F46, 0xFF34D399), listOf(0xFF0EA5E9, 0xFF1E3A8A), listOf(0xFFF9A8D4, 0xFFFDE68A),
 )
-private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "👜", "⌚", "🧣", "👖")
+private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "👜", "⌚", "🧣", "👖", "👕", "🩳", "🏋️", "💼")
 
 @Composable
 fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: String? = null, vm: CreateOutfitViewModel = koinViewModel()) {

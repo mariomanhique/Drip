@@ -21,6 +21,8 @@ fun Category.localizedLabel(): String = stringResource(
         Category.VINTAGE -> Res.string.category_vintage
         Category.ACCESSORIES -> Res.string.category_accessories
         Category.COLOUR -> Res.string.category_colour
+        Category.GYM -> Res.string.category_gym
+        Category.WORK -> Res.string.category_work
     },
 )
 

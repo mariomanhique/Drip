@@ -322,4 +322,8 @@
     <string name="duel_theirs">Theirs</string>
     <string name="duel_yours">Yours</string>
     <string name="duel_from_gallery">New photo from gallery</string>
+    <string name="category_gym">Gym</string>
+    <string name="category_work">Work</string>
+    <string name="show_locked_badges">Show locked badges</string>
+    <string name="hide_locked_badges">Hide locked badges</string>
 </resources>

@@ -165,7 +165,7 @@ fun CategoryChips(selected: Category?, onSelect: (Category?) -> Unit, allowAll: 
 fun BadgeChip(badge: Badge, earned: Boolean = true) {
     AssistChip(
         onClick = {},
-        label = { Text("${badge.emoji} ${badge.localizedTitle()} · ${badge.rarity.localizedLabel()}") },
+        label = { Text("${badge.emoji} ${badge.localizedTitle()}") },
         modifier = Modifier.padding(end = 6.dp),
         enabled = earned,
     )

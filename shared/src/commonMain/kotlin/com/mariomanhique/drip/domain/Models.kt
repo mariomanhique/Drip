@@ -8,6 +8,8 @@ enum class Category(val label: String, val emoji: String) {
     VINTAGE("Vintage", "🕰️"),
     ACCESSORIES("Accessories", "⌚"),
     COLOUR("Colour", "🎨"),
+    GYM("Gym", "🏋️"),
+    WORK("Work", "💼"),
 }
 
 data class User(
