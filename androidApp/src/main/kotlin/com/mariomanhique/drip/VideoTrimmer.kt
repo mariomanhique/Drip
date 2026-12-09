@@ -1,0 +1,73 @@
+package com.mariomanhique.drip
+
+import android.graphics.Bitmap
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
+import android.net.Uri
+import com.mariomanhique.drip.ui.PickedMedia
+import java.io.File
+import java.nio.ByteBuffer
+
+/** Lossless clip of [startMs, endMs) by remuxing; the cut snaps to the preceding keyframe. */
+object VideoTrimmer {
+    fun trim(dir: File, source: String, startMs: Long, endMs: Long): PickedMedia? = runCatching {
+        val src = File(Uri.parse(source).path!!)
+        val out = File(dir, "story_${System.currentTimeMillis()}.mp4")
+        val extractor = MediaExtractor().apply { setDataSource(src.absolutePath) }
+        val muxer = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        try {
+            val map = HashMap<Int, Int>()
+            for (i in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                    map[i] = muxer.addTrack(format)
+                    extractor.selectTrack(i)
+                }
+            }
+            MediaMetadataRetriever().use { r ->
+                r.setDataSource(src.absolutePath)
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull()?.let { muxer.setOrientationHint(it) }
+            }
+            muxer.start()
+            extractor.seekTo(startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val buffer = ByteBuffer.allocate(2 * 1024 * 1024)
+            val info = MediaCodec.BufferInfo()
+            var base = -1L
+            while (true) {
+                info.size = extractor.readSampleData(buffer, 0)
+                if (info.size < 0) break
+                val t = extractor.sampleTime
+                if (t > endMs * 1000) break
+                if (base < 0) base = t
+                info.offset = 0
+                info.presentationTimeUs = t - base
+                info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                map[extractor.sampleTrackIndex]?.let { muxer.writeSampleData(it, buffer, info) }
+                extractor.advance()
+            }
+            muxer.stop()
+        } finally {
+            runCatching { muxer.release() }
+            extractor.release()
+        }
+        var thumb: String? = null
+        var duration = 0L
+        MediaMetadataRetriever().use { r ->
+            r.setDataSource(out.absolutePath)
+            duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            r.getFrameAtTime(0)?.let { bmp ->
+                val tf = File(dir, "story_${System.currentTimeMillis()}_t.jpg")
+                tf.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                thumb = Uri.fromFile(tf).toString()
+            }
+        }
+        PickedMedia(Uri.fromFile(out).toString(), true, duration, out.length(), thumb)
+    }.getOrNull()
+}
+
+private inline fun <T> MediaMetadataRetriever.use(block: (MediaMetadataRetriever) -> T): T =
+    try { block(this) } finally { release() }

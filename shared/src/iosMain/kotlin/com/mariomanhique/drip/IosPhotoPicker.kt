@@ -3,6 +3,14 @@ package com.mariomanhique.drip
 import com.mariomanhique.drip.ui.PhotoPicker
 import com.mariomanhique.drip.ui.PickedMedia
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVAssetExportSession
+import platform.AVFoundation.AVAssetExportPresetPassthrough
+import platform.AVFoundation.AVAssetExportSessionStatusCompleted
+import platform.AVFoundation.AVFileTypeMPEG4
+import platform.AVFoundation.AVFileTypeQuickTimeMovie
+import platform.CoreMedia.CMTimeRangeMake
+import platform.AVFoundation.setTimeRange
+import platform.AVFoundation.timeRange
 import platform.AVFoundation.AVAssetImageGenerator
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeGetSeconds
@@ -85,6 +93,36 @@ object IosPhotoPicker : PhotoPicker {
     override fun pick(onPicked: (String?) -> Unit) = present(false, { onPicked(it) }, null)
 
     override fun pickMedia(onPicked: (PickedMedia?) -> Unit) = present(true, {}, onPicked)
+
+    @OptIn(ExperimentalForeignApi::class)
+    override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) {
+        val src = NSURL.URLWithString(media.uri)
+        val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String)
+        if (src == null || dir == null) return onDone(null)
+        val mov = src.pathExtension?.lowercase() != "mp4"
+        val path = "$dir/story_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.${if (mov) "mov" else "mp4"}"
+        val dest = NSURL.fileURLWithPath(path)
+        val session = AVAssetExportSession.exportSessionWithAsset(AVURLAsset.URLAssetWithURL(src, null), AVAssetExportPresetPassthrough)
+        if (session == null) return onDone(null)
+        session.outputURL = dest
+        session.outputFileType = if (mov) AVFileTypeQuickTimeMovie else AVFileTypeMPEG4
+        session.timeRange = CMTimeRangeMake(CMTimeMake(startMs, 1000), CMTimeMake(endMs - startMs, 1000))
+        session.exportAsynchronouslyWithCompletionHandler {
+            val result = if (session.status == AVAssetExportSessionStatusCompleted) {
+                val asset = AVURLAsset.URLAssetWithURL(dest, null)
+                val seconds = CMTimeGetSeconds(asset.duration)
+                val size = (NSFileManager.defaultManager.attributesOfItemAtPath(path, null)?.get(NSFileSize) as? Number)?.toLong() ?: 0L
+                val gen = AVAssetImageGenerator(asset).apply { appliesPreferredTrackTransform = true }
+                val thumb = gen.copyCGImageAtTime(CMTimeMake(0, 600), null, null)?.let { cg ->
+                    val data = UIImageJPEGRepresentation(UIImage.imageWithCGImage(cg), 0.85)
+                    val tp = "$dir/story_${(NSDate().timeIntervalSince1970 * 1000).toLong()}_t.jpg"
+                    if (data?.writeToFile(tp, true) == true) NSURL.fileURLWithPath(tp).absoluteString else null
+                }
+                PickedMedia(dest.absoluteString ?: path, true, (seconds * 1000).toLong(), size, thumb)
+            } else null
+            dispatch_async(dispatch_get_main_queue()) { onDone(result) }
+        }
+    }
 
     private fun present(video: Boolean, onPicked: (String?) -> Unit, onMedia: ((PickedMedia?) -> Unit)?) {
         val config = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary()).apply {

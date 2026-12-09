@@ -326,4 +326,8 @@
     <string name="category_work">Work</string>
     <string name="show_locked_badges">Show locked badges</string>
     <string name="hide_locked_badges">Hide locked badges</string>
+    <string name="trim_title">Trim video</string>
+    <string name="trim_hint">Video is %1$s. Pick which 30 seconds to post.</string>
+    <string name="trim_confirm">Use this part</string>
+    <string name="trim_working">Trimming…</string>
 </resources>

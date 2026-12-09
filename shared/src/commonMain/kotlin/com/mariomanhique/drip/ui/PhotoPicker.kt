@@ -8,6 +8,9 @@ interface PhotoPicker {
 
     /** Like [pick] but also offers videos. Defaults to photos only. */
     fun pickMedia(onPicked: (PickedMedia?) -> Unit) = pick { onPicked(it?.let { uri -> PickedMedia(uri, false) }) }
+
+    /** Cuts [startMs, endMs) out of a picked video into a new file; null when unsupported or failed. */
+    fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) = onDone(null)
 }
 
 data class PickedMedia(val uri: String, val isVideo: Boolean, val durationMs: Long = 0, val sizeBytes: Long = 0, val thumbUri: String? = null)

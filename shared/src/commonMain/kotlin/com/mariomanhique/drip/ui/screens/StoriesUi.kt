@@ -69,6 +69,26 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     val groups = state.storyGroups(Clock.System.now().toEpochMilliseconds())
     val mine = groups.firstOrNull { it.first == me }
     val others = groups.filter { it.first != me }
+    var pendingTrim by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
+    var trimming by remember { mutableStateOf(false) }
+    val onPicked: (com.mariomanhique.drip.ui.PickedMedia) -> Unit = { m ->
+        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m else vm.post(m)
+    }
+    pendingTrim?.let { media ->
+        TrimDialog(
+            media = media,
+            busy = trimming,
+            onCancel = { if (!trimming) pendingTrim = null },
+            onConfirm = { start ->
+                trimming = true
+                picker.trimVideo(media, start, start + com.mariomanhique.drip.ui.MAX_VIDEO_MS) { result ->
+                    trimming = false
+                    pendingTrim = null
+                    if (result != null) vm.post(result)
+                }
+            },
+        )
+    }
 
     val platform = coil3.compose.LocalPlatformContext.current
     val thumbs = state.stories.mapNotNull { it.thumbUri }
@@ -84,8 +104,8 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 label = stringResource(Res.string.story_your),
                 ring = if (mine != null) RingState.UNSEEN else RingState.NONE,
                 showPlus = true,
-                onClick = { if (mine != null) vm.view(me) else picker.pickMedia { it?.let(vm::post) } },
-                onPlus = { picker.pickMedia { it?.let(vm::post) } },
+                onClick = { if (mine != null) vm.view(me) else picker.pickMedia { it?.let(onPicked) } },
+                onPlus = { picker.pickMedia { it?.let(onPicked) } },
             ) }
         }
         items(others, key = { it.first }) { (author, stories) ->
@@ -248,5 +268,43 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 }
             }
         },
+    )
+}
+
+@Composable
+private fun TrimDialog(
+    media: com.mariomanhique.drip.ui.PickedMedia,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: (startMs: Long) -> Unit,
+) {
+    val maxStart = (media.durationMs - com.mariomanhique.drip.ui.MAX_VIDEO_MS).coerceAtLeast(0L)
+    var start by remember { mutableStateOf(0f) }
+    fun fmt(ms: Long): String { val s = ms / 1000; return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }
+    val startMs = start.toLong()
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.trim_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                media.thumbUri?.let {
+                    AsyncImage(it, null, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                }
+                Text(stringResource(Res.string.trim_hint, fmt(media.durationMs)))
+                androidx.compose.material3.Slider(
+                    value = start,
+                    onValueChange = { start = it },
+                    valueRange = 0f..maxStart.toFloat(),
+                    enabled = !busy,
+                )
+                Text("${fmt(startMs)} – ${fmt(startMs + com.mariomanhique.drip.ui.MAX_VIDEO_MS)}", fontWeight = FontWeight.Bold)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(startMs) }, enabled = !busy) {
+                Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
     )
 }
