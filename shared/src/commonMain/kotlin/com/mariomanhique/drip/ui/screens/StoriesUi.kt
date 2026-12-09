@@ -92,12 +92,12 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
             media = media,
             busy = trimming,
             onCancel = { if (!trimming) pendingTrim = null },
-            onConfirm = { start, end ->
+            onConfirm = { start, end, caption ->
                 trimming = true
                 picker.trimVideo(media, start, end) { result ->
                     trimming = false
                     pendingTrim = null
-                    if (result != null) pendingPost = result
+                    if (result != null) vm.post(result, caption)
                 }
             },
         )
@@ -298,13 +298,14 @@ private fun TrimDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     busy: Boolean,
     onCancel: () -> Unit,
-    onConfirm: (startMs: Long, endMs: Long) -> Unit,
+    onConfirm: (startMs: Long, endMs: Long, caption: String) -> Unit,
 ) {
     val picker = LocalPhotoPicker.current
     val total = media.durationMs.coerceAtLeast(1L)
     val maxMs = com.mariomanhique.drip.ui.MAX_VIDEO_MS
     var startMs by remember { mutableStateOf(0L) }
     var endMs by remember { mutableStateOf(minOf(maxMs, total)) }
+    var caption by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf(true) }
     var frames by remember { mutableStateOf<List<String>>(emptyList()) }
     var barWidth by remember { mutableStateOf(1f) }
@@ -316,7 +317,7 @@ private fun TrimDialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
                 com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize())
                 if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
@@ -390,13 +391,29 @@ private fun TrimDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(Res.string.trim_hint, fmt(total)), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
-            Box(
-                Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp)
-                    .clip(RoundedCornerShape(50)).background(DripLime)
-                    .clickable(enabled = !busy) { onConfirm(startMs, endMs) }
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)
+                androidx.compose.foundation.text.BasicTextField(
+                    value = caption,
+                    onValueChange = { caption = it.take(200) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    decorationBox = { inner ->
+                        if (caption.isEmpty()) Text(stringResource(Res.string.story_caption_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                        inner()
+                    },
+                )
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(DripLime)
+                        .clickable(enabled = !busy) { onConfirm(startMs, endMs, caption) }
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
+                ) {
+                    Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
