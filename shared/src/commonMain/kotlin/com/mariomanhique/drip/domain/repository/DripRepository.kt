@@ -50,7 +50,7 @@ interface DripRepository {
     fun closeChat()
     fun sendMessage(userId: String, text: String)
     fun markConversationRead(userId: String)
-    fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?)
+    fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)
     fun editCaption(outfitId: String, caption: String)

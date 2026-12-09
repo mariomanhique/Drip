@@ -159,6 +159,7 @@ data class Story(
     val isVideo: Boolean = false,
     val durationMs: Long = 0,
     val thumbUri: String? = null,
+    val caption: String = "",
 )
 
 data class Conversation(

@@ -193,7 +193,7 @@ class InMemoryDripRepository(
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String) = Unit
     override fun markConversationRead(userId: String) = Unit
-    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?) = Unit
+    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) = Unit
     override fun markStoryViewed(storyId: String) = Unit
     override fun deleteStory(storyId: String) = Unit
 

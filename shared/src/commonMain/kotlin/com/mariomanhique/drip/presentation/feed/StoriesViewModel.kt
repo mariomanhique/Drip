@@ -24,12 +24,12 @@ class StoriesViewModel(
 
     fun view(authorId: String) { viewingAuthor.value = authorId }
     fun close() { viewingAuthor.value = null }
-    fun post(media: PickedMedia) {
+    fun post(media: PickedMedia, caption: String = "") {
         when {
             media.isVideo && media.durationMs > MAX_VIDEO_MS -> return toast("Videos can be up to 30 seconds")
             media.isVideo && media.sizeBytes > MAX_VIDEO_BYTES -> return toast("Video is too large (max 50 MB)")
         }
-        postStory(media.uri, media.isVideo, media.durationMs, media.thumbUri)
+        postStory(media.uri, media.isVideo, media.durationMs, media.thumbUri, caption)
         toast("Posting your story…")
     }
     fun viewed(storyId: String) = markViewed(storyId)

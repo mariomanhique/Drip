@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -75,8 +76,16 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     val others = groups.filter { it.first != me }
     var pendingTrim by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var trimming by remember { mutableStateOf(false) }
+    var pendingPost by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     val onPicked: (com.mariomanhique.drip.ui.PickedMedia) -> Unit = { m ->
-        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m else vm.post(m)
+        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m else pendingPost = m
+    }
+    pendingPost?.let { media ->
+        CaptionDialog(
+            media = media,
+            onCancel = { pendingPost = null },
+            onConfirm = { caption -> pendingPost = null; vm.post(media, caption) },
+        )
     }
     pendingTrim?.let { media ->
         TrimDialog(
@@ -88,7 +97,7 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 picker.trimVideo(media, start, end) { result ->
                     trimming = false
                     pendingTrim = null
-                    if (result != null) vm.post(result)
+                    if (result != null) pendingPost = result
                 }
             },
         )
@@ -228,6 +237,13 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 TextButton({ vm.close() }) { Text(stringResource(Res.string.story_close), color = Color.White) }
             }
         }
+        if (story.caption.isNotBlank()) Text(
+            story.caption, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(bottom = if (author == me) 88.dp else 0.dp)
+                .background(Color.Black.copy(alpha = 0.55f))
+                .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
+        )
         if (author == me) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp).background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
@@ -381,6 +397,48 @@ private fun TrimDialog(
                     .padding(horizontal = 22.dp, vertical = 14.dp),
             ) {
                 Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaptionDialog(
+    media: com.mariomanhique.drip.ui.PickedMedia,
+    onCancel: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
+            AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            Box(
+                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
+                contentAlignment = Alignment.Center,
+            ) { Text("✕", color = Color.White, fontSize = 18.sp) }
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = text,
+                    onValueChange = { text = it.take(200) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    decorationBox = { inner ->
+                        if (text.isEmpty()) Text(stringResource(Res.string.story_caption_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                        inner()
+                    },
+                )
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(DripLime).clickable { onConfirm(text) }.padding(horizontal = 22.dp, vertical = 14.dp),
+                ) { Text(stringResource(Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold) }
             }
         }
     }

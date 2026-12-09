@@ -328,6 +328,7 @@
     <string name="hide_locked_badges">Ocultar badges bloqueados</string>
     <string name="trim_title">Cortar vídeo</string>
     <string name="trim_hint">O vídeo tem %1$s. Arrasta as pontas para escolher até 30 segundos. Toca para ver/pausar.</string>
-    <string name="trim_confirm">Usar esta parte</string>
+    <string name="trim_confirm">Drop it</string>
+    <string name="story_caption_hint">Adiciona uma legenda…</string>
     <string name="trim_working">A cortar…</string>
 </resources>

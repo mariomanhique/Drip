@@ -355,7 +355,7 @@ class RemoteDripRepository(
             Story(
                 d.id, d.data.str("authorId").orEmpty(), url, d.data.long("createdAt") ?: nowMs(), d.data.long("expiresAt") ?: 0,
                 viewers[d.id].orEmpty().filter { it != uid }, d.id in seenIds,
-                d.data.str("mediaType") == "video", d.data.long("durationMs") ?: 0, d.data.str("thumbUrl"),
+                d.data.str("mediaType") == "video", d.data.long("durationMs") ?: 0, d.data.str("thumbUrl"), d.data.str("caption").orEmpty(),
             )
         }
 
@@ -497,7 +497,7 @@ class RemoteDripRepository(
         )
     }
 
-    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?) {
+    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) {
         val uid = me ?: return
         val id = "s_${uid}_${nowMs()}"
         val publish = { url: String, thumbUrl: String? ->
@@ -507,6 +507,7 @@ class RemoteDripRepository(
                 if (thumbUrl != null) put("thumbUrl", thumbUrl)
                 put("mediaType", if (isVideo) "video" else "image")
                 put("durationMs", durationMs)
+                if (caption.isNotBlank()) put("caption", caption.trim().take(200))
                 put("createdAt", SERVER_TIME)
                 put("expiresAt", nowMs() + Rules.DAY_MS)
             })
