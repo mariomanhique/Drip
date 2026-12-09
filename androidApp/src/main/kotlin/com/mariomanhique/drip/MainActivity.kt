@@ -94,6 +94,13 @@ class MainActivity : ComponentActivity() {
                             mediaGallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                         }
 
+                        override fun videoFrames(media: com.mariomanhique.drip.ui.PickedMedia, count: Int, onDone: (List<String>) -> Unit) {
+                            Thread {
+                                val frames = VideoTrimmer.frames(cacheDir, media.uri, media.durationMs, count)
+                                runOnUiThread { onDone(frames) }
+                            }.start()
+                        }
+
                         override fun trimVideo(media: com.mariomanhique.drip.ui.PickedMedia, startMs: Long, endMs: Long, onDone: (com.mariomanhique.drip.ui.PickedMedia?) -> Unit) {
                             Thread {
                                 val result = VideoTrimmer.trim(filesDir, media.uri, startMs, endMs)

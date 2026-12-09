@@ -36,6 +36,8 @@ import platform.UIKit.UIImageJPEGRepresentation
 import platform.UIKit.UIViewController
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_global_queue
+import platform.Foundation.NSTemporaryDirectory
 import platform.darwin.dispatch_get_main_queue
 
 private class PickerDelegate(val video: Boolean, val onPicked: (String?) -> Unit, val onMedia: ((PickedMedia?) -> Unit)? = null) : NSObject(), PHPickerViewControllerDelegateProtocol {
@@ -93,6 +95,27 @@ object IosPhotoPicker : PhotoPicker {
     override fun pick(onPicked: (String?) -> Unit) = present(false, { onPicked(it) }, null)
 
     override fun pickMedia(onPicked: (PickedMedia?) -> Unit) = present(true, {}, onPicked)
+
+    @OptIn(ExperimentalForeignApi::class)
+    override fun videoFrames(media: PickedMedia, count: Int, onDone: (List<String>) -> Unit) {
+        val src = NSURL.URLWithString(media.uri) ?: return onDone(emptyList())
+        val dir = NSTemporaryDirectory()
+        val stamp = (NSDate().timeIntervalSince1970 * 1000).toLong()
+        dispatch_async(dispatch_get_global_queue(0, 0u)) {
+            val gen = AVAssetImageGenerator(AVURLAsset.URLAssetWithURL(src, null)).apply {
+                appliesPreferredTrackTransform = true
+                maximumSize = platform.CoreGraphics.CGSizeMake(180.0, 180.0)
+            }
+            val out = (0 until count).mapNotNull { i ->
+                gen.copyCGImageAtTime(CMTimeMake(media.durationMs * i / count, 1000), null, null)?.let { cg ->
+                    val data = UIImageJPEGRepresentation(UIImage.imageWithCGImage(cg), 0.7)
+                    val p = "$dir/trim_${stamp}_$i.jpg"
+                    if (data?.writeToFile(p, true) == true) NSURL.fileURLWithPath(p).absoluteString else null
+                }
+            }
+            dispatch_async(dispatch_get_main_queue()) { onDone(out) }
+        }
+    }
 
     @OptIn(ExperimentalForeignApi::class)
     override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) {

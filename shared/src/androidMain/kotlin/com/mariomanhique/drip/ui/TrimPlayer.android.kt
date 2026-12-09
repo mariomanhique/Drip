@@ -1,0 +1,39 @@
+package com.mariomanhique.drip.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+
+@Composable
+actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(url)); prepare(); playWhenReady = false }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(startMs) { player.seekTo(startMs) }
+    LaunchedEffect(endMs) { player.seekTo((endMs - 400).coerceAtLeast(startMs)) }
+    LaunchedEffect(playing, startMs, endMs) {
+        player.playWhenReady = playing
+        if (playing) {
+            player.seekTo(startMs)
+            while (true) {
+                if (player.currentPosition >= endMs || player.currentPosition < startMs) player.seekTo(startMs)
+                delay(50)
+            }
+        }
+    }
+    AndroidView(
+        factory = { PlayerView(it).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
+        update = { it.player = player },
+        modifier = modifier,
+    )
+}

@@ -13,6 +13,22 @@ import java.nio.ByteBuffer
 
 /** Lossless clip of [startMs, endMs) by remuxing; the cut snaps to the preceding keyframe. */
 object VideoTrimmer {
+    fun frames(dir: File, source: String, durationMs: Long, count: Int): List<String> = runCatching {
+        val stamp = System.currentTimeMillis()
+        MediaMetadataRetriever().use { r ->
+            r.setDataSource(File(Uri.parse(source).path!!).absolutePath)
+            (0 until count).mapNotNull { i ->
+                val us = durationMs * 1000 * i / count
+                r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { bmp ->
+                    val small = Bitmap.createScaledBitmap(bmp, 90, (90f * bmp.height / bmp.width).toInt().coerceAtLeast(1), true)
+                    val f = File(dir, "trim_${stamp}_$i.jpg")
+                    f.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+                    Uri.fromFile(f).toString()
+                }
+            }
+        }
+    }.getOrDefault(emptyList())
+
     fun trim(dir: File, source: String, startMs: Long, endMs: Long): PickedMedia? = runCatching {
         val src = File(Uri.parse(source).path!!)
         val out = File(dir, "story_${System.currentTimeMillis()}.mp4")

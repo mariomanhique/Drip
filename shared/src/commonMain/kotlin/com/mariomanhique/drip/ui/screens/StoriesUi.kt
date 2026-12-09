@@ -5,6 +5,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -79,9 +83,9 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
             media = media,
             busy = trimming,
             onCancel = { if (!trimming) pendingTrim = null },
-            onConfirm = { start ->
+            onConfirm = { start, end ->
                 trimming = true
-                picker.trimVideo(media, start, start + com.mariomanhique.drip.ui.MAX_VIDEO_MS) { result ->
+                picker.trimVideo(media, start, end) { result ->
                     trimming = false
                     pendingTrim = null
                     if (result != null) vm.post(result)
@@ -271,40 +275,113 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     )
 }
 
+private const val MIN_TRIM_MS = 1000L
+
 @Composable
 private fun TrimDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     busy: Boolean,
     onCancel: () -> Unit,
-    onConfirm: (startMs: Long) -> Unit,
+    onConfirm: (startMs: Long, endMs: Long) -> Unit,
 ) {
-    val maxStart = (media.durationMs - com.mariomanhique.drip.ui.MAX_VIDEO_MS).coerceAtLeast(0L)
-    var start by remember { mutableStateOf(0f) }
+    val picker = LocalPhotoPicker.current
+    val total = media.durationMs.coerceAtLeast(1L)
+    val maxMs = com.mariomanhique.drip.ui.MAX_VIDEO_MS
+    var startMs by remember { mutableStateOf(0L) }
+    var endMs by remember { mutableStateOf(minOf(maxMs, total)) }
+    var playing by remember { mutableStateOf(true) }
+    var frames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var barWidth by remember { mutableStateOf(1f) }
+    LaunchedEffect(media.uri) { picker.videoFrames(media, 10) { frames = it } }
     fun fmt(ms: Long): String { val s = ms / 1000; return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }
-    val startMs = start.toLong()
-    AlertDialog(
+    val handle = 18.dp
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(Res.string.trim_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                media.thumbUri?.let {
-                    AsyncImage(it, null, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
+                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize())
+                if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                    Text("▶", color = Color.White, fontSize = 30.sp)
                 }
-                Text(stringResource(Res.string.trim_hint, fmt(media.durationMs)))
-                androidx.compose.material3.Slider(
-                    value = start,
-                    onValueChange = { start = it },
-                    valueRange = 0f..maxStart.toFloat(),
-                    enabled = !busy,
-                )
-                Text("${fmt(startMs)} – ${fmt(startMs + com.mariomanhique.drip.ui.MAX_VIDEO_MS)}", fontWeight = FontWeight.Bold)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(startMs) }, enabled = !busy) {
-                Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm))
+            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).clickable(enabled = !busy) { onCancel() }, contentAlignment = Alignment.Center) {
+                        Text("✕", color = Color.White, fontSize = 18.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "${fmt(endMs - startMs)} · ${fmt(startMs)} – ${fmt(endMs)}",
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                Box(Modifier.fillMaxWidth().height(48.dp).onSizeChanged { barWidth = it.width.toFloat() }) {
+                    Row(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.DarkGray)) {
+                        frames.forEach { AsyncImage(it, null, Modifier.weight(1f).fillMaxSize(), contentScale = ContentScale.Crop) }
+                    }
+                    val startPx = barWidth * startMs / total
+                    val endPx = barWidth * endMs / total
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).let { it })
+                    Box(
+                        Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(startPx.toInt(), 0) }
+                            .width(with(density) { (endPx - startPx).toDp() })
+                            .fillMaxSize()
+                            .border(3.dp, Color.White, RoundedCornerShape(6.dp))
+                            .pointerInput(total, barWidth) {
+                                detectDragGestures { change, drag ->
+                                    change.consume()
+                                    val delta = (drag.x / barWidth * total).toLong()
+                                    val len = endMs - startMs
+                                    val ns = (startMs + delta).coerceIn(0L, total - len)
+                                    startMs = ns; endMs = ns + len
+                                }
+                            },
+                    )
+                    Box(
+                        Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(startPx.toInt() - handle.roundToPx() / 2, 0) }
+                            .width(handle).fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.White)
+                            .pointerInput(total, barWidth) {
+                                detectDragGestures { change, drag ->
+                                    change.consume()
+                                    val ns = (startMs + (drag.x / barWidth * total).toLong())
+                                    startMs = ns.coerceIn(maxOf(0L, endMs - maxMs), endMs - MIN_TRIM_MS)
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("‹", color = Color.Black, fontWeight = FontWeight.Bold) }
+                    Box(
+                        Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(endPx.toInt() - handle.roundToPx() / 2, 0) }
+                            .width(handle).fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.White)
+                            .pointerInput(total, barWidth) {
+                                detectDragGestures { change, drag ->
+                                    change.consume()
+                                    val ne = (endMs + (drag.x / barWidth * total).toLong())
+                                    endMs = ne.coerceIn(startMs + MIN_TRIM_MS, minOf(total, startMs + maxMs))
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("›", color = Color.Black, fontWeight = FontWeight.Bold) }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(Res.string.trim_hint, fmt(total)), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
-        },
-        dismissButton = { TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(Res.string.cancel)) } },
-    )
+            Box(
+                Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp)
+                    .clip(RoundedCornerShape(50)).background(DripLime)
+                    .clickable(enabled = !busy) { onConfirm(startMs, endMs) }
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            ) {
+                Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }

@@ -1,0 +1,54 @@
+package com.mariomanhique.drip.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.interop.UIKitView
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.delay
+import platform.AVFoundation.AVLayerVideoGravityResizeAspect
+import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerLayer
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.pause
+import platform.AVFoundation.play
+import platform.AVFoundation.seekToTime
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeMake
+import platform.Foundation.NSURL
+import platform.UIKit.UIColor
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier) {
+    val player = remember(url) { AVPlayer(uRL = NSURL.URLWithString(url)!!) }
+    DisposableEffect(player) { onDispose { player.pause() } }
+    val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspect } }
+    fun seek(ms: Long) = player.seekToTime(CMTimeMake(ms, 1000))
+    fun position(): Long = (CMTimeGetSeconds(player.currentTime()) * 1000).toLong()
+    LaunchedEffect(startMs) { seek(startMs) }
+    LaunchedEffect(endMs) { seek((endMs - 400).coerceAtLeast(startMs)) }
+    LaunchedEffect(playing, startMs, endMs) {
+        if (playing) {
+            seek(startMs)
+            player.play()
+            while (true) {
+                val p = position()
+                if (p >= endMs || p < startMs - 200) seek(startMs)
+                delay(50)
+            }
+        } else player.pause()
+    }
+    UIKitView(
+        factory = {
+            PlayerHost().apply {
+                backgroundColor = UIColor.clearColor
+                this.layer.addSublayer(layer)
+                layerRef = layer
+            }
+        },
+        modifier = modifier,
+    )
+}

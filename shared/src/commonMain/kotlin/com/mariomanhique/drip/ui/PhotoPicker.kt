@@ -11,6 +11,9 @@ interface PhotoPicker {
 
     /** Cuts [startMs, endMs) out of a picked video into a new file; null when unsupported or failed. */
     fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) = onDone(null)
+
+    /** [count] evenly spaced thumbnails across the video, for the trim timeline. */
+    fun videoFrames(media: PickedMedia, count: Int, onDone: (List<String>) -> Unit) = onDone(emptyList())
 }
 
 data class PickedMedia(val uri: String, val isVideo: Boolean, val durationMs: Long = 0, val sizeBytes: Long = 0, val thumbUri: String? = null)

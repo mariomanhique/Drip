@@ -27,7 +27,7 @@ import platform.UIKit.UIColor
 import platform.UIKit.UIView
 
 @OptIn(ExperimentalForeignApi::class)
-private class PlayerHost : UIView(frame = platform.CoreGraphics.CGRectZero.readValue()) {
+internal class PlayerHost : UIView(frame = platform.CoreGraphics.CGRectZero.readValue()) {
     var layerRef: AVPlayerLayer? = null
     override fun layoutSubviews() {
         super.layoutSubviews()
