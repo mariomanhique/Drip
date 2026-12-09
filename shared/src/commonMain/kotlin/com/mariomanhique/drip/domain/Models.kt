@@ -170,7 +170,7 @@ data class Conversation(
     val unread: Int,
 )
 
-data class Message(val id: String, val senderId: String, val text: String, val at: Long)
+data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null)
 
 data class DripState(
     val currentUserId: String? = null,

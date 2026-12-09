@@ -130,14 +130,16 @@ private fun AppContent() {
         val feedListState = androidx.compose.foundation.lazy.rememberLazyListState()
         val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
         val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
-        val barInset = if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val inChat = screen is Screen.Chat
+        val barInset = if (inChat) androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        else if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (floating) com.mariomanhique.drip.ui.FloatingBarHeight + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
                     topBar = { if (screen != null) BackBar(onBack = { vm.back() }) },
                     bottomBar = {
-                        if (!floating) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
+                        if (!floating && !inChat) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
                     },
                     snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barInset)) },
                 ) { padding ->
@@ -184,7 +186,7 @@ private fun AppContent() {
             }
             StoryViewerHost(state)
             val viewingStory = koinViewModel<com.mariomanhique.drip.presentation.feed.StoriesViewModel>().viewingAuthor.value != null
-            if (floating && !viewingStory) {
+            if (floating && !viewingStory && !inChat) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
                 }

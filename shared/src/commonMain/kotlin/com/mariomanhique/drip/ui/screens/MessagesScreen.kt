@@ -89,6 +89,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex) }
     var text by remember { mutableStateOf("") }
     val blocked = state.isBlocked(userId)
+    val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
@@ -105,7 +106,11 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 items(messages, key = { it.id }) { m ->
                     val mine = m.senderId == state.currentUserId
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                        Text(
+                        if (m.photoUri != null) coil3.compose.AsyncImage(
+                            m.photoUri, null,
+                            Modifier.size(220.dp, 280.dp).clip(RoundedCornerShape(18.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        ) else Text(
                             m.text,
                             Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
@@ -124,6 +129,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                androidx.compose.material3.IconButton({ picker.pick { it?.let { uri -> vm.sendPhoto(userId, uri) } } }) {
+                    Text("📷")
+                }
                 OutlinedTextField(
                     text, { text = it.take(1000) }, Modifier.weight(1f), maxLines = 4,
                     placeholder = { Text(stringResource(Res.string.message_hint)) },

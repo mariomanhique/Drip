@@ -120,9 +120,9 @@ service cloud.firestore {
         && request.resource.data.senderId == me()
         && request.resource.data.at == request.time
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000
-        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at'])
+        && (request.resource.data.text.size() > 0 || request.resource.data.get('photoUri', '') is string && request.resource.data.get('photoUri', '').size() > 0)
+        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri'])
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]));
       allow update, delete: if false;

@@ -344,7 +344,7 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.lastAt }
         val chat = raw["chat"].orEmpty().map { d ->
-            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs())
+            Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"))
         }.sortedBy { it.at }
 
 
@@ -584,6 +584,21 @@ class RemoteDripRepository(
             put("text", body)
             put("at", SERVER_TIME)
         })
+    }
+
+    override fun sendPhotoMessage(userId: String, photoUri: String) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        val id = "m_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        backend.upload("chats/$cid/$id", photoUri) { url, error ->
+            if (url == null) { fail(error ?: "Photo upload failed"); return@upload }
+            write("chats/$cid/messages/$id", buildJsonObject {
+                put("senderId", uid)
+                put("text", "")
+                put("photoUri", url)
+                put("at", SERVER_TIME)
+            })
+        }
     }
 
     override fun markConversationRead(userId: String) {

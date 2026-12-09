@@ -49,6 +49,7 @@ interface DripRepository {
     fun openChat(userId: String)
     fun closeChat()
     fun sendMessage(userId: String, text: String)
+    fun sendPhotoMessage(userId: String, photoUri: String)
     fun markConversationRead(userId: String)
     fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)
     fun markStoryViewed(storyId: String)
