@@ -121,7 +121,19 @@ data class Report(
 /** Every Drip Point is traceable to an entry here, so the rules stay transparent to users. */
 data class PointEvent(val userId: String, val points: Int, val reason: String, val at: Long = 0)
 
-enum class NotificationType { PROPS, COMMENT, FOLLOW }
+enum class NotificationType { PROPS, COMMENT, FOLLOW, DUEL, DUEL_ACCEPTED, DUEL_DECLINED }
+
+/** A pending/answered request to duel someone's outfit directly. */
+data class DuelRequest(
+    val id: String,
+    val fromId: String,
+    val toId: String,
+    val fromOutfitId: String,
+    val toOutfitId: String,
+    val status: String,
+    val createdAt: Long,
+    val expiresAt: Long,
+)
 
 data class AppNotification(
     val id: String,
@@ -170,6 +182,7 @@ data class DripState(
     val ledger: List<PointEvent> = emptyList(),
     val notifications: List<AppNotification> = emptyList(),
     val stories: List<Story> = emptyList(),
+    val duels: List<DuelRequest> = emptyList(),
     val conversations: List<Conversation> = emptyList(),
     val chat: List<Message> = emptyList(),
     val nextId: Int = 1000,

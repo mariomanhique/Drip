@@ -75,6 +75,8 @@ val useCaseModule = module {
     factoryOf(::PublishOutfit)
     factoryOf(::StartBattle)
     factoryOf(::VoteBattle)
+    factoryOf(::SendDuel)
+    factoryOf(::RespondDuel)
     factoryOf(::VoteChallenge)
     factoryOf(::CloseChallenge)
     factoryOf(::ReportContent)

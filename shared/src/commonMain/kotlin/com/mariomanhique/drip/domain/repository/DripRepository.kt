@@ -55,6 +55,8 @@ interface DripRepository {
     fun editCaption(outfitId: String, caption: String)
 
     fun startBattle(myOutfitId: String): String?
+    fun sendDuel(myOutfitId: String, theirOutfitId: String): String?
+    fun respondDuel(requestId: String, accept: Boolean): String?
     fun vote(battleId: String, outfitId: String): String?
     fun voteChallenge(challengeId: String, winnerId: String, loserId: String): String?
     fun resolveBattleReview(battleId: String, valid: Boolean)

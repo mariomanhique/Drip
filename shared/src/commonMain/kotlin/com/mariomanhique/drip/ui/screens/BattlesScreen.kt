@@ -59,6 +59,11 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        val duels = state.duels.filter { it.status == "PENDING" && it.expiresAt > now }
+        if (duels.isNotEmpty()) {
+            item { Text(stringResource(Res.string.duel_requests), style = MaterialTheme.typography.titleMedium) }
+            items(duels, key = { "d${it.id}" }) { DuelCard(state, it, me, vm) }
+        }
         if (toVote.isEmpty()) item { EmptyState(stringResource(Res.string.battles_empty)) }
         items(toVote, key = { "v${it.id}" }) { VoteCard(state, it, vm) }
         if (mine.isNotEmpty()) {
@@ -115,5 +120,40 @@ private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: Batt
             Text(status, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
         }
         state.battleShare(battle, me)?.let { Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { ShareRow(it) { m -> vm.toast(m) } } }
+    }
+}
+
+@Composable
+private fun DuelCard(state: DripState, duel: com.mariomanhique.drip.domain.DuelRequest, me: String, vm: BattlesViewModel) {
+    val incoming = duel.toId == me
+    val other = state.user(if (incoming) duel.fromId else duel.toId)
+    val name = other?.displayName?.ifBlank { other.handle }.orEmpty()
+    val a = state.outfit(duel.fromOutfitId)
+    val b = state.outfit(duel.toOutfitId)
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (incoming) stringResource(Res.string.duel_incoming, name) else stringResource(Res.string.duel_outgoing, name),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            var viewing by remember { mutableStateOf<Outfit?>(null) }
+            viewing?.let { PhotoViewer(it) { viewing = null } }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val (mineOutfit, theirOutfit) = if (incoming) b to a else a to b
+                listOf(
+                    theirOutfit to stringResource(Res.string.duel_theirs),
+                    mineOutfit to stringResource(Res.string.duel_yours),
+                ).forEach { (o, label) ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (o != null) OutfitArt(o, Modifier.fillMaxWidth().height(200.dp).clickable { viewing = o })
+                    }
+                }
+            }
+            if (incoming) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ vm.respond(duel.id, true) }, Modifier.weight(1f)) { Text(stringResource(Res.string.duel_accept)) }
+                androidx.compose.material3.OutlinedButton({ vm.respond(duel.id, false) }, Modifier.weight(1f)) { Text(stringResource(Res.string.duel_decline)) }
+            }
+        }
     }
 }

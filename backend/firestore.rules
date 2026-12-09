@@ -154,6 +154,12 @@ service cloud.firestore {
       }
     }
 
+    // Direct duel requests: created and answered only by Cloud Functions.
+    match /duelRequests/{rid} {
+      allow read: if signedIn() && resource.data.fromId == me() || resource.data.toId == me();
+      allow write: if false;
+    }
+
     // Collection-group reads used by the app: my own votes (challenge + battle), props and comments.
     match /{path=**}/votes/{vid} {
       allow read: if signedIn() && resource.data.voterId == me();

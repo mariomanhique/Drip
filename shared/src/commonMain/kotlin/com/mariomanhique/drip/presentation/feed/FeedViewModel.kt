@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.domain.usecase.AddComment
+import com.mariomanhique.drip.domain.usecase.SendDuel
 import com.mariomanhique.drip.domain.usecase.DeleteOutfit
 import com.mariomanhique.drip.domain.usecase.MarkNotificationsRead
 import com.mariomanhique.drip.domain.usecase.EditCaption
@@ -25,6 +26,7 @@ class FeedViewModel(
     private val toggleSave: ToggleSave,
     private val addComment: AddComment,
     private val startBattle: StartBattle,
+    private val sendDuel: SendDuel,
     private val deleteOutfit: DeleteOutfit,
     private val setArchived: SetOutfitArchived,
     private val setCommentsDisabled: SetCommentsDisabled,
@@ -50,6 +52,8 @@ class FeedViewModel(
 
     fun startBattle(mine: String) =
         notify(startBattle.invoke(mine), "Looking for an opponent — we'll match you with someone fair")
+
+    fun duel(mine: String, theirs: String) = notify(sendDuel(mine, theirs), "Duel request sent")
 
     fun report(type: ReportTarget, id: String, reason: String) =
         notify(reportContent(type, id, reason), "Thanks — our moderators will review this")

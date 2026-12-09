@@ -112,6 +112,90 @@ export const startBattle = onCall(opts, async (req) => {
   return { battleId: outfitId };
 });
 
+/* ---------- Direct duels ---------- */
+
+const DUEL_TTL = 48 * 3600 * 1000;
+const MAX_DUELS_PER_DAY = 5;
+
+async function outfitInBattle(outfitId: string): Promise<boolean> {
+  const [a, b] = await Promise.all([
+    db.doc(`battles/${outfitId}`).get(),
+    db.collection("battles").where("outfitBId", "==", outfitId).limit(1).get(),
+  ]);
+  return a.exists || !b.empty;
+}
+
+export const sendDuel = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const fromOutfitId = str(req.data?.fromOutfitId, "fromOutfitId");
+  const toOutfitId = str(req.data?.toOutfitId, "toOutfitId");
+  const now = Date.now();
+  const [mine, theirs] = await Promise.all([db.doc(`outfits/${fromOutfitId}`).get(), db.doc(`outfits/${toOutfitId}`).get()]);
+  if (!mine.exists || mine.get("authorId") !== uid || mine.get("hidden") === true)
+    throw new HttpsError("failed-precondition", "Your outfit is not available");
+  const toId = theirs.get("authorId") as string | undefined;
+  if (!theirs.exists || !toId || toId === uid || theirs.get("hidden") === true)
+    throw new HttpsError("failed-precondition", "That outfit is not available");
+  const blocks = await db.getAll(db.doc(`blocks/${uid}_${toId}`), db.doc(`blocks/${toId}_${uid}`));
+  if (blocks.some((b) => b.exists)) throw new HttpsError("permission-denied", "You can't challenge this user");
+  if (await outfitInBattle(fromOutfitId) || await outfitInBattle(toOutfitId))
+    throw new HttpsError("already-exists", "An outfit already had a showdown");
+  const [pending, recent] = await Promise.all([
+    db.collection("duelRequests").where("fromId", "==", uid).where("toId", "==", toId).where("status", "==", "PENDING").limit(1).get(),
+    db.collection("duelRequests").where("fromId", "==", uid).where("createdAt", ">=", now - DAY).get(),
+  ]);
+  if (!pending.empty) throw new HttpsError("already-exists", "You already have a pending duel with this user");
+  if (recent.size >= MAX_DUELS_PER_DAY) throw new HttpsError("resource-exhausted", "Daily duel limit reached");
+  const ref = db.collection("duelRequests").doc();
+  await ref.set({
+    fromId: uid, toId, fromOutfitId, toOutfitId, participants: [uid, toId],
+    status: "PENDING", createdAt: now, expiresAt: now + DUEL_TTL,
+  });
+  await notify(toId, uid, `duel_${ref.id}`, { type: "DUEL", outfitId: toOutfitId });
+  return { requestId: ref.id };
+});
+
+export const respondDuel = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const requestId = str(req.data?.requestId, "requestId");
+  const accept = req.data?.accept === true;
+  const now = Date.now();
+  const ref = db.doc(`duelRequests/${requestId}`);
+  const fromId = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get("toId") !== uid) throw new HttpsError("permission-denied", "Not your request");
+    if (snap.get("status") !== "PENDING") throw new HttpsError("failed-precondition", "Request already handled");
+    const from = snap.get("fromId") as string;
+    if (now > (snap.get("expiresAt") as number)) {
+      tx.update(ref, { status: "EXPIRED" });
+      throw new HttpsError("deadline-exceeded", "This request expired");
+    }
+    if (!accept) { tx.update(ref, { status: "DECLINED" }); return from; }
+    const a = snap.get("fromOutfitId") as string;
+    const b = snap.get("toOutfitId") as string;
+    const battleRef = db.doc(`battles/${a}`);
+    const [ba, bb, oa, ob] = await Promise.all([
+      tx.get(battleRef),
+      tx.get(db.collection("battles").where("outfitBId", "in", [a, b]).limit(1)),
+      tx.get(db.doc(`outfits/${a}`)),
+      tx.get(db.doc(`outfits/${b}`)),
+    ]);
+    const bAsA = await tx.get(db.doc(`battles/${b}`));
+    if (ba.exists || bAsA.exists || !bb.empty) throw new HttpsError("already-exists", "An outfit already had a showdown");
+    if (!oa.exists || !ob.exists || oa.get("hidden") === true || ob.get("hidden") === true)
+      throw new HttpsError("failed-precondition", "An outfit is no longer available");
+    tx.set(battleRef, {
+      creatorId: from, outfitAId: a, outfitBId: b, participants: [from, uid],
+      status: "VOTING", createdAt: now, matchedAt: now, endsAt: now + R.VOTING_WINDOW, extended: false,
+      winnerOutfitId: null, draw: false, votesA: null, votesB: null, direct: true,
+    });
+    tx.update(ref, { status: "ACCEPTED" });
+    return from;
+  });
+  await notify(fromId, uid, `duelr_${requestId}`, { type: accept ? "DUEL_ACCEPTED" : "DUEL_DECLINED" });
+  return { ok: true };
+});
+
 export const castVote = onCall(opts, async (req) => {
   const uid = uidOf(req);
   const battleId = str(req.data?.battleId, "battleId");
@@ -350,6 +434,9 @@ async function push(to: string, actorId: string, data: Record<string, unknown>) 
   const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
   const body = data.type === "PROPS" ? `${name} gave props to your fit`
     : data.type === "COMMENT" ? `${name} commented: ${String(data.text ?? "")}`
+    : data.type === "DUEL" ? `${name} challenged you to a duel`
+    : data.type === "DUEL_ACCEPTED" ? `${name} accepted your duel`
+    : data.type === "DUEL_DECLINED" ? `${name} declined your duel`
     : `${name} started following you`;
   const tokens = devices.docs.map((d) => d.id);
   const res = await getMessaging().sendEachForMulticast({

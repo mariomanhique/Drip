@@ -77,6 +77,14 @@ class StartBattle(private val repo: DripRepository) {
     operator fun invoke(myOutfitId: String): String? = repo.startBattle(myOutfitId)
 }
 
+class SendDuel(private val repo: DripRepository) {
+    operator fun invoke(mine: String, theirs: String): String? = repo.sendDuel(mine, theirs)
+}
+
+class RespondDuel(private val repo: DripRepository) {
+    operator fun invoke(requestId: String, accept: Boolean): String? = repo.respondDuel(requestId, accept)
+}
+
 class VoteBattle(private val repo: DripRepository) {
     operator fun invoke(battleId: String, outfitId: String): String? = repo.vote(battleId, outfitId)
 }

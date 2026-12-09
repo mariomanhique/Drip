@@ -102,6 +102,8 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
     val me = state.currentUserId
     var showComments by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
+    var showDuelPicker by remember { mutableStateOf(false) }
+    if (showDuelPicker) DuelPicker(state, outfit, vm) { showDuelPicker = false }
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable { vm.openProfile(outfit.authorId) }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -144,6 +146,24 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("${outfit.comments.size}", color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            if (outfit.authorId == me) {
+                androidx.compose.material3.IconButton({ vm.startBattle(outfit.id) }) {
+                    androidx.compose.material3.Icon(
+                        com.mariomanhique.drip.ui.TabIcons.of(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES, false),
+                        stringResource(Res.string.start_showdown),
+                        tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+            if (me != null && outfit.authorId != me) {
+                androidx.compose.material3.IconButton({ showDuelPicker = true }) {
+                    androidx.compose.material3.Icon(
+                        com.mariomanhique.drip.ui.TabIcons.of(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES, false),
+                        stringResource(Res.string.duel_challenge),
+                        tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
+                    )
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -254,16 +274,16 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium,
             )
-            LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (outfit.comments.isEmpty()) item {
                     Text(stringResource(Res.string.comments_empty_sheet), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 items(outfit.comments.size) { i ->
                     val c = outfit.comments[i]
                     val author = state.user(c.authorId)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         author?.let { Avatar(it, 36.dp) }
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("${author?.handle ?: unknown}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                             Text(c.text)
                         }
@@ -353,4 +373,28 @@ private fun FeedTopBar(unread: Int, unreadMessages: Int, onSearch: () -> Unit, o
             ) { Text(if (unread > 9) "9+" else unread.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+/** Lets me choose which of my own outfits to put up against [target]. */
+@Composable
+private fun DuelPicker(state: DripState, target: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
+    val me = state.currentUserId ?: return
+    val inBattle = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
+    val mine = state.outfits.filter { it.authorId == me && !it.hidden && !it.archived && it.id !in inBattle }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        title = { Text(stringResource(Res.string.duel_pick_title)) },
+        text = {
+            if (mine.isEmpty()) Text(stringResource(Res.string.duel_no_outfits))
+            else androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(mine, key = { it.id }) { o ->
+                    OutfitArt(
+                        o,
+                        Modifier.width(110.dp).aspectRatio(4f / 5f).clickable { vm.duel(o.id, target.id); onDismiss() },
+                    )
+                }
+            }
+        },
+    )
 }

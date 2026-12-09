@@ -54,11 +54,15 @@ private fun NotificationRow(state: DripState, n: AppNotification, vm: FeedViewMo
         NotificationType.PROPS -> stringResource(Res.string.notif_props)
         NotificationType.COMMENT -> stringResource(Res.string.notif_comment, n.text.orEmpty())
         NotificationType.FOLLOW -> stringResource(Res.string.notif_follow)
+        NotificationType.DUEL -> stringResource(Res.string.notif_duel)
+        NotificationType.DUEL_ACCEPTED -> stringResource(Res.string.notif_duel_accepted)
+        NotificationType.DUEL_DECLINED -> stringResource(Res.string.notif_duel_declined)
     }
     val bg = if (n.read) Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
     Row(
         Modifier.fillMaxWidth().clickable {
-            if (n.type == NotificationType.FOLLOW || n.outfitId == null) vm.openProfile(n.actorId)
+            if (n.type == NotificationType.DUEL) vm.openTab(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES)
+            else if (n.type == NotificationType.FOLLOW || n.outfitId == null) vm.openProfile(n.actorId)
             else vm.open(Screen.OutfitDetail(n.outfitId))
         }.background(bg).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

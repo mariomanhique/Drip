@@ -24,6 +24,7 @@ import com.mariomanhique.drip.domain.NotificationType
 import com.mariomanhique.drip.domain.Comment
 import com.mariomanhique.drip.domain.Constraint
 import com.mariomanhique.drip.domain.DripState
+import com.mariomanhique.drip.domain.DuelRequest
 import com.mariomanhique.drip.domain.Outfit
 import com.mariomanhique.drip.domain.PointEvent
 import com.mariomanhique.drip.domain.ReportTarget
@@ -149,6 +150,8 @@ class RemoteDripRepository(
         listen("saves", "users/$uid/saves")
         listen("notifications", "users/$uid/notifications")
         listen("stories", "stories")
+        listen("duelsOut", "duelRequests", field = "fromId", value = uid)
+        listen("duelsIn", "duelRequests", field = "toId", value = uid)
         listen("inbox", "users/$uid/conversations")
         listen("myViews", "views", group = true, field = "viewerId", value = uid)
         listen("storyViews", "views", group = true, field = "storyAuthorId", value = uid)
@@ -326,6 +329,14 @@ class RemoteDripRepository(
             )
         }.sortedByDescending { it.at }
 
+        val duels = (raw["duelsOut"].orEmpty() + raw["duelsIn"].orEmpty()).distinctBy { it.id }.map { d ->
+            DuelRequest(
+                d.id, d.data.str("fromId").orEmpty(), d.data.str("toId").orEmpty(),
+                d.data.str("fromOutfitId").orEmpty(), d.data.str("toOutfitId").orEmpty(),
+                d.data.str("status").orEmpty(), d.data.long("createdAt") ?: 0, d.data.long("expiresAt") ?: 0,
+            )
+        }.sortedByDescending { it.createdAt }
+
         val conversations = raw["inbox"].orEmpty().map { d ->
             Conversation(
                 d.id, d.data.str("lastText").orEmpty(), d.data.str("lastSenderId").orEmpty(),
@@ -350,7 +361,7 @@ class RemoteDripRepository(
 
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, conversations = conversations, chat = chat, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat, entryStats = entryStats,
         )
     }
 
@@ -415,7 +426,6 @@ class RemoteDripRepository(
         photoUri: String?,
     ): String? {
         val uid = me ?: return "Not signed in"
-        if (caption.isBlank()) return "Add a caption"
         val s = state.value
         val challenge = challengeId?.let { id -> s.challenges.firstOrNull { it.id == id } }
         if (challengeId != null) {
@@ -589,6 +599,16 @@ class RemoteDripRepository(
     }
 
     // --- Server-decided actions -----------------------------------------------------------
+
+    override fun sendDuel(myOutfitId: String, theirOutfitId: String): String? {
+        call("sendDuel", buildJsonObject { put("fromOutfitId", myOutfitId); put("toOutfitId", theirOutfitId) })
+        return null
+    }
+
+    override fun respondDuel(requestId: String, accept: Boolean): String? {
+        call("respondDuel", buildJsonObject { put("requestId", requestId); put("accept", accept) })
+        return null
+    }
 
     override fun startBattle(myOutfitId: String): String? {
         if (me == null) return "Not signed in"

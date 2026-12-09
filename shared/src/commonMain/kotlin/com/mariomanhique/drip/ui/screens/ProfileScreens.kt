@@ -252,7 +252,7 @@ private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "
 fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitViewModel = koinViewModel()) {
     var caption by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(state.challenges.firstOrNull { it.id == challengeId }?.category ?: Category.STREETWEAR) }
-    var palette by remember { mutableStateOf(palettes.first()) }
+    val palette = palettes.first()
     var emoji by remember { mutableStateOf(emojis.first()) }
     val challenge = state.challenges.firstOrNull { it.id == challengeId }
     var originalUri by remember { mutableStateOf<String?>(null) }
@@ -303,24 +303,9 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
                 androidx.compose.material3.Switch(hideFace, { hideFace = it })
             }
         }
-        Text(
-            stringResource(Res.string.no_filters),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.caption)) })
         SectionTitle(stringResource(Res.string.category))
         CategoryChips(category, { it?.let { c -> category = c } }, allowAll = false)
-        if (photoUri == null) SectionTitle(stringResource(Res.string.colour_mood))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            palettes.forEach { p ->
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(p.map { Color(it) }))
-                        .border(if (p == palette) 3.dp else 0.dp, DripLime, CircleShape)
-                        .clickable { palette = p },
-                )
-            }
-        }
         SectionTitle(stringResource(Res.string.hero_piece))
         FlowRow2(emojis, emoji) { emoji = it }
         val pledged = challenge != null && challenge.constraint != Constraint.OPEN
@@ -331,7 +316,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, vm: CreateOutfitV
                 Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = !blurring && caption.isNotBlank() && (!pledged || pledgeOk)) {
+        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk)) {
             Text(stringResource(Res.string.drop_it))
         }
     }

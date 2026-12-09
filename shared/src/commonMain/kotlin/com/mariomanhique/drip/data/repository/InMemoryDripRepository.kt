@@ -137,7 +137,6 @@ class InMemoryDripRepository(
         photoUri: String?,
     ): String? = mutate { s ->
         val me = s.currentUserId ?: return@mutate s.fail("Not signed in")
-        if (caption.isBlank()) return@mutate s.fail("Add a caption")
         val challenge = challengeId?.let { id -> s.challenges.firstOrNull { it.id == id } }
         if (challengeId != null) {
             when {
@@ -216,6 +215,9 @@ class InMemoryDripRepository(
     // --- Battles --------------------------------------------------------------------------
 
     /** Queues the outfit for a showdown; the system picks the opponent (see RULES.md section 3). */
+    override fun sendDuel(myOutfitId: String, theirOutfitId: String): String? = "Duels need an online account"
+    override fun respondDuel(requestId: String, accept: Boolean): String? = "Duels need an online account"
+
     override fun startBattle(myOutfitId: String): String? = mutate { s ->
         val me = s.currentUserId ?: return@mutate s.fail("Not signed in")
         val mine = s.outfit(myOutfitId)

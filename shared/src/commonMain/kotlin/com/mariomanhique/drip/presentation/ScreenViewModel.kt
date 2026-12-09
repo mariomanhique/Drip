@@ -24,6 +24,7 @@ abstract class ScreenViewModel(
     fun open(screen: Screen) = navigator.navigate(screen)
     fun openProfile(userId: String) = navigator.openProfile(userId)
     fun back() = navigator.goBack()
+    fun openTab(tab: com.mariomanhique.drip.presentation.navigation.Tab) = navigator.selectTab(tab)
     fun toast(text: String) = messenger.show(text)
 
     /** Shows [error] or [success]; returns true when there was no error. */

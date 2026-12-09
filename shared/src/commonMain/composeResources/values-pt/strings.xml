@@ -87,7 +87,7 @@
     <string name="choose_gallery">Escolher da galeria</string>
     <string name="remove">Remover</string>
     <string name="no_filters">Sem filtros de beleza. Sem foto, o teu look usa um tom de cor e uma peça principal.</string>
-    <string name="caption">Legenda</string>
+    <string name="caption">Legenda (opcional)</string>
     <string name="category">Categoria</string>
     <string name="colour_mood">Tom de cor</string>
     <string name="hero_piece">Peça principal</string>
@@ -308,4 +308,17 @@
     <string name="message_send">Enviar</string>
     <string name="message_blocked">Não podes enviar mensagem a este utilizador.</string>
     <string name="chat_empty">Diz olá 👋</string>
+    <string name="duel_challenge">Desafiar para um duelo</string>
+    <string name="duel_pick_title">Escolhe o teu look para o duelo</string>
+    <string name="duel_no_outfits">Não tens looks livres. Publica um novo primeiro.</string>
+    <string name="duel_requests">Pedidos de duelo</string>
+    <string name="duel_incoming">%1$s desafiou-te para um duelo</string>
+    <string name="duel_outgoing">A aguardar resposta de %1$s</string>
+    <string name="duel_accept">Aceitar</string>
+    <string name="duel_decline">Recusar</string>
+    <string name="notif_duel">desafiou-te para um duelo</string>
+    <string name="notif_duel_accepted">aceitou o teu duelo</string>
+    <string name="notif_duel_declined">recusou o teu duelo</string>
+    <string name="duel_theirs">Dele(a)</string>
+    <string name="duel_yours">Teu</string>
 </resources>

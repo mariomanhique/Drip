@@ -87,7 +87,7 @@
     <string name="choose_gallery">Choose from gallery</string>
     <string name="remove">Remove</string>
     <string name="no_filters">No beauty filters. Without a photo your look uses a colour mood and hero piece.</string>
-    <string name="caption">Caption</string>
+    <string name="caption">Caption (optional)</string>
     <string name="category">Category</string>
     <string name="colour_mood">Colour mood</string>
     <string name="hero_piece">Hero piece</string>
@@ -308,4 +308,17 @@
     <string name="message_send">Send</string>
     <string name="message_blocked">You can\'t message this user.</string>
     <string name="chat_empty">Say hi 👋</string>
+    <string name="duel_challenge">Challenge to a duel</string>
+    <string name="duel_pick_title">Pick your outfit for the duel</string>
+    <string name="duel_no_outfits">You have no free outfits. Post a new one first.</string>
+    <string name="duel_requests">Duel requests</string>
+    <string name="duel_incoming">%1$s challenged you to a duel</string>
+    <string name="duel_outgoing">Waiting for %1$s to answer</string>
+    <string name="duel_accept">Accept</string>
+    <string name="duel_decline">Decline</string>
+    <string name="notif_duel">challenged you to a duel</string>
+    <string name="notif_duel_accepted">accepted your duel</string>
+    <string name="notif_duel_declined">declined your duel</string>
+    <string name="duel_theirs">Theirs</string>
+    <string name="duel_yours">Yours</string>
 </resources>
