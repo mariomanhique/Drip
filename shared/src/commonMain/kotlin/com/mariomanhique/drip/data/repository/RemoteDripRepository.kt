@@ -586,18 +586,19 @@ class RemoteDripRepository(
         })
     }
 
-    override fun sendPhotoMessage(userId: String, photoUri: String) {
-        val uid = me ?: return
-        val cid = chatId(userId) ?: return
+    override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) {
+        val uid = me ?: run { onDone(); return }
+        val cid = chatId(userId) ?: run { onDone(); return }
         val id = "m_${nowMs()}_${Random.nextInt(1000, 9999)}"
         backend.upload("chats/$cid/$id", photoUri) { url, error ->
-            if (url == null) { fail(error ?: "Photo upload failed"); return@upload }
+            if (url == null) { fail(error ?: "Photo upload failed"); onDone(); return@upload }
             write("chats/$cid/messages/$id", buildJsonObject {
                 put("senderId", uid)
-                put("text", "")
+                put("text", caption.trim().take(200))
                 put("photoUri", url)
                 put("at", SERVER_TIME)
             })
+            onDone()
         }
     }
 

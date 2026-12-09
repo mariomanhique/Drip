@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,6 +91,21 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var text by remember { mutableStateOf("") }
     val blocked = state.isBlocked(userId)
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
+    var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
+    var viewing by remember { mutableStateOf<String?>(null) }
+    viewing?.let { url ->
+        com.mariomanhique.drip.ui.FullscreenOverlay(onDismiss = { viewing = null }) {
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { viewing = null }) {
+                coil3.compose.AsyncImage(
+                    url, null, Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
+            }
+        }
+    }
+    pendingPhoto?.let { media ->
+        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption -> pendingPhoto = null; vm.sendPhoto(userId, media.uri, caption) })
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
@@ -106,11 +122,19 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 items(messages, key = { it.id }) { m ->
                     val mine = m.senderId == state.currentUserId
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                        if (m.photoUri != null) coil3.compose.AsyncImage(
-                            m.photoUri, null,
-                            Modifier.size(220.dp, 280.dp).clip(RoundedCornerShape(18.dp)),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        ) else Text(
+                        if (m.photoUri != null) Column(
+                            Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
+                                .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                        ) {
+                            coil3.compose.AsyncImage(
+                                m.photoUri, null, Modifier.size(220.dp, 280.dp).clickable { viewing = m.photoUri },
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                            if (m.text.isNotBlank()) Text(
+                                m.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        } else Text(
                             m.text,
                             Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
@@ -121,6 +145,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
             }
         }
+        if (vm.sendingPhoto) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
         if (blocked) {
             Text(stringResource(Res.string.message_blocked), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -129,7 +154,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                androidx.compose.material3.IconButton({ picker.pick { it?.let { uri -> vm.sendPhoto(userId, uri) } } }) {
+                androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }) {
                     Text("📷")
                 }
                 OutlinedTextField(

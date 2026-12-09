@@ -418,7 +418,7 @@ private fun TrimDialog(
 }
 
 @Composable
-private fun CaptionDialog(
+internal fun CaptionDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     onCancel: () -> Unit,
     onConfirm: (String) -> Unit,

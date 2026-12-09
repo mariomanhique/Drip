@@ -50,7 +50,7 @@ class DeleteStory(private val repo: DripRepository) {
 
 class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.openChat(userId) }
 class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
-class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String) = repo.sendPhotoMessage(userId, photoUri) }
+class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String) = repo.sendMessage(userId, text) }
 class MarkConversationRead(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.markConversationRead(userId) }
 
