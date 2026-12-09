@@ -315,7 +315,7 @@ private fun TrimDialog(
 
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        properties = com.mariomanhique.drip.ui.fullscreenDialogProperties(),
     ) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
@@ -429,7 +429,7 @@ private fun CaptionDialog(
     var text by remember { mutableStateOf("") }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        properties = com.mariomanhique.drip.ui.fullscreenDialogProperties(),
     ) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
