@@ -1,6 +1,10 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -86,7 +90,6 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     var tab by remember { mutableStateOf(0) }
     var showLedger by remember { mutableStateOf(false) }
     var showAllBadges by remember { mutableStateOf(false) }
-    var reporting by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -96,7 +99,13 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
                 Text("@${user.handle}${if (user.country.isNotBlank()) " · ${user.country}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (isMe) androidx.compose.material3.IconButton({ vm.open(Screen.Settings) }) {
-                Text("⚙\uFE0E", style = MaterialTheme.typography.headlineSmall)
+                val c = MaterialTheme.colorScheme.onBackground
+                androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+                    val sw = 2.dp.toPx()
+                    listOf(0.22f to 1f, 0.5f to 0.72f, 0.78f to 0.44f).forEach { (y, w) ->
+                        drawLine(c, androidx.compose.ui.geometry.Offset(size.width * (1 - w), size.height * y), androidx.compose.ui.geometry.Offset(size.width, size.height * y), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                }
             }
         }
         if (user.bio.isNotBlank()) Text(user.bio)
@@ -119,8 +128,6 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ vm.toggleFollow(userId) }) { Text(stringResource(if (state.isFollowing(userId)) Res.string.stat_following else Res.string.follow)) }
                 if (!state.isBlocked(userId)) OutlinedButton({ vm.open(Screen.Chat(userId)) }) { Text(stringResource(Res.string.message)) }
-                OutlinedButton({ vm.block(userId) }) { Text(stringResource(if (state.isBlocked(userId)) Res.string.unblock else Res.string.block)) }
-                OutlinedButton({ reporting = true }) { Text(stringResource(Res.string.report)) }
             }
         }
 
@@ -186,9 +193,6 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
-    }
-    if (reporting) ReportDialog({ reporting = false }) {
-        vm.report(ReportTarget.USER, userId, it); reporting = false
     }
 }
 
@@ -343,9 +347,10 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     val language by vm.language.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(stringResource(Res.string.language))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var langOpen by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        MenuRow(stringResource(Res.string.language), trailing = if (langOpen) "▴" else "▾") { langOpen = !langOpen }
+        if (langOpen) FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.mariomanhique.drip.data.local.AppLanguage.entries.forEach { option ->
                 androidx.compose.material3.FilterChip(
                     selected = option == language,
@@ -362,10 +367,10 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                 )
             }
         }
-        OutlinedButton({ vm.open(Screen.Saved) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.saved)) }
-        OutlinedButton({ vm.open(Screen.Rules) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.rules_and_points)) }
-        OutlinedButton({ vm.open(Screen.Moderation) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.moderation_queue)) }
-        Button({ vm.logout() }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.log_out)) }
+        MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
+        MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
+        MenuRow(stringResource(Res.string.moderation_queue)) { vm.open(Screen.Moderation) }
+        MenuRow(stringResource(Res.string.log_out), destructive = true) { vm.logout() }
     }
 }
 
@@ -422,5 +427,14 @@ fun ModerationScreen(state: DripState, vm: ModerationViewModel = koinViewModel()
         }
         SectionTitle(stringResource(Res.string.close_challenge_title))
         openChallenges.forEach { OutlinedButton({ vm.closeChallenge(it.id) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.close_challenge, it.title)) } }
+    }
+}
+
+
+@Composable
+private fun MenuRow(title: String, trailing: String = "›", destructive: Boolean = false, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), fontSize = 16.sp, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground)
+        Text(trailing, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

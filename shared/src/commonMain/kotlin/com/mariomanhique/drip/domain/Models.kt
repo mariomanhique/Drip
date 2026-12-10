@@ -126,7 +126,7 @@ data class Report(
 /** Every Drip Point is traceable to an entry here, so the rules stay transparent to users. */
 data class PointEvent(val userId: String, val points: Int, val reason: String, val at: Long = 0)
 
-enum class NotificationType { PROPS, COMMENT, FOLLOW, DUEL, DUEL_ACCEPTED, DUEL_DECLINED }
+enum class NotificationType { PROPS, COMMENT, FOLLOW, DUEL, DUEL_ACCEPTED, DUEL_DECLINED, REPLY, COMMENT_FLAME }
 
 /** A pending/answered request to duel someone's outfit directly. */
 data class DuelRequest(

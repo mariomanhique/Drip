@@ -190,7 +190,9 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
         }
     }
     if (showComments) CommentsSheet(state, outfit, vm) { showComments = false }
-    if (showOptions) PostOptionsSheet(outfit, outfit.authorId == me, me != null && me in outfit.savedBy, vm, onDeleted) { showOptions = false }
+    if (showOptions) PostOptionsSheet(
+        outfit, outfit.authorId == me, me != null && me in outfit.savedBy, vm, onDeleted,
+    ) { showOptions = false }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -200,9 +202,7 @@ private fun PostOptionsSheet(
     onDeleted: () -> Unit, onDismiss: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
-    var caption by remember { mutableStateOf(outfit.caption) }
 
     @Composable
     fun Option(label: String, destructive: Boolean = false, onClick: () -> Unit) {
@@ -218,7 +218,7 @@ private fun PostOptionsSheet(
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Option(stringResource(if (saved) Res.string.option_unsave else Res.string.save)) { vm.toggleSave(outfit.id); onDismiss() }
             if (isOwner) {
-                Option(stringResource(Res.string.edit)) { editing = true }
+                Option(stringResource(Res.string.edit)) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.EditPost(outfit.id)); onDismiss() }
                 Option(stringResource(if (outfit.archived) Res.string.option_unarchive else Res.string.option_archive)) {
                     vm.setArchived(outfit.id, !outfit.archived); onDismiss()
                 }
@@ -246,17 +246,6 @@ private fun PostOptionsSheet(
             }
         },
         dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(Res.string.cancel)) } },
-    )
-    if (editing) AlertDialog(
-        onDismissRequest = { editing = false },
-        title = { Text(stringResource(Res.string.edit_caption_title)) },
-        text = { OutlinedTextField(caption, { caption = it.take(280) }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6) },
-        confirmButton = {
-            TextButton({ vm.editCaption(outfit.id, caption); editing = false; onDismiss() }, enabled = caption.isNotBlank()) {
-                Text(stringResource(Res.string.save))
-            }
-        },
-        dismissButton = { TextButton({ editing = false }) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 
@@ -480,4 +469,42 @@ private fun DuelPicker(state: DripState, target: Outfit, vm: FeedViewModel, onDi
             }
         },
     )
+}
+
+@Composable
+fun EditPostScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinViewModel()) {
+    val outfit = state.outfit(outfitId) ?: return
+    val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
+    var caption by remember { mutableStateOf(outfit.caption) }
+    var newPhoto by remember { mutableStateOf<String?>(null) }
+    val locked = outfit.challengeId != null ||
+        state.battles.any { it.outfitAId == outfit.id || it.outfitBId == outfit.id } ||
+        state.duels.any { it.fromOutfitId == outfit.id || it.toOutfitId == outfit.id }
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)
+            .padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        OutfitArt(
+            outfit.copy(photoUri = newPhoto ?: outfit.photoUri),
+            Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(RoundedCornerShape(16.dp)),
+        )
+        if (locked) {
+            Text(stringResource(Res.string.photo_locked), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            OutlinedButton({ picker.pick { if (it != null) newPhoto = it } }, Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.change_photo))
+            }
+        }
+        OutlinedTextField(
+            caption, { caption = it.take(280) }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(Res.string.edit_caption_title)) }, minLines = 3, maxLines = 8,
+        )
+        Text("${caption.length}/280", Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.Button({
+            if (caption != outfit.caption) vm.editCaption(outfit.id, caption)
+            newPhoto?.let { vm.editPhoto(outfit.id, it) }
+            vm.back()
+        }, Modifier.fillMaxWidth(), enabled = caption.isNotBlank()) { Text(stringResource(Res.string.save)) }
+    }
 }

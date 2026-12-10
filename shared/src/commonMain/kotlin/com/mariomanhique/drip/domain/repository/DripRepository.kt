@@ -64,6 +64,7 @@ interface DripRepository {
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)
     fun editCaption(outfitId: String, caption: String)
+    fun editPhoto(outfitId: String, photoUri: String)
 
     fun startBattle(myOutfitId: String): String?
     fun sendDuel(myOutfitId: String, theirOutfitId: String): String?

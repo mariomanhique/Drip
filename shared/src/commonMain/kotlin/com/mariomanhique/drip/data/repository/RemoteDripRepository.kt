@@ -706,6 +706,19 @@ class RemoteDripRepository(
         updateOwnOutfit(outfitId, buildJsonObject { put("caption", caption.trim().take(280)) })
     }
 
+    override fun editPhoto(outfitId: String, photoUri: String) {
+        val uid = me ?: return
+        val s = state.value
+        val o = s.outfit(outfitId) ?: return
+        if (o.authorId != uid || o.challengeId != null ||
+            s.battles.any { it.outfitAId == outfitId || it.outfitBId == outfitId } ||
+            s.duels.any { it.fromOutfitId == outfitId || it.toOutfitId == outfitId }
+        ) return
+        backend.upload("outfits/$uid/${outfitId}_${nowMs()}", photoUri) { url, error ->
+            if (url != null) updateOwnOutfit(outfitId, buildJsonObject { put("photoUrl", url) }) else fail(error ?: "Photo upload failed")
+        }
+    }
+
     // --- Server-decided actions -----------------------------------------------------------
 
     override fun sendDuel(myOutfitId: String, theirOutfitId: String): String? {

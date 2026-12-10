@@ -93,7 +93,9 @@ service cloud.firestore {
           || (oid == 'c_' + request.resource.data.challengeId + '_' + me()
               && get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId)).data.closed == false));
       allow update: if signedIn() && resource.data.authorId == me()
-        && onlyChanges(['caption', 'category', 'archived', 'commentsDisabled']);
+        && (onlyChanges(['caption', 'category', 'archived', 'commentsDisabled'])
+          || (onlyChanges(['photoUrl']) && resource.data.get('challengeId', null) == null
+              && !exists(/databases/$(database)/documents/battles/$(oid))));
       allow delete: if signedIn() && resource.data.authorId == me();
 
       match /props/{uid} {

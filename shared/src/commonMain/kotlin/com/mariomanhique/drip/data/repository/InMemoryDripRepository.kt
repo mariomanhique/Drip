@@ -208,6 +208,10 @@ class InMemoryDripRepository(
         updateOwnOutfit(outfitId) { it.copy(caption = caption.trim().take(280)) }
     }
 
+    override fun editPhoto(outfitId: String, photoUri: String) {
+        updateOwnOutfit(outfitId) { if (it.challengeId == null) it.copy(photoUri = photoUri) else it }
+    }
+
     override fun addComment(outfitId: String, text: String, replyTo: String?) {
         if (text.isBlank()) return
         _state.update { s ->

@@ -22,6 +22,7 @@ sealed interface Screen {
     data class UserProfile(val userId: String) : Screen
     data class Create(val challengeId: String? = null, val duelTargetId: String? = null) : Screen
     data object EditProfile : Screen
+    data class EditPost(val outfitId: String) : Screen
     data object Settings : Screen
     data object Notifications : Screen
     data object Inbox : Screen

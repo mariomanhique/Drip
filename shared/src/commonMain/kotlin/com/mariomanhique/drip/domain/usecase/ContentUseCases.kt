@@ -79,6 +79,10 @@ class EditCaption(private val repo: DripRepository) {
     operator fun invoke(outfitId: String, caption: String) = repo.editCaption(outfitId, caption)
 }
 
+class EditPhoto(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, photoUri: String) = repo.editPhoto(outfitId, photoUri)
+}
+
 class PublishOutfit(private val repo: DripRepository) {
     operator fun invoke(
         caption: String,

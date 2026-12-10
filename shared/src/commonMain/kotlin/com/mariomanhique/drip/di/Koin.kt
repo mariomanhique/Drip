@@ -81,6 +81,7 @@ val useCaseModule = module {
     factoryOf(::SetCommentsDisabled)
     factoryOf(::MarkNotificationsRead)
     factoryOf(::EditCaption)
+    factoryOf(::EditPhoto)
     factoryOf(::PublishOutfit)
     factoryOf(::StartBattle)
     factoryOf(::VoteBattle)

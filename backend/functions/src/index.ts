@@ -3,7 +3,7 @@ import { FieldValue, Firestore, getFirestore, Transaction } from "firebase-admin
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { getStorage } from "firebase-admin/storage";
 import * as rules from "./rules";
 import { R, DAY } from "./rules";
@@ -434,6 +434,8 @@ async function push(to: string, actorId: string, data: Record<string, unknown>) 
   const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
   const body = data.type === "PROPS" ? `${name} gave props to your fit`
     : data.type === "COMMENT" ? `${name} commented: ${String(data.text ?? "")}`
+    : data.type === "REPLY" ? `${name} replied: ${String(data.text ?? "")}`
+    : data.type === "COMMENT_FLAME" ? `${name} flamed your comment`
     : data.type === "DUEL" ? `${name} challenged you to a duel`
     : data.type === "DUEL_ACCEPTED" ? `${name} accepted your duel`
     : data.type === "DUEL_DECLINED" ? `${name} declined your duel`
@@ -462,7 +464,26 @@ export const onCommentAdded = onDocumentCreated({ document: "outfits/{oid}/comme
   const { oid, cid } = event.params;
   const c = event.data?.data();
   if (!c) return;
-  await notify(c.outfitAuthorId, c.authorId, `comment_${cid}`, { type: "COMMENT", outfitId: oid, text: String(c.text ?? "").slice(0, 120) });
+  const text = String(c.text ?? "").slice(0, 120);
+  let parentAuthor: string | undefined;
+  if (typeof c.replyTo === "string" && c.replyTo) {
+    parentAuthor = (await db.doc(`outfits/${oid}/comments/${c.replyTo}`).get()).get("authorId");
+    if (parentAuthor) await notify(parentAuthor, c.authorId, `reply_${cid}`, { type: "REPLY", outfitId: oid, text });
+  }
+  // Don't double-notify an outfit owner who is also the parent comment's author.
+  if (c.outfitAuthorId !== parentAuthor) await notify(c.outfitAuthorId, c.authorId, `comment_${cid}`, { type: "COMMENT", outfitId: oid, text });
+});
+
+export const onCommentFlamed = onDocumentUpdated({ document: "outfits/{oid}/comments/{cid}", region: REGION }, async (event) => {
+  const { oid, cid } = event.params;
+  const before = (event.data?.before.data()?.likes ?? {}) as Record<string, boolean>;
+  const after = event.data?.after.data();
+  if (!after) return;
+  for (const [uid, v] of Object.entries((after.likes ?? {}) as Record<string, boolean>)) {
+    if (v === true && before[uid] !== true) {
+      await notify(String(after.authorId), uid, `cflame_${cid}_${uid}`, { type: "COMMENT_FLAME", outfitId: oid });
+    }
+  }
 });
 
 export const onFollowed = onDocumentCreated({ document: "follows/{pair}", region: REGION }, async (event) => {

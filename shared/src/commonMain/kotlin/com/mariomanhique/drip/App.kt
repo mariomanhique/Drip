@@ -52,6 +52,10 @@ import com.mariomanhique.drip.ui.DripTheme
 import com.mariomanhique.drip.presentation.AppViewModel
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.presentation.navigation.Tab
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.mariomanhique.drip.ui.screens.AuthScreen
 import com.mariomanhique.drip.ui.screens.StoryViewerHost
 import com.mariomanhique.drip.ui.screens.BattlesScreen
@@ -143,7 +147,33 @@ private fun AppContent() {
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
-                    topBar = { if (screen != null) BackBar(onBack = { vm.back() }) },
+                    topBar = {
+                        if (screen != null) BackBar(onBack = { vm.back() }) {
+                            if (screen is Screen.UserProfile && screen.userId != state.currentUserId) {
+                                val pvm = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
+                                var menu by remember { mutableStateOf(false) }
+                                var reporting by remember { mutableStateOf(false) }
+                                Box {
+                                    androidx.compose.material3.IconButton({ menu = true }) {
+                                        val c = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+                                        androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+                                            val sw = 2.dp.toPx()
+                                            listOf(0.22f to 1f, 0.5f to 0.72f, 0.78f to 0.44f).forEach { (y, w) ->
+                                                drawLine(c, androidx.compose.ui.geometry.Offset(size.width * (1 - w), size.height * y), androidx.compose.ui.geometry.Offset(size.width, size.height * y), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                                            }
+                                        }
+                                    }
+                                    androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (state.isBlocked(screen.userId)) Res.string.unblock else Res.string.block)) }, { menu = false; pvm.block(screen.userId) })
+                                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { menu = false; reporting = true })
+                                    }
+                                }
+                                if (reporting) com.mariomanhique.drip.ui.screens.ReportDialog({ reporting = false }) {
+                                    pvm.report(com.mariomanhique.drip.domain.ReportTarget.USER, screen.userId, it); reporting = false
+                                }
+                            }
+                        }
+                    },
                     bottomBar = {
                         if (!floating && !inChat) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
                     },
@@ -160,7 +190,14 @@ private fun AppContent() {
                                 val exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) +
                                     if (push) androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.98f)
                                     else androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.99f)
-                                enter togetherWith exit
+                                val fromS = initialState.first
+                                val toS = targetState.first
+                                if (toS == Screen.Settings || fromS == Screen.Settings) {
+                                    val forward = toS != null && (fromS == null || fromS != Screen.Settings)
+                                    val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(280)
+                                    if (forward) androidx.compose.animation.slideInHorizontally(spec) { it } togetherWith androidx.compose.animation.slideOutHorizontally(spec) { -it / 3 }
+                                    else androidx.compose.animation.slideInHorizontally(spec) { -it / 3 } togetherWith androidx.compose.animation.slideOutHorizontally(spec) { it }
+                                } else enter togetherWith exit
                             },
                             label = "content",
                         ) { (screen, tab) ->
@@ -177,6 +214,7 @@ private fun AppContent() {
                             is Screen.UserProfile -> ProfileScreen(state, screen.userId)
                             is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, screen.duelTargetId)
                             Screen.EditProfile -> EditProfileScreen(state)
+                            is Screen.EditPost -> com.mariomanhique.drip.ui.screens.EditPostScreen(state, screen.outfitId)
                             Screen.Settings -> SettingsScreen()
                             Screen.Search -> com.mariomanhique.drip.ui.screens.SearchScreen(state)
             Screen.Saved -> SavedScreen(state)
@@ -226,12 +264,16 @@ private fun Modifier.dismissKeyboardOnOutsideInteraction(): Modifier {
 }
 
 @Composable
-private fun BackBar(onBack: () -> Unit) {
+private fun BackBar(onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
     androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
         Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp)
-                .clickable(onClick = onBack).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) { Text(stringResource(Res.string.back), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) }
+        ) {
+            Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onBack), contentAlignment = Alignment.CenterStart) {
+                Text(stringResource(Res.string.back), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground)
+            }
+            trailing()
+        }
     }
 }

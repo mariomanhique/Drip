@@ -53,6 +53,8 @@ private fun NotificationRow(state: DripState, n: AppNotification, vm: FeedViewMo
     val what = when (n.type) {
         NotificationType.PROPS -> stringResource(Res.string.notif_props)
         NotificationType.COMMENT -> stringResource(Res.string.notif_comment, n.text.orEmpty())
+        NotificationType.REPLY -> stringResource(Res.string.notif_reply, n.text.orEmpty())
+        NotificationType.COMMENT_FLAME -> stringResource(Res.string.notif_comment_flame)
         NotificationType.FOLLOW -> stringResource(Res.string.notif_follow)
         NotificationType.DUEL -> stringResource(Res.string.notif_duel)
         NotificationType.DUEL_ACCEPTED -> stringResource(Res.string.notif_duel_accepted)

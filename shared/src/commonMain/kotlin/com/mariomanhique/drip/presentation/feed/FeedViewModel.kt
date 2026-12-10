@@ -37,6 +37,7 @@ class FeedViewModel(
     private val setArchived: SetOutfitArchived,
     private val setCommentsDisabled: SetCommentsDisabled,
     private val editCaption: EditCaption,
+    private val editPhoto: com.mariomanhique.drip.domain.usecase.EditPhoto,
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
     private val markNotificationsRead: MarkNotificationsRead,
@@ -58,6 +59,7 @@ class FeedViewModel(
     fun setArchived(outfitId: String, archived: Boolean) = setArchived.invoke(outfitId, archived)
     fun setCommentsDisabled(outfitId: String, disabled: Boolean) = setCommentsDisabled.invoke(outfitId, disabled)
     fun editCaption(outfitId: String, caption: String) = editCaption.invoke(outfitId, caption)
+    fun editPhoto(outfitId: String, photoUri: String) = editPhoto.invoke(outfitId, photoUri)
 
     fun startBattle(mine: String) =
         notify(startBattle.invoke(mine), "Looking for an opponent — we'll match you with someone fair")
