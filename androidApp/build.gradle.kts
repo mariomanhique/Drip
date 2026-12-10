@@ -33,6 +33,7 @@ dependencies {
     implementation(libs.androidx.credentials.playServices)
     implementation(libs.googleid)
     implementation(libs.mlkit.faceDetection)
+    implementation(libs.mlkit.subjectSegmentation)
     implementation(libs.kotlinx.coroutines.playServices)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.uiToolingPreview)

@@ -72,7 +72,7 @@ fun StickerPanel(
                     coil3.compose.AsyncImage(
                         s.url, null,
                         Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = { onSend(s.url) }, onLongClick = { onRemove(s) }),
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                     )
                 }
             }

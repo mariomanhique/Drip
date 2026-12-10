@@ -75,6 +75,7 @@ class AndroidBackend(private val context: Context) : Backend {
             "mp4" -> "video/mp4"
             "mov" -> "video/quicktime"
             "m4a" -> "audio/mp4"
+            "png" -> "image/png"
             else -> "image/jpeg"
         }
         val ref = FirebaseStorage.getInstance().reference.child(storagePath)

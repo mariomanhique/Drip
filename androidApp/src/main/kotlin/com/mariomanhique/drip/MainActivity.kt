@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             App(
+                subjectCutter = remember { AndroidSubjectCutter(applicationContext) },
                 faceBlurrer = remember { AndroidFaceBlurrer(applicationContext) },
                 sharer = remember { AndroidSharer(applicationContext) },
                 voiceTools = remember { AndroidVoiceTools(this@MainActivity) { cb -> onMic = cb; micPermission.launch(android.Manifest.permission.RECORD_AUDIO) } },

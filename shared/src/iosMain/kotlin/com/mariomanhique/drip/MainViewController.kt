@@ -8,11 +8,11 @@ import com.mariomanhique.drip.di.initKoin
 private var started = false
 
 /** [auth] is the Swift Firebase implementation. */
-fun MainViewController(auth: AuthService, backend: Backend) = ComposeUIViewController(
+fun MainViewController(auth: AuthService, backend: Backend, subjectCutter: SwiftSubjectCutter) = ComposeUIViewController(
     configure = {
         if (!started) {
             started = true
             initKoin(auth = auth, backend = backend)
         }
     },
-) { App(sharer = IosSharer, photoPicker = IosPhotoPicker, voiceTools = IosVoiceTools(), faceBlurrer = IosFaceBlurrer, iosStyle = true, nativeTabBar = { s, o -> IosNativeTabBar(s, o) }) }
+) { App(sharer = IosSharer, photoPicker = IosPhotoPicker, voiceTools = IosVoiceTools(), faceBlurrer = IosFaceBlurrer, subjectCutter = IosSubjectCutter(subjectCutter), iosStyle = true, nativeTabBar = { s, o -> IosNativeTabBar(s, o) }) }

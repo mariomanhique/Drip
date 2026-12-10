@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +95,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var text by remember { mutableStateOf("") }
     val blocked = state.isBlocked(userId)
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
+    val cutter = com.mariomanhique.drip.ui.LocalSubjectCutter.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var cutting by remember { mutableStateOf(false) }
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
     var reactTo by remember { mutableStateOf<String?>(null) }
@@ -173,7 +177,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             else coil3.compose.AsyncImage(
                                 m.stickerUri, null,
                                 Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = { saveSticker = m.stickerUri }, onLongClick = { reactTo = m.id }),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                             )
                         } else if (m.audioUri != null) Row(
                             Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(18.dp))
@@ -221,7 +225,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
             }
         }
-        if (vm.sendingPhoto) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (vm.sendingPhoto || cutting) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
         if (blocked) {
             Text(stringResource(Res.string.message_blocked), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -262,7 +266,17 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         if (showStickers && !blocked) StickerPanel(
             favourites = state.stickers,
             onSend = { vm.sendSticker(userId, it); showStickers = false },
-            onCreate = { picker.pick { uri -> if (uri != null) vm.addSticker(uri) } },
+            onCreate = {
+                picker.pick { uri ->
+                    if (uri == null) return@pick
+                    scope.launch {
+                        cutting = true
+                        val cut = cutter?.cutOut(uri)
+                        cutting = false
+                        vm.addSticker(cut ?: uri)
+                    }
+                }
+            },
             onRemove = { vm.removeSticker(it.id) },
         )
         Spacer(Modifier.size(com.mariomanhique.drip.ui.LocalBottomBarInset.current))
