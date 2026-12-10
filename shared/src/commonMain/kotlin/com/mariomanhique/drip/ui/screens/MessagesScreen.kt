@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.border
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
@@ -98,6 +101,11 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val cutter = com.mariomanhique.drip.ui.LocalSubjectCutter.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cutting by remember { mutableStateOf(false) }
+    val settings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
+    val wallpaperIndex by settings.wallpaper(userId).collectAsState(0)
+    val wallpaperPhoto by settings.wallpaperPhoto(userId).collectAsState(null)
+    var pickingWallpaper by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
     var reactTo by remember { mutableStateOf<String?>(null) }
@@ -156,6 +164,34 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption -> pendingPhoto = null; vm.sendPhoto(userId, media.uri, caption) })
     }
 
+    if (pickingWallpaper) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { pickingWallpaper = false },
+        confirmButton = {},
+        title = { Text("Chat wallpaper") },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    pickingWallpaper = false
+                    picker.pick { uri -> if (uri != null) scope.launch { settings.setWallpaperPhoto(userId, uri) } }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("🖼  Choose a photo") }
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CHAT_WALLPAPERS.forEachIndexed { i, brush ->
+                    Box(
+                        Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
+                            .then(if (brush != null) Modifier.background(brush) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+                            .then(if (i == wallpaperIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier)
+                            .clickable { scope.launch { settings.setWallpaper(userId, i); settings.setWallpaperPhoto(userId, null) }; pickingWallpaper = false },
+                        contentAlignment = Alignment.Center,
+                    ) { if (brush == null) Text("∅") }
+                }
+            }
+          }
+        },
+    )
+
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
             Modifier.fillMaxWidth().clickable { vm.openProfile(userId) }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -163,13 +199,33 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (other != null) Avatar(other, 36.dp)
-            Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Box {
+                Text("⋮", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { menuOpen = true }.padding(horizontal = 8.dp))
+                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("🎨  Wallpaper") },
+                        onClick = { menuOpen = false; pickingWallpaper = true },
+                    )
+                }
+            }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(CHAT_WALLPAPERS.getOrNull(wallpaperIndex)?.let { Modifier.background(it) } ?: Modifier)) {
+            wallpaperPhoto?.let {
+                coil3.compose.AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            }
             if (messages.isEmpty()) Text(stringResource(Res.string.chat_empty), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(messages, key = { it.id }) { m ->
+                itemsIndexed(messages, key = { _, m -> m.id }) { index, m ->
                     val mine = m.senderId == state.currentUserId
+                    val day = com.mariomanhique.drip.ui.formatTimestamp(m.at, "yyyyMMdd")
+                    if (index == 0 || com.mariomanhique.drip.ui.formatTimestamp(messages[index - 1].at, "yyyyMMdd") != day) Text(
+                        com.mariomanhique.drip.ui.formatTimestamp(m.at, "EEE, d MMM"),
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                       Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                         if (m.stickerUri != null) {
@@ -219,6 +275,11 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             m.reactions.values.groupingBy { it }.eachCount().entries.joinToString(" ") { if (it.value > 1) "${it.key}${it.value}" else it.key },
                             Modifier.padding(top = 2.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 6.dp, vertical = 2.dp),
                             fontSize = 13.sp,
+                        )
+                        Text(
+                            com.mariomanhique.drip.ui.formatTimestamp(m.at, "HH:mm"),
+                            Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                       }
                     }
@@ -282,3 +343,17 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         Spacer(Modifier.size(com.mariomanhique.drip.ui.LocalBottomBarInset.current))
     }
 }
+
+private fun wallpaper(vararg c: Long) = androidx.compose.ui.graphics.Brush.linearGradient(c.map { androidx.compose.ui.graphics.Color(it) })
+
+private val CHAT_WALLPAPERS: List<androidx.compose.ui.graphics.Brush?> = listOf(
+    null,
+    wallpaper(0xFFFFE0EC, 0xFFFFC2D9),
+    wallpaper(0xFFDDEBFF, 0xFFB8D4FF),
+    wallpaper(0xFFD9F7E3, 0xFFA8E6C0),
+    wallpaper(0xFFFFEBD0, 0xFFFFD0A0),
+    wallpaper(0xFFE8DDFF, 0xFFC9B5FF),
+    wallpaper(0xFF2B1B4E, 0xFF6B2F7A),
+    wallpaper(0xFF0F2027, 0xFF2C5364),
+    wallpaper(0xFF232526, 0xFF414345),
+)
