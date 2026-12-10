@@ -85,6 +85,7 @@
     <string name="save">Guardar</string>
     <string name="entering">🏆 A participar em: %1$s</string>
     <string name="choose_gallery">Escolher da galeria</string>
+    <string name="take_photo">Tirar foto</string>
     <string name="remove">Remover</string>
     <string name="no_filters">Sem filtros de beleza. Sem foto, o teu look usa um tom de cor e uma peça principal.</string>
     <string name="caption">Legenda (opcional)</string>

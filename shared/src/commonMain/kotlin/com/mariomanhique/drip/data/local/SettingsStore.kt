@@ -42,6 +42,16 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { prefs -> uri?.let { prefs[stringPreferencesKey("wallpaper_photo_$chatId")] = it } ?: prefs.remove(stringPreferencesKey("wallpaper_photo_$chatId")) }
     }
 
+    /** Most recently sent stickers (emoji: tokens or https urls), newest first. */
+    val recentStickers: Flow<List<String>> = store.data.map { it[stringPreferencesKey("recent_stickers")]?.split('\n')?.filter { s -> s.isNotBlank() }.orEmpty() }
+
+    suspend fun pushRecentSticker(sticker: String) {
+        store.edit { prefs ->
+            val current = prefs[stringPreferencesKey("recent_stickers")]?.split('\n').orEmpty().filter { it.isNotBlank() && it != sticker }
+            prefs[stringPreferencesKey("recent_stickers")] = (listOf(sticker) + current).take(24).joinToString("\n")
+        }
+    }
+
     suspend fun setLanguage(language: AppLanguage) {
         store.edit { prefs -> language.tag?.let { prefs[languageKey] = it } ?: prefs.remove(languageKey) }
     }

@@ -304,7 +304,10 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                     Row(Modifier.fillMaxWidth().padding(start = if (depth > 0) 40.dp else 0.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = c.id }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         author?.let { Avatar(it, if (depth > 0) 28.dp else 36.dp) }
                         Column(Modifier.weight(1f)) {
-                            Text("${author?.handle ?: unknown}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${author?.handle ?: unknown}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                                if (c.at > 0) Text(" · ${shortAge(c.at)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             c.replyTo?.takeIf { depth > 0 && byId[it]?.replyTo != null }?.let { rid ->
                                 val parent = outfit.comments.firstOrNull { it.id == rid }
                                 Text("↩ @${parent?.let { state.user(it.authorId)?.handle } ?: unknown}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -506,5 +509,16 @@ fun EditPostScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinV
             newPhoto?.let { vm.editPhoto(outfit.id, it) }
             vm.back()
         }, Modifier.fillMaxWidth(), enabled = caption.isNotBlank()) { Text(stringResource(Res.string.save)) }
+    }
+}
+
+private fun shortAge(at: Long): String {
+    val m = (kotlin.time.Clock.System.now().toEpochMilliseconds() - at).coerceAtLeast(0) / 60_000
+    return when {
+        m < 1 -> "now"
+        m < 60 -> "${m}m"
+        m < 1440 -> "${m / 60}h"
+        m < 10080 -> "${m / 1440}d"
+        else -> "${m / 10080}w"
     }
 }

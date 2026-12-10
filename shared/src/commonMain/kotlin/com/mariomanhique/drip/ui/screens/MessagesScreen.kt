@@ -108,6 +108,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cutting by remember { mutableStateOf(false) }
     val settings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
+    val recentStickers by settings.recentStickers.collectAsState(emptyList())
     val wallpaperIndex by settings.wallpaper(userId).collectAsState(0)
     val wallpaperPhoto by settings.wallpaperPhoto(userId).collectAsState(null)
     var pickingWallpaper by remember { mutableStateOf(false) }
@@ -332,7 +333,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         }
         if (showStickers && !blocked) StickerPanel(
             favourites = state.stickers,
-            onSend = { vm.sendSticker(userId, it); showStickers = false },
+            recents = recentStickers,
+            onSend = { vm.sendSticker(userId, it); scope.launch { settings.pushRecentSticker(it) }; showStickers = false },
             onCreate = {
                 picker.pick { uri ->
                     if (uri == null) return@pick

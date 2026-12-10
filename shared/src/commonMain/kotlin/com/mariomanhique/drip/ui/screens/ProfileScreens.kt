@@ -276,22 +276,22 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
         Box(Modifier.fillMaxWidth().then(if (photoUri != null) Modifier.aspectRatio(4f / 5f) else Modifier.height(320.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
             OutfitArt(preview, Modifier.matchParentSize())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({
-                picker.pick { uri ->
-                    if (uri != null) {
-                        originalUri = uri
-                        blurred = null
-                        if (blurrer != null) scope.launch {
-                            blurring = true
-                            blurred = blurrer.blur(uri)
-                            blurring = false
-                        }
-                    }
+        val onPhoto: (String?) -> Unit = { uri ->
+            if (uri != null) {
+                originalUri = uri
+                blurred = null
+                if (blurrer != null) scope.launch {
+                    blurring = true
+                    blurred = blurrer.blur(uri)
+                    blurring = false
                 }
-            }, Modifier.weight(1f)) {
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ picker.pick(onPhoto) }, Modifier.weight(1f)) {
                 Text(stringResource(if (photoUri == null) Res.string.choose_gallery else Res.string.change_photo))
             }
+            androidx.compose.material3.OutlinedButton({ picker.capture(onPhoto) }, Modifier.weight(1f)) { Text(stringResource(Res.string.take_photo)) }
             if (photoUri != null) androidx.compose.material3.OutlinedButton({ originalUri = null; blurred = null }) { Text(stringResource(Res.string.remove)) }
         }
         if (blurrer != null) {

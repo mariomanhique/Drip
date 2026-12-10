@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import com.mariomanhique.drip.resources.*
@@ -112,6 +113,11 @@ private fun AppContent() {
         val vm = koinViewModel<AppViewModel>()
         val state by vm.state.collectAsStateWithLifecycle()
         if (state.currentUserId == null) {
+            val restoring = org.koin.compose.koinInject<com.mariomanhique.drip.domain.usecase.GetCurrentAuthUser>()() != null
+            if (restoring) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background))
+                return@DripTheme
+            }
             AuthHost()
             return@DripTheme
         }

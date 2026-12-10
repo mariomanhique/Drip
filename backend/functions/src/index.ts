@@ -107,6 +107,7 @@ export const startBattle = onCall(opts, async (req) => {
       winnerOutfitId: null, draw: false, votesA: null, votesB: null,
     });
     tx.set(statsRef, { showdownsStarted: FieldValue.increment(1) }, { merge: true });
+    tx.update(db.doc(`outfits/${outfitId}`), { photoLocked: true });
   });
   await settle(Date.now());
   return { battleId: outfitId };
@@ -151,6 +152,7 @@ export const sendDuel = onCall(opts, async (req) => {
     fromId: uid, toId, fromOutfitId, toOutfitId, participants: [uid, toId],
     status: "PENDING", createdAt: now, expiresAt: now + DUEL_TTL,
   });
+  await Promise.all([mine.ref.update({ photoLocked: true }), theirs.ref.update({ photoLocked: true })]);
   await notify(toId, uid, `duel_${ref.id}`, { type: "DUEL", outfitId: toOutfitId });
   return { requestId: ref.id };
 });
@@ -190,6 +192,8 @@ export const respondDuel = onCall(opts, async (req) => {
       winnerOutfitId: null, draw: false, votesA: null, votesB: null, direct: true,
     });
     tx.update(ref, { status: "ACCEPTED" });
+    tx.update(oa.ref, { photoLocked: true });
+    tx.update(ob.ref, { photoLocked: true });
     return from;
   });
   await notify(fromId, uid, `duelr_${requestId}`, { type: accept ? "DUEL_ACCEPTED" : "DUEL_DECLINED" });
@@ -536,4 +540,30 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
   await Promise.all(res.responses.map((r, i) =>
     !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
       ? devices.docs[i].ref.delete() : null));
+});
+
+export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
+  const before = (event.data?.before.data()?.reactions ?? {}) as Record<string, string>;
+  const m = event.data?.after.data();
+  if (!m) return;
+  const author = String(m.senderId);
+  const [a, b] = event.params.cid.split("~");
+  for (const [uid, emoji] of Object.entries((m.reactions ?? {}) as Record<string, string>)) {
+    if (!emoji || before[uid] === emoji || uid === author || (uid !== a && uid !== b)) continue;
+    const devices = await db.collection(`users/${author}/devices`).get();
+    if (devices.empty) return;
+    const actor = await db.doc(`users/${uid}`).get();
+    const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
+    const preview = m.stickerUri ? "your sticker" : m.audioUri ? "your voice message" : m.photoUri ? "your photo" : `"${String(m.text ?? "").slice(0, 60)}"`;
+    const res = await getMessaging().sendEachForMulticast({
+      tokens: devices.docs.map((d) => d.id),
+      notification: { title: name, body: `${emoji} Reacted to ${preview}` },
+      data: { type: "MESSAGE", userId: uid },
+      apns: { payload: { aps: { sound: "default" } } },
+      android: { notification: { channelId: "drip_default" } },
+    });
+    await Promise.all(res.responses.map((r, i) =>
+      !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
+        ? devices.docs[i].ref.delete() : null));
+  }
 });

@@ -31,6 +31,17 @@ class MainActivity : ComponentActivity() {
         callback?.invoke(uri?.let { copyMedia(it) })
     }
 
+    private var onCapture: ((String?) -> Unit)? = null
+    private var captureFile: java.io.File? = null
+
+    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val callback = onCapture
+        val file = captureFile
+        onCapture = null
+        captureFile = null
+        callback?.invoke(if (ok && file != null) copyToAppStorage(android.net.Uri.fromFile(file)).also { file.delete() } else null)
+    }
+
     private var onMic: ((Boolean) -> Unit)? = null
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -97,6 +108,15 @@ class MainActivity : ComponentActivity() {
                         override fun pick(onPicked: (String?) -> Unit) {
                             this@MainActivity.onPicked = onPicked
                             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+
+                        override fun capture(onPicked: (String?) -> Unit) {
+                            val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+                            val file = java.io.File(dir, "capture_${System.currentTimeMillis()}.jpg")
+                            val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.share", file)
+                            captureFile = file
+                            onCapture = onPicked
+                            camera.launch(uri)
                         }
 
                         override fun pickMedia(onPicked: (com.mariomanhique.drip.ui.PickedMedia?) -> Unit) {

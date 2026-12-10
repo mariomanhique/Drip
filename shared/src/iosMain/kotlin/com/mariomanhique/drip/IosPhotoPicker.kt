@@ -33,6 +33,11 @@ import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.UIImagePickerController
+import platform.UIKit.UIImagePickerControllerDelegateProtocol
+import platform.UIKit.UIImagePickerControllerOriginalImage
+import platform.UIKit.UIImagePickerControllerSourceType
+import platform.UIKit.UINavigationControllerDelegateProtocol
 import platform.UIKit.UIImageJPEGRepresentation
 import platform.UIKit.UIViewController
 import platform.darwin.NSObject
@@ -89,6 +94,29 @@ private class PickerDelegate(val video: Boolean, val onPicked: (String?) -> Unit
     }
 }
 
+private class CameraDelegate(val onDone: (String?) -> Unit) : NSObject(), UIImagePickerControllerDelegateProtocol, UINavigationControllerDelegateProtocol {
+    override fun imagePickerController(picker: UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, *>) {
+        picker.dismissViewControllerAnimated(true, null)
+        val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
+        val path = image?.let { img ->
+            val data = UIImageJPEGRepresentation(img, 0.85) ?: return@let null
+            val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return@let null
+            val p = "$dir/outfit_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
+            if (data.writeToFile(p, true)) NSURL.fileURLWithPath(p).absoluteString else null
+        }
+        activeCamera = null
+        onDone(path)
+    }
+
+    override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
+        picker.dismissViewControllerAnimated(true, null)
+        activeCamera = null
+        onDone(null)
+    }
+}
+
+private var activeCamera: CameraDelegate? = null
+
 // The delegate is only weakly held by the picker, so keep a reference alive.
 private var activeDelegate: PickerDelegate? = null
 
@@ -96,6 +124,17 @@ object IosPhotoPicker : PhotoPicker {
     override fun pick(onPicked: (String?) -> Unit) = present(false, { onPicked(it) }, null)
 
     override fun pickMedia(onPicked: (PickedMedia?) -> Unit) = present(true, {}, onPicked)
+
+    override fun capture(onPicked: (String?) -> Unit) {
+        if (!UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera)) return onPicked(null)
+        val picker = UIImagePickerController().apply { sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera }
+        val delegate = CameraDelegate(onPicked)
+        activeCamera = delegate
+        picker.delegate = delegate
+        var vc: UIViewController? = UIApplication.sharedApplication.keyWindow?.rootViewController
+        while (vc?.presentedViewController != null) vc = vc.presentedViewController
+        vc?.presentViewController(picker, true, null)
+    }
 
     @OptIn(ExperimentalForeignApi::class)
     override fun videoFrames(media: PickedMedia, count: Int, onDone: (List<String>) -> Unit) {

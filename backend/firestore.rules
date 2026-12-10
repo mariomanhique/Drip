@@ -95,6 +95,7 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.authorId == me()
         && (onlyChanges(['caption', 'category', 'archived', 'commentsDisabled'])
           || (onlyChanges(['photoUrl']) && resource.data.get('challengeId', null) == null
+              && resource.data.get('photoLocked', false) == false
               && !exists(/databases/$(database)/documents/battles/$(oid))));
       allow delete: if signedIn() && resource.data.authorId == me();
 

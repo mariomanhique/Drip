@@ -6,6 +6,9 @@ import androidx.compose.runtime.compositionLocalOf
 interface PhotoPicker {
     fun pick(onPicked: (String?) -> Unit)
 
+    /** Opens the camera and returns a local file URI of the photo taken, or null if cancelled or unavailable. */
+    fun capture(onPicked: (String?) -> Unit) = onPicked(null)
+
     /** Like [pick] but also offers videos. Defaults to photos only. */
     fun pickMedia(onPicked: (PickedMedia?) -> Unit) = pick { onPicked(it?.let { uri -> PickedMedia(uri, false) }) }
 

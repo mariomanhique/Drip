@@ -85,6 +85,7 @@
     <string name="save">Save</string>
     <string name="entering">🏆 Entering: %1$s</string>
     <string name="choose_gallery">Choose from gallery</string>
+    <string name="take_photo">Take photo</string>
     <string name="remove">Remove</string>
     <string name="no_filters">No beauty filters. Without a photo your look uses a colour mood and hero piece.</string>
     <string name="caption">Caption (optional)</string>
