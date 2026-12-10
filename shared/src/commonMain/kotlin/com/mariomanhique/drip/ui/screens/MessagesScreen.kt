@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,7 +79,10 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                         fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
-                if (c.unread > 0) Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                if (c.unread > 0) Box(
+                    Modifier.defaultMinSize(minWidth = 22.dp).height(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(if (c.unread > 99) "99+" else c.unread.toString(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }

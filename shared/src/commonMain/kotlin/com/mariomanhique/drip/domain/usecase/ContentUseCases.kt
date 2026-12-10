@@ -21,7 +21,19 @@ class ToggleSave(private val repo: DripRepository) {
 }
 
 class AddComment(private val repo: DripRepository) {
-    operator fun invoke(outfitId: String, text: String) = repo.addComment(outfitId, text)
+    operator fun invoke(outfitId: String, text: String, replyTo: String? = null) = repo.addComment(outfitId, text, replyTo)
+}
+
+class EditComment(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, commentId: String, text: String) = repo.editComment(outfitId, commentId, text)
+}
+
+class DeleteComment(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, commentId: String) = repo.deleteComment(outfitId, commentId)
+}
+
+class ToggleCommentLike(private val repo: DripRepository) {
+    operator fun invoke(outfitId: String, commentId: String) = repo.toggleCommentLike(outfitId, commentId)
 }
 
 class DeleteOutfit(private val repo: DripRepository) {

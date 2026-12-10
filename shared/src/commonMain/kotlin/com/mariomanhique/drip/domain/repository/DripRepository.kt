@@ -41,7 +41,10 @@ interface DripRepository {
 
     fun toggleProps(outfitId: String)
     fun toggleSave(outfitId: String)
-    fun addComment(outfitId: String, text: String)
+    fun addComment(outfitId: String, text: String, replyTo: String? = null)
+    fun editComment(outfitId: String, commentId: String, text: String)
+    fun deleteComment(outfitId: String, commentId: String)
+    fun toggleCommentLike(outfitId: String, commentId: String)
     fun deleteOutfit(outfitId: String)
     fun setArchived(outfitId: String, archived: Boolean)
     fun setCommentsDisabled(outfitId: String, disabled: Boolean)

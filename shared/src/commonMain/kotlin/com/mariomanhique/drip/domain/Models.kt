@@ -37,7 +37,10 @@ data class User(
     val dripScore: Int? get() = if (ratedBattles >= Rules.MIN_RATED_BATTLES_FOR_SCORE) rating else null
 }
 
-data class Comment(val id: String, val authorId: String, val text: String, val at: Long = 0)
+data class Comment(
+    val id: String, val authorId: String, val text: String, val at: Long = 0,
+    val replyTo: String? = null, val likes: Set<String> = emptySet(), val edited: Boolean = false,
+)
 
 /** A photo is optional: without one the outfit is rendered from a colour palette + emoji. [photoUri] is a local file URI (offline mode) or a download URL. */
 data class Outfit(
@@ -108,7 +111,7 @@ data class Battle(
     fun hasVoted(userId: String) = votes.any { it.voterId == userId }
 }
 
-enum class ReportTarget { OUTFIT, USER }
+enum class ReportTarget { OUTFIT, USER, COMMENT }
 enum class ReportStatus { OPEN, DISMISSED, ACTIONED }
 
 data class Report(

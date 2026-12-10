@@ -107,8 +107,17 @@ service cloud.firestore {
           && request.resource.data.outfitAuthorId == get(/databases/$(database)/documents/outfits/$(oid)).data.authorId
           && get(/databases/$(database)/documents/outfits/$(oid)).data.get('commentsDisabled', false) == false
           && request.resource.data.text is string && request.resource.data.text.size() <= 280
-          && request.resource.data.at == request.time;
-        allow delete: if signedIn() && resource.data.authorId == me();
+          && request.resource.data.at == request.time
+          && (!('replyTo' in request.resource.data) || request.resource.data.replyTo is string);
+        allow delete: if signedIn() && (resource.data.authorId == me() || resource.data.outfitAuthorId == me());
+        allow update: if signedIn() && (
+          (resource.data.authorId == me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited'])
+            && request.resource.data.text is string && request.resource.data.text.size() <= 280)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+            && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([me()])
+            && request.resource.data.likes[me()] is bool)
+        );
       }
     }
     // Direct messages. Chat id is the two uids sorted and joined by '_'; the inbox entries are written by a function.

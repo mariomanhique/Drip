@@ -208,15 +208,36 @@ class InMemoryDripRepository(
         updateOwnOutfit(outfitId) { it.copy(caption = caption.trim().take(280)) }
     }
 
-    override fun addComment(outfitId: String, text: String) {
+    override fun addComment(outfitId: String, text: String, replyTo: String?) {
         if (text.isBlank()) return
         _state.update { s ->
             if (s.outfit(outfitId)?.commentsDisabled == true) return@update s
-            val comment = Comment(s.id("cm"), s.currentUserId ?: return@update s, text.trim(), now())
+            val comment = Comment(s.id("cm"), s.currentUserId ?: return@update s, text.trim(), now(), replyTo)
             s.copy(
                 outfits = s.outfits.map { if (it.id == outfitId) it.copy(comments = it.comments + comment) else it },
             ).bump()
         }
+    }
+
+    private fun updateComments(outfitId: String, change: (List<Comment>) -> List<Comment>) = _state.update { s ->
+        s.copy(outfits = s.outfits.map { if (it.id == outfitId) it.copy(comments = change(it.comments)) else it }).bump()
+    }
+
+    override fun editComment(outfitId: String, commentId: String, text: String) {
+        val me = _state.value.currentUserId
+        if (text.isBlank()) return
+        updateComments(outfitId) { l -> l.map { if (it.id == commentId && it.authorId == me) it.copy(text = text.trim().take(280), edited = true) else it } }
+    }
+
+    override fun deleteComment(outfitId: String, commentId: String) {
+        val me = _state.value.currentUserId
+        val owner = _state.value.outfit(outfitId)?.authorId
+        updateComments(outfitId) { l -> l.filterNot { it.id == commentId && (it.authorId == me || owner == me) } }
+    }
+
+    override fun toggleCommentLike(outfitId: String, commentId: String) {
+        val me = _state.value.currentUserId ?: return
+        updateComments(outfitId) { l -> l.map { if (it.id == commentId) it.copy(likes = if (me in it.likes) it.likes - me else it.likes + me) else it } }
     }
 
     // --- Battles --------------------------------------------------------------------------

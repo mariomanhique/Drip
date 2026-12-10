@@ -1,6 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.DripState
+import com.mariomanhique.drip.domain.Comment
 import com.mariomanhique.drip.domain.Outfit
 import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.ui.Avatar
@@ -262,7 +264,14 @@ private fun PostOptionsSheet(
 @Composable
 private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
+    var replyTo by remember { mutableStateOf<Comment?>(null) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(setOf<String>()) }
+    var reportingId by remember { mutableStateOf<String?>(null) }
     val me = state.currentUserId?.let { state.user(it) }
+    val meId = state.currentUserId
+    val flameColor = androidx.compose.ui.graphics.Color(0xFFFF6B1A)
     val unknown = stringResource(Res.string.unknown_user)
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -278,14 +287,71 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                 if (outfit.comments.isEmpty()) item {
                     Text(stringResource(Res.string.comments_empty_sheet), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                items(outfit.comments.size) { i ->
-                    val c = outfit.comments[i]
+                val byId = outfit.comments.associateBy { it.id }
+                fun rootOf(c: Comment): String {
+                    var cur = c; var n = 0
+                    while (n++ < 50) cur = cur.replyTo?.let { byId[it] } ?: return cur.id
+                    return cur.id
+                }
+                val roots = outfit.comments.filter { it.replyTo == null || byId[it.replyTo] == null }
+                val threaded = roots.flatMap { r ->
+                    val replies = outfit.comments.filter { it.id != r.id && it.replyTo != null && rootOf(it) == r.id }
+                    val open = r.id in expanded
+                    listOf(Triple(r, 0, replies.size)) + (if (open) replies.map { Triple(it, 1, 0) } else emptyList()) +
+                        (if (replies.isNotEmpty()) listOf(Triple(r, 2, replies.size)) else emptyList())
+                }
+                items(threaded.size) { i ->
+                    val (c, depth, n) = threaded[i]
+                    if (depth == 2) {
+                        val open = c.id in expanded
+                        Text(
+                            if (open) "Hide replies" else "View $n ${if (n == 1) "reply" else "replies"}",
+                            Modifier.padding(start = 40.dp).clickable { expanded = if (open) expanded - c.id else expanded + c.id },
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        return@items
+                    }
                     val author = state.user(c.authorId)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        author?.let { Avatar(it, 36.dp) }
+                    Row(Modifier.fillMaxWidth().padding(start = if (depth > 0) 40.dp else 0.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = c.id }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        author?.let { Avatar(it, if (depth > 0) 28.dp else 36.dp) }
                         Column(Modifier.weight(1f)) {
                             Text("${author?.handle ?: unknown}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            c.replyTo?.takeIf { depth > 0 && byId[it]?.replyTo != null }?.let { rid ->
+                                val parent = outfit.comments.firstOrNull { it.id == rid }
+                                Text("↩ @${parent?.let { state.user(it.authorId)?.handle } ?: unknown}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
                             Text(c.text)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (c.edited) Text("edited · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (!outfit.commentsDisabled) Text(
+                                    "Reply", Modifier.clickable { replyTo = c; editingId = null; expanded = expanded + rootOf(c) }.padding(top = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (c.authorId == meId) Text(
+                                    "Edit", Modifier.padding(start = 16.dp).clickable { replyTo = null; editingId = c.id; text = c.text }.padding(top = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        val liked = meId != null && meId in c.likes
+                        Row(Modifier.clickable { vm.toggleCommentLike(outfit.id, c.id) }.padding(horizontal = 2.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(
+                                if (liked) com.mariomanhique.drip.ui.FireFilled else com.mariomanhique.drip.ui.FireOutlined, null,
+                                tint = if (liked) flameColor else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp),
+                            )
+                            if (c.likes.isNotEmpty()) { Spacer(Modifier.width(3.dp)); Text("${c.likes.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
+                        Box {
+                            androidx.compose.material3.DropdownMenu(menuFor == c.id, { menuFor = null }) {
+                                if (c.authorId == meId || outfit.authorId == meId) androidx.compose.material3.DropdownMenuItem(
+                                    { Text("Delete") },
+                                    { menuFor = null; vm.deleteComment(outfit.id, c.id) },
+                                )
+                                if (c.authorId != meId) androidx.compose.material3.DropdownMenuItem(
+                                    { Text("Report") },
+                                    { menuFor = null; reportingId = c.id },
+                                )
+                            }
+                        }
                         }
                     }
                 }
@@ -293,7 +359,13 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
             if (outfit.commentsDisabled) Text(
                 stringResource(Res.string.comments_turned_off), Modifier.fillMaxWidth().padding(16.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) else Row(
+            ) else {
+            val banner = if (editingId != null) "Editing comment" else replyTo?.let { "Replying to @${state.user(it.authorId)?.handle ?: unknown}" }
+            if (banner != null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(banner, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ replyTo = null; if (editingId != null) text = ""; editingId = null }) { Text("✕") }
+            }
+            Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -304,8 +376,16 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                     placeholder = { Text(stringResource(Res.string.comment_placeholder)) },
                     shape = RoundedCornerShape(24.dp), minLines = 1, maxLines = 5,
                 )
-                TextButton({ vm.addComment(outfit.id, text); text = "" }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.comment_post)) }
+                TextButton({
+                    val e = editingId
+                    if (e != null) vm.editComment(outfit.id, e, text) else vm.addComment(outfit.id, text, replyTo?.id)
+                    text = ""; replyTo = null; editingId = null
+                }, enabled = text.isNotBlank()) { Text(if (editingId != null) "Save" else stringResource(Res.string.comment_post)) }
             }
+            }
+            reportingId?.let { id -> ReportDialog({ reportingId = null }) { reason ->
+                vm.report(ReportTarget.COMMENT, id, reason); reportingId = null
+            } }
         }
     }
 }

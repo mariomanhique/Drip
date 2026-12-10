@@ -111,6 +111,8 @@ private fun AppContent() {
             AuthHost()
             return@DripTheme
         }
+        val badge = state.unreadMessages + state.unreadNotifications
+        LaunchedEffect(badge) { com.mariomanhique.drip.ui.setAppBadge(badge) }
         val pendingChat by com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.collectAsStateWithLifecycle()
         LaunchedEffect(pendingChat) {
             pendingChat?.let {

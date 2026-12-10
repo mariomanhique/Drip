@@ -258,7 +258,12 @@ class RemoteDripRepository(
                 propsFrom = propsBy[d.id].orEmpty().toSet(),
                 savedBy = if (d.id in saved) setOf(uid) else emptySet(),
                 comments = commentsBy[d.id].orEmpty().map { c ->
-                    Comment(c.id, c.data.str("authorId").orEmpty(), c.data.str("text").orEmpty(), c.data.long("at") ?: 0)
+                    Comment(
+                        c.id, c.data.str("authorId").orEmpty(), c.data.str("text").orEmpty(), c.data.long("at") ?: 0,
+                        replyTo = c.data.str("replyTo"),
+                        likes = (c.data["likes"] as? JsonObject).orEmpty().filterValues { (it as? JsonPrimitive)?.contentOrNull == "true" }.keys,
+                        edited = (c.data["edited"] as? JsonPrimitive)?.contentOrNull == "true",
+                    )
                 }.sortedBy { it.at },
                 hidden = o.bool("hidden") ?: false,
                 constraintConfirmed = o.bool("constraintConfirmed") ?: false,
@@ -485,7 +490,7 @@ class RemoteDripRepository(
         else write(path, buildJsonObject { put("at", SERVER_TIME) })
     }
 
-    override fun addComment(outfitId: String, text: String) {
+    override fun addComment(outfitId: String, text: String, replyTo: String?) {
         val uid = me ?: return
         val outfit = state.value.outfit(outfitId) ?: return
         if (text.isBlank() || outfit.commentsDisabled) return
@@ -495,9 +500,29 @@ class RemoteDripRepository(
                 put("authorId", uid)
                 put("outfitAuthorId", outfit.authorId)
                 put("text", text.trim().take(280))
+                if (replyTo != null) put("replyTo", replyTo)
                 put("at", SERVER_TIME)
             },
         )
+    }
+
+    override fun editComment(outfitId: String, commentId: String, text: String) {
+        if (text.isBlank()) return
+        write("outfits/$outfitId/comments/$commentId", buildJsonObject {
+            put("text", text.trim().take(280))
+            put("edited", true)
+        }, merge = true)
+    }
+
+    override fun deleteComment(outfitId: String, commentId: String) =
+        backend.delete("outfits/$outfitId/comments/$commentId", ::fail)
+
+    override fun toggleCommentLike(outfitId: String, commentId: String) {
+        val uid = me ?: return
+        val liked = state.value.outfit(outfitId)?.comments?.firstOrNull { it.id == commentId }?.likes?.contains(uid) == true
+        write("outfits/$outfitId/comments/$commentId", buildJsonObject {
+            put("likes", buildJsonObject { put(uid, !liked) })
+        }, merge = true)
     }
 
     override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) {
@@ -726,7 +751,7 @@ class RemoteDripRepository(
     override fun report(targetType: ReportTarget, targetId: String, reason: String): String? {
         val uid = me ?: return "Not signed in"
         if (reason.isBlank()) return "Choose a reason"
-        val outfitId = if (targetType == ReportTarget.OUTFIT) targetId else "u_$targetId"
+        val outfitId = when (targetType) { ReportTarget.OUTFIT -> targetId; ReportTarget.USER -> "u_$targetId"; ReportTarget.COMMENT -> "c_$targetId" }
         write(
             "reports/${outfitId}_$uid",
             buildJsonObject {

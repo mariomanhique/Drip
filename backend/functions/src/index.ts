@@ -399,7 +399,7 @@ export const closeChallenge = onCall(opts, async (req) => {
 
 export const onReportCreated = onDocumentCreated({ document: "reports/{id}", region: REGION }, async (event) => {
   const outfitId = event.data?.get("outfitId") as string | undefined;
-  if (!outfitId) return;
+  if (!outfitId || outfitId.startsWith("u_") || outfitId.startsWith("c_")) return;
   const open = await db.collection("reports").where("outfitId", "==", outfitId).where("status", "==", "OPEN").get();
   const reporters = new Set(open.docs.map((d) => d.get("reporterId")));
   if (reporters.size >= R.REPORTS_TO_AUTO_HIDE) await db.doc(`outfits/${outfitId}`).update({ hidden: true });
