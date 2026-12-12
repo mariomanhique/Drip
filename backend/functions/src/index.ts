@@ -348,9 +348,10 @@ export const castChallengeVote = onCall(opts, async (req) => {
   await db.runTransaction(async (tx) => {
     const pair = [winnerId, loserId].sort().join("_");
     const voteRef = db.doc(`challenges/${challengeId}/votes/${uid}_${pair}`);
-    const [challenge, vote, user, stats, w, l] = await Promise.all([
+    const [challenge, vote, user, stats, w, l, mine] = await Promise.all([
       tx.get(db.doc(`challenges/${challengeId}`)), tx.get(voteRef), tx.get(db.doc(`users/${uid}`)), tx.get(db.doc(`userStats/${uid}`)),
       tx.get(db.doc(`outfits/${winnerId}`)), tx.get(db.doc(`outfits/${loserId}`)),
+      tx.get(db.collection("outfits").where("challengeId", "==", challengeId).where("authorId", "==", uid).limit(1)),
     ]);
     if (!challenge.exists || !user.exists) throw new HttpsError("not-found", "Not found");
     const side = async (o: FirebaseFirestore.DocumentSnapshot) => {
@@ -360,7 +361,7 @@ export const castChallengeVote = onCall(opts, async (req) => {
     };
     const blocker = rules.challengeVoteBlocker({
       now, closed: challenge.get("closed") === true, flagged: stats.get("flagged") === true, joinedAt: user.get("joinedAt"),
-      winnerId, loserId, winner: await side(w), loser: await side(l), challengeId, alreadyJudged: vote.exists,
+      winnerId, loserId, winner: await side(w), loser: await side(l), challengeId, alreadyJudged: vote.exists, voterEntered: !mine.empty,
     });
     if (blocker) throw new HttpsError("failed-precondition", blocker);
     tx.set(voteRef, { voterId: uid, winnerId, loserId, at: now });

@@ -45,6 +45,20 @@ class AndroidFaceBlurrer(private val context: Context) : FaceBlurrer {
         }.getOrNull()
     }
 
+    override suspend fun crop(uri: String, left: Float, top: Float, right: Float, bottom: Float): String? = withContext(Dispatchers.Default) {
+        runCatching {
+            val src = loadUpright(Uri.parse(uri)) ?: return@runCatching null
+            val x = (left * src.width).toInt().coerceIn(0, src.width - 1)
+            val y = (top * src.height).toInt().coerceIn(0, src.height - 1)
+            val w = ((right - left) * src.width).toInt().coerceIn(1, src.width - x)
+            val h = ((bottom - top) * src.height).toInt().coerceIn(1, src.height - y)
+            val out = Bitmap.createBitmap(src, x, y, w, h)
+            val file = File(context.filesDir, "outfit_crop_${System.currentTimeMillis()}.jpg")
+            file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            Uri.fromFile(file).toString()
+        }.getOrNull()
+    }
+
     private fun pixelate(source: Bitmap, canvas: Canvas, box: android.graphics.Rect) {
         val padX = box.width() * 0.25f
         val padY = box.height() * 0.25f

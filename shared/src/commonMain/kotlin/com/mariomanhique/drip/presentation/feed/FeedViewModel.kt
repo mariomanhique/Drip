@@ -41,6 +41,8 @@ class FeedViewModel(
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
     private val markNotificationsRead: MarkNotificationsRead,
+    private val voteBattle: com.mariomanhique.drip.domain.usecase.VoteBattle,
+    private val getNowMs: com.mariomanhique.drip.domain.usecase.GetNowMs,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
@@ -60,6 +62,9 @@ class FeedViewModel(
     fun setCommentsDisabled(outfitId: String, disabled: Boolean) = setCommentsDisabled.invoke(outfitId, disabled)
     fun editCaption(outfitId: String, caption: String) = editCaption.invoke(outfitId, caption)
     fun editPhoto(outfitId: String, photoUri: String) = editPhoto.invoke(outfitId, photoUri)
+
+    fun nowMs() = getNowMs()
+    fun vote(battleId: String, outfitId: String) = notify(voteBattle(battleId, outfitId), "Vote locked in")
 
     fun startBattle(mine: String) =
         notify(startBattle.invoke(mine), "Looking for an opponent — we'll match you with someone fair")

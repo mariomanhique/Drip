@@ -49,8 +49,6 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
     val me = state.currentUserId ?: return
     val now = vm.nowMs()
     val toVote = state.votableBattles(me, now)
-    val mine = state.battles.filter { me in state.participantsOf(it) || (it.status == BattleStatus.WAITING && it.creatorId == me) }
-        .reversed()
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text(
@@ -65,22 +63,19 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
             items(duels, key = { "d${it.id}" }) { DuelCard(state, it, me, vm) }
         }
         if (toVote.isEmpty()) item { EmptyState(stringResource(Res.string.battles_empty)) }
-        items(toVote, key = { "v${it.id}" }) { VoteCard(state, it, vm) }
-        if (mine.isNotEmpty()) {
-            item { Text(stringResource(Res.string.battles_yours), style = MaterialTheme.typography.titleMedium) }
-            items(mine, key = { "m${it.id}" }) { OwnBattleCard(state, it, me, vm) }
-        }
+        items(toVote, key = { "v${it.id}" }) { VoteCard(state, it) { o -> vm.vote(it.id, o) } }
     }
 }
 
 @Composable
-private fun VoteCard(state: DripState, battle: Battle, vm: BattlesViewModel) {
+fun VoteCard(state: DripState, battle: Battle, onVote: (String) -> Unit) {
     val a = state.outfit(battle.outfitAId) ?: return
     val b = state.outfit(battle.outfitBId ?: return) ?: return
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Text("⚔️ VS", Modifier.padding(start = 12.dp, top = 12.dp), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Side(stringResource(Res.string.battles_look_a), a, Modifier.weight(1f)) { vm.vote(battle.id, a.id) }
-            Side(stringResource(Res.string.battles_look_b), b, Modifier.weight(1f)) { vm.vote(battle.id, b.id) }
+            Side(stringResource(Res.string.battles_look_a), a, Modifier.weight(1f)) { onVote(a.id) }
+            Side(stringResource(Res.string.battles_look_b), b, Modifier.weight(1f)) { onVote(b.id) }
         }
     }
 }
@@ -97,7 +92,7 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
 }
 
 @Composable
-private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: BattlesViewModel) {
+fun OwnBattleCard(state: DripState, battle: Battle, me: String, onToast: (String) -> Unit) {
     val mineId = listOf(battle.outfitAId, battle.outfitBId).firstOrNull { state.outfit(it ?: "")?.authorId == me } ?: battle.outfitAId
     val won = battle.winnerOutfitId == mineId
     val status = stringResource(when (battle.status) {
@@ -117,9 +112,17 @@ private fun OwnBattleCard(state: DripState, battle: Battle, me: String, vm: Batt
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             state.outfit(mineId)?.let { OutfitArt(it, Modifier.weight(1f).height(100.dp), 36) }
             if (opponent != null && battle.closed) OutfitArt(opponent, Modifier.weight(1f).height(100.dp), 36)
-            Text(status, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
+            val emoji = when (battle.status) {
+                BattleStatus.WAITING -> "⏳"
+                BattleStatus.VOTING -> "🗳️"
+                BattleStatus.UNDER_REVIEW -> "🔍"
+                BattleStatus.VOID -> "🚫"
+                BattleStatus.CLOSED -> if (battle.draw) "🤝" else if (won) "🏆" else "💔"
+            }
+            Text("$emoji $status", Modifier.weight(2f), style = MaterialTheme.typography.titleSmall,
+                color = if (battle.closed && won && !battle.draw) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }
-        state.battleShare(battle, me)?.let { Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { ShareRow(it) { m -> vm.toast(m) } } }
+        state.battleShare(battle, me)?.let { Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { ShareRow(it) { m -> onToast(m) } } }
     }
 }
 

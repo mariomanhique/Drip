@@ -41,7 +41,7 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var ageOk by rememberSaveable { mutableStateOf(false) }
+    val ageOk = true
     val busy = vm.busy
 
     Column(
@@ -67,12 +67,6 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (registering) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Checkbox(ageOk, { ageOk = it })
-                Text(stringResource(Res.string.auth_age_confirm, com.mariomanhique.drip.domain.Rules.MIN_AGE), fontSize = 14.sp)
-            }
-        }
         vm.message?.let { Text(localizeMessage(it), color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
         Button(
             enabled = !busy,

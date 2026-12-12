@@ -333,4 +333,9 @@
     <string name="story_caption_hint">Adiciona uma legenda…</string>
     <string name="trim_working">A cortar…</string>
     <string name="photo_locked">Foto bloqueada (desafio ou duelo)</string>
+    <string name="start">Iniciar</string>
+    <string name="showdown_confirm">Iniciar um duelo com um adversário aleatório? O teu outfit entra na fila, a foto fica bloqueada e cada outfit só pode ter um duelo.</string>
+    <string name="reactors_title">Deram props</string>
+    <string name="crop_free">Livre</string>
+    <string name="crop_use">Usar foto</string>
 </resources>

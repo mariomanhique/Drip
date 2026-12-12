@@ -66,6 +66,8 @@ import com.mariomanhique.drip.ui.EmptyState
 import com.mariomanhique.drip.ui.OutfitArt
 import com.mariomanhique.drip.ui.Pill
 import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.domain.BattleStatus
+import com.mariomanhique.drip.domain.participantsOf
 import com.mariomanhique.drip.ui.localizedLabel
 import com.mariomanhique.drip.ui.reportReasonLabel
 import com.mariomanhique.drip.ui.localizedPledge
@@ -182,7 +184,9 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             2 -> mine.filter { it.archived }
             else -> outfits
         }
-        if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
+        val myBattles = if (isMe && tab == 1) state.battles.filter { userId in state.participantsOf(it) || (it.status == BattleStatus.WAITING && it.creatorId == userId) }.reversed() else emptyList()
+        myBattles.forEach { OwnBattleCard(state, it, userId) { m -> vm.toast(m) } }
+        if (shown.isEmpty() && myBattles.isEmpty()) EmptyState(stringResource(when (tab) {
             1 -> Res.string.no_compete_fits
             2 -> Res.string.no_archived_fits
             else -> Res.string.no_fits_dropped
@@ -265,6 +269,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
     var blurred by remember { mutableStateOf<com.mariomanhique.drip.ui.BlurResult?>(null) }
     var hideFace by remember { mutableStateOf(true) }
     var blurring by remember { mutableStateOf(false) }
+    var cropping by remember { mutableStateOf<String?>(null) }
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -276,15 +281,20 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
         Box(Modifier.fillMaxWidth().then(if (photoUri != null) Modifier.aspectRatio(4f / 5f) else Modifier.height(320.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))) {
             OutfitArt(preview, Modifier.matchParentSize())
         }
-        val onPhoto: (String?) -> Unit = { uri ->
-            if (uri != null) {
-                originalUri = uri
-                blurred = null
-                if (blurrer != null) scope.launch {
-                    blurring = true
-                    blurred = blurrer.blur(uri)
-                    blurring = false
-                }
+        val applyPhoto: (String) -> Unit = { uri ->
+            originalUri = uri
+            blurred = null
+            if (blurrer != null) scope.launch {
+                blurring = true
+                blurred = blurrer.blur(uri)
+                blurring = false
+            }
+        }
+        val onPhoto: (String?) -> Unit = { uri -> if (uri != null) if (blurrer != null) cropping = uri else applyPhoto(uri) }
+        cropping?.let { src ->
+            com.mariomanhique.drip.ui.CropDialog(src, { cropping = null }) { l, t, r, b ->
+                cropping = null
+                scope.launch { applyPhoto(blurrer?.crop(src, l, t, r, b) ?: src) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -162,12 +162,14 @@ export interface ChallengeVoteCheck {
   loser: { challengeId: string | null; hidden: boolean; blockedForVoter: boolean } | null;
   challengeId: string;
   alreadyJudged: boolean;
+  voterEntered: boolean;
 }
 
 export function challengeVoteBlocker(c: ChallengeVoteCheck): string | null {
   if (c.closed) return "Voting has closed";
   if (c.flagged) return "Your account can't vote right now";
   if (c.now - c.joinedAt < R.MIN_VOTER_ACCOUNT_AGE) return "New accounts can vote after 24 hours";
+  if (c.voterEntered) return "Entrants can't vote in their own challenge";
   const w = c.winner;
   const l = c.loser;
   if (!w || !l || c.winnerId === c.loserId || w.challengeId !== c.challengeId || l.challengeId !== c.challengeId)

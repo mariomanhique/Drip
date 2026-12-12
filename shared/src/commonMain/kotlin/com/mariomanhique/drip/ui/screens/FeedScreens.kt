@@ -65,6 +65,7 @@ import com.mariomanhique.drip.ui.Pill
 import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.ui.SectionTitle
 import com.mariomanhique.drip.resources.*
+import com.mariomanhique.drip.domain.votableBattles
 import com.mariomanhique.drip.ui.localizedLabel
 import com.mariomanhique.drip.ui.reportReasonLabel
 import org.jetbrains.compose.resources.stringResource
@@ -93,7 +94,14 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
             }
         }
         if (outfits.isEmpty()) item { EmptyState(stringResource(if (followingOnly) Res.string.feed_empty_following else Res.string.feed_empty)) }
-        items(outfits, key = { it.id }) { OutfitCard(state, it, vm) }
+        val vsMe = state.currentUserId
+        val vs = if (vsMe == null || category != null || followingOnly) emptyList() else state.votableBattles(vsMe, vm.nowMs())
+        outfits.forEachIndexed { i, o ->
+            item(key = o.id) { OutfitCard(state, o, vm) }
+            if ((i + 1) % 3 == 0) vs.getOrNull((i + 1) / 3 - 1)?.let { b ->
+                item(key = "vs${b.id}") { com.mariomanhique.drip.ui.screens.VoteCard(state, b) { id -> vm.vote(b.id, id) } }
+            }
+        }
     }
 }
 
@@ -105,6 +113,8 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
     var showComments by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
     var showDuelPicker by remember { mutableStateOf(false) }
+    var showReactors by remember { mutableStateOf(false) }
+    if (showReactors) ReactorsSheet(state, outfit, vm) { showReactors = false }
     if (showDuelPicker) DuelPicker(state, outfit, vm) { showDuelPicker = false }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -121,7 +131,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
             }
             Pill("${outfit.category.emoji} ${outfit.category.localizedLabel()}")
             androidx.compose.material3.IconButton({ showOptions = true }, Modifier.size(32.dp)) {
-                Text("•••", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text("⋮", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         OutfitArt(
@@ -130,16 +140,18 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
         )
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val given = me != null && me in outfit.propsFrom
-            TextButton({ vm.toggleProps(outfit.id) }, enabled = outfit.authorId != me) {
+            TextButton({ vm.toggleProps(outfit.id) }, enabled = outfit.authorId != me, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 4.dp)) {
                 androidx.compose.material3.Icon(
                     if (given) com.mariomanhique.drip.ui.FireFilled else com.mariomanhique.drip.ui.FireOutlined,
                     contentDescription = stringResource(Res.string.cd_fire),
                     tint = if (given) androidx.compose.ui.graphics.Color(0xFFFF6B1A) else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(26.dp),
                 )
-                Spacer(Modifier.width(6.dp))
-                Text("${outfit.props}", color = MaterialTheme.colorScheme.onSurface)
             }
+            Text(
+                "${outfit.props}", Modifier.clickable(enabled = outfit.props > 0) { showReactors = true }.padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             if (!outfit.commentsDisabled) {
                 TextButton({ showComments = true }) {
                     androidx.compose.material3.Icon(
@@ -148,15 +160,6 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("${outfit.comments.size}", color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            if (outfit.authorId == me) {
-                androidx.compose.material3.IconButton({ vm.startBattle(outfit.id) }) {
-                    androidx.compose.material3.Icon(
-                        com.mariomanhique.drip.ui.TabIcons.of(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES, false),
-                        stringResource(Res.string.start_showdown),
-                        tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp),
-                    )
                 }
             }
             if (me != null && outfit.authorId != me) {
@@ -203,6 +206,7 @@ private fun PostOptionsSheet(
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
+    var confirmShowdown by remember { mutableStateOf(false) }
 
     @Composable
     fun Option(label: String, destructive: Boolean = false, onClick: () -> Unit) {
@@ -225,6 +229,7 @@ private fun PostOptionsSheet(
                 Option(stringResource(if (outfit.commentsDisabled) Res.string.option_comments_on else Res.string.option_comments_off)) {
                     vm.setCommentsDisabled(outfit.id, !outfit.commentsDisabled); onDismiss()
                 }
+                Option(stringResource(Res.string.start_showdown)) { confirmShowdown = true }
                 Option(stringResource(Res.string.option_delete), destructive = true) { confirmDelete = true }
             } else {
                 Option(stringResource(Res.string.report)) { reporting = true }
@@ -236,6 +241,13 @@ private fun PostOptionsSheet(
         vm.report(ReportTarget.OUTFIT, outfit.id, reason)
         reporting = false; onDismiss()
     }
+    if (confirmShowdown) AlertDialog(
+        onDismissRequest = { confirmShowdown = false },
+        title = { Text(stringResource(Res.string.start_showdown)) },
+        text = { Text(stringResource(Res.string.showdown_confirm)) },
+        confirmButton = { TextButton({ vm.startBattle(outfit.id); confirmShowdown = false; onDismiss() }) { Text(stringResource(Res.string.start)) } },
+        dismissButton = { TextButton({ confirmShowdown = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text(stringResource(Res.string.delete_post_title)) },
@@ -247,6 +259,26 @@ private fun PostOptionsSheet(
         },
         dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ReactorsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Text(stringResource(Res.string.reactors_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            outfit.propsFrom.toList().forEach { uid ->
+                val u = state.user(uid)
+                Row(
+                    Modifier.fillMaxWidth().clickable { onDismiss(); vm.openProfile(uid) }.padding(horizontal = 24.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    u?.let { Avatar(it, 36.dp) }
+                    Text(u?.handle ?: stringResource(Res.string.unknown_user), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -389,9 +421,6 @@ fun OutfitDetailScreen(state: DripState, outfitId: String, vm: FeedViewModel = k
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutfitCard(state, outfit, vm, onDeleted = { vm.back() })
-        if (outfit.authorId == state.currentUserId) {
-            Button({ vm.startBattle(outfit.id) }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(Res.string.start_showdown)) }
-        }
     }
 }
 

@@ -32,6 +32,26 @@ import kotlin.math.min
 
 @OptIn(ExperimentalForeignApi::class)
 object IosFaceBlurrer : FaceBlurrer {
+    override suspend fun crop(uri: String, left: Float, top: Float, right: Float, bottom: Float): String? = withContext(Dispatchers.Default) {
+        val path = NSURL.URLWithString(uri)?.path ?: return@withContext null
+        val source = UIImage.imageWithContentsOfFile(path) ?: return@withContext null
+        val (sw, sh) = source.size.useContents { width to height }
+        val k = min(1.0, 3000.0 / max(sw, sh))
+        val w = sw * k
+        val h = sh * k
+        val cw = (right - left) * w
+        val ch = (bottom - top) * h
+        val format = UIGraphicsImageRendererFormat.defaultFormat().apply { scale = 1.0 }
+        // Drawing offset by the crop origin also bakes in the EXIF orientation.
+        val out = UIGraphicsImageRenderer(CGSizeMake(cw, ch), format).imageWithActions {
+            source.drawInRect(CGRectMake(-left * w, -top * h, w, h))
+        }
+        val data = UIImageJPEGRepresentation(out, 0.92) ?: return@withContext null
+        val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return@withContext null
+        val file = "$dir/outfit_crop_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
+        if (data.writeToFile(file, true)) NSURL.fileURLWithPath(file).absoluteString else null
+    }
+
     override suspend fun blur(uri: String): BlurResult? = withContext(Dispatchers.Default) {
         val path = NSURL.URLWithString(uri)?.path ?: return@withContext null
         val source = UIImage.imageWithContentsOfFile(path) ?: return@withContext null

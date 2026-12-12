@@ -24,7 +24,7 @@
 
     <string name="back">‹  Back</string>
     <string name="share_this_result">Share this result</string>
-    <string name="share_unavailable">%1$s isn\'t available on this device</string>
+    <string name="share_unavailable">%1$s isn't available on this device</string>
     <string name="hidden_pending_review">Hidden pending review</string>
     <string name="all">All</string>
 
@@ -66,7 +66,7 @@
     <string name="badges">Badges</string>
     <string name="no_badges">No badges yet</string>
     <string name="next_up">Next up: %1$s — %2$s</string>
-    <string name="next_up_all">Next up: you\'ve earned everything!</string>
+    <string name="next_up_all">Next up: you've earned everything!</string>
     <string name="hide_history">Hide points history</string>
     <string name="show_history">Show points history</string>
     <string name="no_points">No points yet — enter a challenge or play a showdown.</string>
@@ -120,7 +120,7 @@
     <string name="battles_look_b">Look B</string>
     <string name="battles_vote">Vote %1$s</string>
     <string name="battle_waiting">⏳ Finding a fair opponent</string>
-    <string name="battle_voting">🗳️ Voting is open — you can\'t interact with it</string>
+    <string name="battle_voting">🗳️ Voting is open — you can't interact with it</string>
     <string name="battle_review">🔍 Under review</string>
     <string name="battle_void">No result (not enough votes or no opponent)</string>
     <string name="battle_draw">🤝 Draw</string>
@@ -134,7 +134,7 @@
     <string name="challenge_not_found">Challenge not found</string>
     <string name="challenge_rules">Rules: %1$s</string>
     <string name="challenge_ranking_explain">Ranked by anonymous A/B votes; Fire never counts. Each entry needs %1$d votes to be ranked. Podium earns %2$s Drip Points; other entries earn %3$d when it closes.</string>
-    <string name="challenge_in">You\'re in ✅</string>
+    <string name="challenge_in">You're in ✅</string>
     <string name="challenge_enter">Enter the challenge</string>
     <string name="challenge_who_on_fire">Who is on fire</string>
     <string name="challenge_vote_hint">Vote on the outfit, not the person.</string>
@@ -212,7 +212,7 @@
     <string name="rule_2">Be kind. Critique the styling, never the person.</string>
     <string name="rule_3">No nudity, hate, harassment or spam.</string>
     <string name="rule_4">Points come only from competition results. Followers and payments never buy points.</string>
-    <string name="rule_5">You can\'t vote in battles you are part of, or in battles of people you follow or who follow you.</string>
+    <string name="rule_5">You can't vote in battles you are part of, or in battles of people you follow or who follow you.</string>
     <string name="rule_6">You must be %1$d or older to use Drip.</string>
 
     <string name="msg_enter_name">Enter your name</string>
@@ -220,7 +220,7 @@
     <string name="msg_handle_taken">That handle is taken</string>
     <string name="msg_wrong_credentials">Wrong handle or password</string>
     <string name="msg_not_signed_in">Not signed in</string>
-    <string name="msg_name_empty">Name can\'t be empty</string>
+    <string name="msg_name_empty">Name can't be empty</string>
     <string name="msg_add_caption">Add a caption</string>
     <string name="msg_challenge_not_found">Challenge not found</string>
     <string name="msg_challenge_ended">This challenge has ended</string>
@@ -237,15 +237,15 @@
     <string name="msg_create_with_email_google">Create your account with email or Google</string>
     <string name="msg_sign_in_with_email_google">Sign in with email or Google</string>
     <string name="msg_voting_closed">Voting has closed</string>
-    <string name="msg_vote_own">You can\'t vote in your own showdown</string>
+    <string name="msg_vote_own">You can't vote in your own showdown</string>
     <string name="msg_already_voted">You already voted</string>
-    <string name="msg_account_cant_vote">Your account can\'t vote right now</string>
+    <string name="msg_account_cant_vote">Your account can't vote right now</string>
     <string name="msg_new_account">New accounts can vote after 24 hours</string>
-    <string name="msg_showdown_unavailable">This showdown isn\'t available to you</string>
+    <string name="msg_showdown_unavailable">This showdown isn't available to you</string>
     <string name="msg_invalid_pair">Invalid pair</string>
-    <string name="msg_pair_unavailable">This pair isn\'t available to you</string>
+    <string name="msg_pair_unavailable">This pair isn't available to you</string>
     <string name="msg_pair_judged">You already judged this pair</string>
-    <string name="msg_looking_opponent">Looking for an opponent — we\'ll match you with someone fair</string>
+    <string name="msg_looking_opponent">Looking for an opponent — we'll match you with someone fair</string>
     <string name="msg_thanks_report">Thanks — our moderators will review this</string>
     <string name="msg_block_updated">Block updated</string>
     <string name="msg_challenge_wrapped">Challenge wrapped, points paid out</string>
@@ -309,7 +309,7 @@
     <string name="messages_empty">No conversations yet. Open a profile and tap Message.</string>
     <string name="message_hint">Message…</string>
     <string name="message_send">Send</string>
-    <string name="message_blocked">You can\'t message this user.</string>
+    <string name="message_blocked">You can't message this user.</string>
     <string name="chat_empty">Say hi 👋</string>
     <string name="duel_challenge">Challenge to a duel</string>
     <string name="duel_pick_title">Pick your outfit for the duel</string>
@@ -335,4 +335,9 @@
     <string name="story_caption_hint">Add a caption…</string>
     <string name="trim_working">Trimming…</string>
     <string name="photo_locked">Photo locked (challenge or showdown)</string>
+    <string name="start">Start</string>
+    <string name="showdown_confirm">Start a showdown with a random opponent? Your outfit joins the matchmaking queue, the photo gets locked, and each outfit can only have one showdown.</string>
+    <string name="reactors_title">Reacted with props</string>
+    <string name="crop_free">Free</string>
+    <string name="crop_use">Use photo</string>
 </resources>

@@ -80,7 +80,7 @@ test("challengeVoteBlocker", () => {
   const ok = { challengeId: "c", hidden: false, blockedForVoter: false };
   const c: r.ChallengeVoteCheck = {
     now, closed: false, flagged: false, joinedAt: now - 2 * r.DAY, winnerId: "w", loserId: "l",
-    winner: ok, loser: ok, challengeId: "c", alreadyJudged: false,
+    winner: ok, loser: ok, challengeId: "c", alreadyJudged: false, voterEntered: false,
   };
   assert.equal(r.challengeVoteBlocker(c), null);
   assert.ok(r.challengeVoteBlocker({ ...c, closed: true }));
@@ -88,4 +88,5 @@ test("challengeVoteBlocker", () => {
   assert.ok(r.challengeVoteBlocker({ ...c, loser: { ...ok, challengeId: "d" } }));
   assert.ok(r.challengeVoteBlocker({ ...c, winner: { ...ok, blockedForVoter: true } }));
   assert.ok(r.challengeVoteBlocker({ ...c, alreadyJudged: true }));
+  assert.ok(r.challengeVoteBlocker({ ...c, voterEntered: true }));
 });

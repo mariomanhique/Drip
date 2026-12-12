@@ -45,6 +45,7 @@ fun DripState.challengeVoteBlocker(userId: String, challengeId: String, winnerId
         c.closed -> "Voting has closed"
         voter.flagged -> "Your account can't vote right now"
         now - voter.joinedAt < Rules.MIN_VOTER_ACCOUNT_AGE_MS -> "New accounts can vote after 24 hours"
+        outfits.any { it.challengeId == challengeId && it.authorId == userId } -> "Entrants can't vote in their own challenge"
         w == null || l == null || w.id == l.id || w.challengeId != challengeId || l.challengeId != challengeId -> "Invalid pair"
         !mayJudge(userId, w) || !mayJudge(userId, l) -> "This pair isn't available to you"
         challengeVotes.any { it.voterId == userId && setOf(it.winnerId, it.loserId) == setOf(winnerId, loserId) } -> "You already judged this pair"
