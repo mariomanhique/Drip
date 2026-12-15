@@ -36,7 +36,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it[intPreferencesKey("wallpaper_$chatId")] = index }
     }
 
-    fun wallpaperPhoto(chatId: String): Flow<String?> = store.data.map { it[stringPreferencesKey("wallpaper_photo_$chatId")] }
+    fun wallpaperPhoto(chatId: String): Flow<String?> = store.data.map { prefs -> prefs[stringPreferencesKey("wallpaper_photo_$chatId")]?.let { com.mariomanhique.drip.ui.rebaseLocalUri(it) } }
 
     suspend fun setWallpaperPhoto(chatId: String, uri: String?) {
         store.edit { prefs -> uri?.let { prefs[stringPreferencesKey("wallpaper_photo_$chatId")] = it } ?: prefs.remove(stringPreferencesKey("wallpaper_photo_$chatId")) }

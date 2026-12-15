@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -518,6 +519,9 @@ fun EditPostScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinV
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     var caption by remember { mutableStateOf(outfit.caption) }
     var newPhoto by remember { mutableStateOf<String?>(null) }
+    var cropping by remember { mutableStateOf<String?>(null) }
+    val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val locked = outfit.challengeId != null ||
         state.battles.any { it.outfitAId == outfit.id || it.outfitBId == outfit.id } ||
         state.duels.any { it.fromOutfitId == outfit.id || it.toOutfitId == outfit.id }
@@ -533,7 +537,13 @@ fun EditPostScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinV
         if (locked) {
             Text(stringResource(Res.string.photo_locked), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         } else {
-            OutlinedButton({ picker.pick { if (it != null) newPhoto = it } }, Modifier.fillMaxWidth()) {
+            cropping?.let { src ->
+                com.mariomanhique.drip.ui.CropDialog(src, { cropping = null }) { l, t, r, b ->
+                    cropping = null
+                    scope.launch { newPhoto = blurrer?.crop(src, l, t, r, b) ?: src }
+                }
+            }
+            OutlinedButton({ picker.pick { if (it != null) if (blurrer != null) cropping = it else newPhoto = it } }, Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.change_photo))
             }
         }

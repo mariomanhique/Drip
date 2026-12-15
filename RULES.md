@@ -177,3 +177,6 @@ Source in `backend/`. Deploy: `cd backend && npm --prefix functions install && n
 - **Scheduled `settleBattles`** every 5 min: expiry, matching, closing. `onReportCreated` auto-hides at 3 reports.
 - **Anonymity:** votes live in `battles/{id}/votes/{voterUid}` and are readable only by that voter. Tallies (`votesA`/`votesB`) are published only when a battle closes.
 - **Not yet enforced server-side:** challenge-vote spike checks (battle spikes are enforced), and photo uploads are not content-moderated.
+- **Duel photo lock:** an outfit in a pending or accepted duel is `photoLocked`. The lock is released on decline and on expiry; scheduled `releaseStaleLocks` (every 6 h) expires stale requests and sweeps leftover locks.
+- **Read receipts and online status:** `chats/{cid}/reads/{uid}` holds each participant's last-read time; `presence/{uid}` holds a 60 s `lastSeen` heartbeat ("online" = seen within 2 min). Chat partners see it in the chat header and mutual followers on the profile. One switch ("Hide online status & read receipts") hides yours (no `lastSeen`, no read time) and hides others' from you.
+- **Media size:** chat photos are re-encoded to stay under 5 MB; story videos are limited to 30 s and 50 MB (larger clips are transcoded on trim).

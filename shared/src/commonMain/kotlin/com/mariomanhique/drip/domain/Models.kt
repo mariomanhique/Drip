@@ -201,6 +201,11 @@ data class DripState(
     val conversations: List<Conversation> = emptyList(),
     val chat: List<Message> = emptyList(),
     val stickers: List<Sticker> = emptyList(),
+    val activityHidden: Boolean = false,
+    /** When each chat participant last read the open chat, by user id. */
+    val chatReads: Map<String, Long> = emptyMap(),
+    /** Last heartbeat of the open chat partner; absent when they hide their activity. */
+    val presence: Map<String, Long> = emptyMap(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {

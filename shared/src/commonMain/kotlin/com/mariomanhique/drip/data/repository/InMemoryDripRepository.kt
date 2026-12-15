@@ -190,6 +190,9 @@ class InMemoryDripRepository(
 
     override fun markNotificationsRead() = Unit
     override fun openChat(userId: String) = Unit
+    override fun watchPresence(userId: String) = Unit
+    override fun unwatchPresence() = Unit
+    override fun setActivityHidden(hidden: Boolean) = Unit
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String) = Unit
     override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()

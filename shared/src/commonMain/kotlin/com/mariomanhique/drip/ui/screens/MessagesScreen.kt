@@ -206,7 +206,10 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (other != null) Avatar(other, 36.dp)
-            Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f)) {
+                Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                PresenceLine(state.presence[userId], state.activityHidden)
+            }
             Box {
                 Text("⋮", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { menuOpen = true }.padding(horizontal = 8.dp))
                 androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -217,6 +220,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
             }
         }
+        val lastMineId = messages.lastOrNull { it.senderId == state.currentUserId }?.id
         Box(Modifier.weight(1f).fillMaxWidth().then(CHAT_WALLPAPERS.getOrNull(wallpaperIndex)?.let { Modifier.background(it) } ?: Modifier)) {
             wallpaperPhoto?.let {
                 coil3.compose.AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -287,6 +291,10 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             com.mariomanhique.drip.ui.formatTimestamp(m.at, "HH:mm"),
                             Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (mine && m.id == lastMineId && !state.activityHidden && (state.chatReads[userId] ?: 0L) >= m.at) Text(
+                            stringResource(Res.string.chat_seen),
+                            Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
                         )
                       }
                     }
@@ -365,3 +373,21 @@ private val CHAT_WALLPAPERS: List<androidx.compose.ui.graphics.Brush?> = listOf(
     wallpaper(0xFF0F2027, 0xFF2C5364),
     wallpaper(0xFF232526, 0xFF414345),
 )
+
+@Composable
+internal fun PresenceLine(seenAt: Long?, hidden: Boolean) {
+    if (seenAt == null || hidden) return
+    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
+    val mins = ((now - seenAt) / 60_000).coerceAtLeast(0)
+    Text(
+        when {
+            mins < 2 -> stringResource(Res.string.presence_online)
+            mins < 60 -> stringResource(Res.string.presence_minutes, mins.toInt())
+            mins < 1440 -> stringResource(Res.string.presence_hours, (mins / 60).toInt())
+            else -> stringResource(Res.string.presence_days, (mins / 1440).toInt())
+        },
+        fontSize = 12.sp,
+        color = if (mins < 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}

@@ -119,6 +119,17 @@ export const startBattle = onCall(opts, async (req) => {
 const DUEL_TTL = 48 * 3600 * 1000;
 const MAX_DUELS_PER_DAY = 5;
 
+// An outfit stays locked only while it is in a showdown or has a pending duel request.
+async function releaseLockIfFree(outfitId: string): Promise<void> {
+  if (await outfitInBattle(outfitId)) return;
+  const [asFrom, asTo] = await Promise.all([
+    db.collection("duelRequests").where("fromOutfitId", "==", outfitId).where("status", "==", "PENDING").limit(1).get(),
+    db.collection("duelRequests").where("toOutfitId", "==", outfitId).where("status", "==", "PENDING").limit(1).get(),
+  ]);
+  if (!asFrom.empty || !asTo.empty) return;
+  await db.doc(`outfits/${outfitId}`).update({ photoLocked: false }).catch(() => undefined);
+}
+
 async function outfitInBattle(outfitId: string): Promise<boolean> {
   const [a, b] = await Promise.all([
     db.doc(`battles/${outfitId}`).get(),
@@ -169,10 +180,7 @@ export const respondDuel = onCall(opts, async (req) => {
     if (!snap.exists || snap.get("toId") !== uid) throw new HttpsError("permission-denied", "Not your request");
     if (snap.get("status") !== "PENDING") throw new HttpsError("failed-precondition", "Request already handled");
     const from = snap.get("fromId") as string;
-    if (now > (snap.get("expiresAt") as number)) {
-      tx.update(ref, { status: "EXPIRED" });
-      throw new HttpsError("deadline-exceeded", "This request expired");
-    }
+    if (now > (snap.get("expiresAt") as number)) return "EXPIRED:" + from;
     if (!accept) { tx.update(ref, { status: "DECLINED" }); return from; }
     const a = snap.get("fromOutfitId") as string;
     const b = snap.get("toOutfitId") as string;
@@ -197,6 +205,14 @@ export const respondDuel = onCall(opts, async (req) => {
     tx.update(ob.ref, { photoLocked: true });
     return from;
   });
+  const reqSnap = await ref.get();
+  const outfitIds = [reqSnap.get("fromOutfitId"), reqSnap.get("toOutfitId")] as string[];
+  if (fromId.startsWith("EXPIRED:")) {
+    await ref.update({ status: "EXPIRED" });
+    await Promise.all(outfitIds.map(releaseLockIfFree));
+    throw new HttpsError("deadline-exceeded", "This request expired");
+  }
+  if (!accept) await Promise.all(outfitIds.map(releaseLockIfFree));
   await notify(fromId, uid, `duelr_${requestId}`, { type: accept ? "DUEL_ACCEPTED" : "DUEL_DECLINED" });
   return { ok: true };
 });
@@ -327,6 +343,15 @@ export async function settle(now: number) {
 
 export const settleBattles = onSchedule({ ...opts, schedule: "every 5 minutes" }, async () => {
   await settle(Date.now());
+});
+
+// Expires stale duel requests and releases photo locks that nothing holds any more (also backfills old data).
+export const releaseStaleLocks = onSchedule({ ...opts, schedule: "every 6 hours" }, async () => {
+  const now = Date.now();
+  const stale = await db.collection("duelRequests").where("status", "==", "PENDING").where("expiresAt", "<", now).get();
+  for (const d of stale.docs) await d.ref.update({ status: "EXPIRED" });
+  const locked = await db.collection("outfits").where("photoLocked", "==", true).get();
+  for (const o of locked.docs) await releaseLockIfFree(o.id);
 });
 
 export const resolveBattleReview = onCall(opts, async (req) => {

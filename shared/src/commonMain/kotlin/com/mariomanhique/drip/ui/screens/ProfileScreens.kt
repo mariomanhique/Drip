@@ -91,6 +91,11 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     var tab by remember { mutableStateOf(0) }
     var showLedger by remember { mutableStateOf(false) }
     var showAllBadges by remember { mutableStateOf(false) }
+    val mutual = !isMe && state.isFollowing(userId) && state.currentUserId?.let { (userId to it) in state.follows } == true
+    androidx.compose.runtime.DisposableEffect(userId, mutual) {
+        vm.watchPresence(if (mutual) userId else null)
+        onDispose { vm.watchPresence(null) }
+    }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -98,6 +103,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             Column(Modifier.weight(1f)) {
                 Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("@${user.handle}${if (user.country.isNotBlank()) " · ${user.country}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (mutual) PresenceLine(state.presence[userId], state.activityHidden)
             }
             if (isMe) androidx.compose.material3.IconButton({ vm.open(Screen.Settings) }) {
                 val c = MaterialTheme.colorScheme.onBackground
@@ -375,6 +381,14 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                     },
                 )
             }
+        }
+        val hidden by vm.activityHidden.collectAsStateWithLifecycle()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.hide_activity), fontSize = 16.sp)
+                Text(stringResource(Res.string.hide_activity_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.Switch(hidden, { vm.setActivityHidden(it) })
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }

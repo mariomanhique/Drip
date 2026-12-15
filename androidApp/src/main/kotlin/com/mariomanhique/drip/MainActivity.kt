@@ -53,8 +53,22 @@ class MainActivity : ComponentActivity() {
     private fun copyToAppStorage(uri: android.net.Uri): String? = runCatching {
         val file = java.io.File(filesDir, "outfit_${System.currentTimeMillis()}.jpg")
         contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
+        if (file.length() > 5L * 1024 * 1024) shrinkImage(file)
         android.net.Uri.fromFile(file).toString()
     }.getOrNull()
+
+    private fun shrinkImage(file: java.io.File) {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2560) sample *= 2
+        val bmp = android.graphics.BitmapFactory.decodeFile(
+            file.absolutePath,
+            android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+        ) ?: return
+        file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }
+        bmp.recycle()
+    }
 
     private fun copyMedia(uri: android.net.Uri): com.mariomanhique.drip.ui.PickedMedia? {
         val isVideo = contentResolver.getType(uri)?.startsWith("video/") == true

@@ -10,6 +10,7 @@ import com.mariomanhique.drip.presentation.ScreenViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
 
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -17,10 +18,15 @@ class SettingsViewModel(
     private val logoutUser: LogoutUser,
     private val signOut: SignOut,
     private val settings: SettingsStore,
+    private val repo: com.mariomanhique.drip.domain.repository.DripRepository,
+    private val setHidden: com.mariomanhique.drip.domain.usecase.SetActivityHidden,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
     val language = settings.language.stateIn(viewModelScope, SharingStarted.Eagerly, AppLanguage.SYSTEM)
+
+    val activityHidden = repo.state.map { it.activityHidden }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setActivityHidden(hidden: Boolean) = setHidden(hidden)
 
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { settings.setLanguage(language) }

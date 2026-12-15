@@ -229,6 +229,7 @@
     <string name="msg_owner_leave">The owner can't leave — delete the challenge instead</string>
     <string name="msg_owner_remove_self">The owner can't be removed</string>
     <string name="msg_challenge_closed">This challenge is closed</string>
+    <string name="msg_entrant_cant_vote">Entrants can\'t vote in their own challenge</string>
     <string name="msg_challenge_ended">This challenge has ended</string>
     <string name="msg_already_entered">You already entered this challenge</string>
     <string name="msg_outfit_not_found">Outfit not found</string>
@@ -375,4 +376,11 @@
     <string name="msg_not_member">You are not in this private challenge</string>
     <string name="msg_too_many_private">You already have 3 open private challenges</string>
     <string name="msg_challenge_full">This challenge is full</string>
+    <string name="chat_seen">Seen</string>
+    <string name="presence_online">Online</string>
+    <string name="presence_minutes">Last seen %1$d min ago</string>
+    <string name="presence_hours">Last seen %1$d h ago</string>
+    <string name="presence_days">Last seen %1$d d ago</string>
+    <string name="hide_activity">Hide online status &amp; read receipts</string>
+    <string name="hide_activity_hint">If you hide yours, you won\'t see others\' either</string>
 </resources>

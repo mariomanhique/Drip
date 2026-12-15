@@ -77,6 +77,7 @@ val useCaseModule = module {
     factoryOf(::AddSticker)
     factoryOf(::RemoveSticker)
     factoryOf(::MarkConversationRead)
+    factoryOf(::SetActivityHidden)
     factoryOf(::SetCommentsDisabled)
     factoryOf(::MarkNotificationsRead)
     factoryOf(::EditCaption)

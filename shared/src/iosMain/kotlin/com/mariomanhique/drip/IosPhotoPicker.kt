@@ -87,7 +87,7 @@ private class PickerDelegate(val video: Boolean, val onPicked: (String?) -> Unit
 
     @OptIn(ExperimentalForeignApi::class)
     private fun save(image: UIImage): String? {
-        val data = UIImageJPEGRepresentation(image, 0.85) ?: return null
+        val data = jpegUnderLimit(image) ?: return null
         val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return null
         val path = "$dir/outfit_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
         return if (data.writeToFile(path, true)) NSURL.fileURLWithPath(path).absoluteString else null
@@ -99,7 +99,7 @@ private class CameraDelegate(val onDone: (String?) -> Unit) : NSObject(), UIImag
         picker.dismissViewControllerAnimated(true, null)
         val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
         val path = image?.let { img ->
-            val data = UIImageJPEGRepresentation(img, 0.85) ?: return@let null
+            val data = jpegUnderLimit(img) ?: return@let null
             val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return@let null
             val p = "$dir/outfit_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
             if (data.writeToFile(p, true)) NSURL.fileURLWithPath(p).absoluteString else null
@@ -202,4 +202,14 @@ object IosPhotoPicker : PhotoPicker {
         while (vc?.presentedViewController != null) vc = vc.presentedViewController
         vc?.presentViewController(picker, true, null)
     }
+}
+
+/** JPEG at 0.85, re-encoded at lower quality while larger than 5 MB. */
+private fun jpegUnderLimit(image: UIImage): platform.Foundation.NSData? {
+    var data = UIImageJPEGRepresentation(image, 0.85) ?: return null
+    for (q in listOf(0.6, 0.4, 0.25)) {
+        if (data.length.toLong() <= 5L * 1024 * 1024) break
+        data = UIImageJPEGRepresentation(image, q) ?: break
+    }
+    return data
 }

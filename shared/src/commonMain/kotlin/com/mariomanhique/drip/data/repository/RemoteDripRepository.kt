@@ -132,7 +132,33 @@ class RemoteDripRepository(
         }
     }
 
+    private var heartbeat: kotlinx.coroutines.Job? = null
+
+    private fun startHeartbeat(uid: String) {
+        heartbeat?.cancel()
+        heartbeat = scope.launch {
+            while (true) {
+                beat(uid)
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
+    }
+
+    private fun beat(uid: String, hidden: Boolean = state.value.activityHidden) =
+        write("presence/$uid", buildJsonObject {
+            put("uid", uid)
+            put("hidden", hidden)
+            if (!hidden) put("lastSeen", SERVER_TIME)
+        })
+
+    override fun setActivityHidden(hidden: Boolean) {
+        val uid = me ?: return
+        beat(uid, hidden)
+    }
+
     private fun stopAll() {
+        heartbeat?.cancel()
+        heartbeat = null
         listening.forEach { backend.stopListening(it) }
         listening.clear()
     }
@@ -156,6 +182,8 @@ class RemoteDripRepository(
         listen("duelsOut", "duelRequests", field = "fromId", value = uid)
         listen("duelsIn", "duelRequests", field = "toId", value = uid)
         listen("inbox", "users/$uid/conversations")
+        listen("presenceMe", "presence", field = "uid", value = uid)
+        startHeartbeat(uid)
         listen("myViews", "views", group = true, field = "viewerId", value = uid)
         listen("storyViews", "views", group = true, field = "storyAuthorId", value = uid)
         listen("props", "props", group = true)
@@ -386,7 +414,10 @@ class RemoteDripRepository(
         val visibleOutfits = outfits.filter { it.challengeId == null || it.challengeId in visibleChallenges }
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat, stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat,
+            activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
+            chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
+            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -620,11 +651,37 @@ class RemoteDripRepository(
             raw = raw + ("chat" to parseDocs(json))
             rebuild()
         }, { error -> _messages.tryEmit("Sync problem (chat): $error") })
+        listening += "chatReads"
+        backend.listen("chatReads", "chats/$cid/reads", false, null, null, { json ->
+            raw = raw + ("chatReads" to parseDocs(json))
+            rebuild()
+        }, { })
+        listening += "presenceOther"
+        backend.listen("presenceOther", "presence", false, "uid", userId, { json ->
+            raw = raw + ("presenceOther" to parseDocs(json))
+            rebuild()
+        }, { })
+    }
+
+    override fun watchPresence(userId: String) {
+        unwatchPresence()
+        listening += "presenceProfile"
+        backend.listen("presenceProfile", "presence", false, "uid", userId, { json ->
+            raw = raw + ("presenceProfile" to parseDocs(json))
+            rebuild()
+        }, { })
+    }
+
+    override fun unwatchPresence() {
+        if (listening.remove("presenceProfile")) backend.stopListening("presenceProfile")
+        if (raw.containsKey("presenceProfile")) { raw = raw - "presenceProfile"; rebuild() }
     }
 
     override fun closeChat() {
         if (listening.remove("chat")) backend.stopListening("chat")
-        if (raw.containsKey("chat")) { raw = raw - "chat"; rebuild() }
+        if (listening.remove("chatReads")) backend.stopListening("chatReads")
+        if (listening.remove("presenceOther")) backend.stopListening("presenceOther")
+        if (raw.containsKey("chat")) { raw = raw - "chat" - "chatReads" - "presenceOther"; rebuild() }
     }
 
     override fun sendMessage(userId: String, text: String) {
@@ -717,6 +774,8 @@ class RemoteDripRepository(
         val uid = me ?: return
         if ((state.value.conversations.firstOrNull { it.otherId == userId }?.unread ?: 0) == 0) return
         write("users/$uid/conversations/$userId", buildJsonObject { put("unread", 0) }, merge = true)
+        val cid = chatId(userId)
+        if (cid != null && !state.value.activityHidden) write("chats/$cid/reads/$uid", buildJsonObject { put("at", SERVER_TIME) })
     }
 
     override fun markNotificationsRead() {

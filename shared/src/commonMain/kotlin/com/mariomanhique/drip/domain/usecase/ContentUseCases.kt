@@ -69,6 +69,7 @@ class SendSticker(private val repo: DripRepository) { operator fun invoke(userId
 class AddSticker(private val repo: DripRepository) { operator fun invoke(source: String, onDone: () -> Unit) = repo.addSticker(source, onDone) }
 class RemoveSticker(private val repo: DripRepository) { operator fun invoke(id: String) = repo.removeSticker(id) }
 class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String) = repo.sendMessage(userId, text) }
+class SetActivityHidden(private val repo: DripRepository) { operator fun invoke(hidden: Boolean) = repo.setActivityHidden(hidden) }
 class MarkConversationRead(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.markConversationRead(userId) }
 
 class MarkNotificationsRead(private val repo: DripRepository) {

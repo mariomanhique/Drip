@@ -16,9 +16,12 @@ class ProfileViewModel(
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
     private val updateProfile: UpdateProfile,
+    private val repo: com.mariomanhique.drip.domain.repository.DripRepository,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
+    fun watchPresence(userId: String?) = if (userId != null) repo.watchPresence(userId) else repo.unwatchPresence()
+
     fun toggleFollow(userId: String) = toggleFollow.invoke(userId)
 
     fun block(userId: String) {

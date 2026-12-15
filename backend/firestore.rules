@@ -124,6 +124,22 @@ service cloud.firestore {
       }
     }
     // Direct messages. Chat id is the two uids sorted and joined by '_'; the inbox entries are written by a function.
+    // Read receipts: one doc per participant, only they can write theirs.
+    match /chats/{cid}/reads/{uid} {
+      allow read: if signedIn() && me() in cid.split('~');
+      allow create, update: if signedIn() && uid == me() && me() in cid.split('~')
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+    }
+    // Online presence heartbeat; hidden users publish no lastSeen. Display is gated client-side.
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'hidden', 'lastSeen'])
+        && request.resource.data.uid == me()
+        && request.resource.data.hidden is bool
+        && (request.resource.data.hidden || request.resource.data.lastSeen == request.time);
+    }
     match /chats/{cid}/messages/{mid} {
       allow read: if signedIn() && me() in cid.split('~');
       allow create: if signedIn()

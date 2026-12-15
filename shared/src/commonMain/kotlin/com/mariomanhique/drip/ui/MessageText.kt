@@ -19,6 +19,7 @@ private val exact: Map<String, StringResource> = mapOf(
     "Owner cannot leave" to Res.string.msg_owner_leave,
     "Owner cannot be removed" to Res.string.msg_owner_remove_self,
     "Challenge is closed" to Res.string.msg_challenge_closed,
+    "Entrants can't vote in their own challenge" to Res.string.msg_entrant_cant_vote,
     "Not a member" to Res.string.msg_not_member,
     "Too many open private challenges" to Res.string.msg_too_many_private,
     "Challenge is full" to Res.string.msg_challenge_full,

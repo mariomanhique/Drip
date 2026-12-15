@@ -229,6 +229,7 @@
     <string name="msg_owner_leave">O criador não pode sair — apague o desafio</string>
     <string name="msg_owner_remove_self">O criador não pode ser removido</string>
     <string name="msg_challenge_closed">Este desafio está fechado</string>
+    <string name="msg_entrant_cant_vote">Quem participa não pode votar no próprio desafio</string>
     <string name="msg_challenge_ended">Este desafio terminou</string>
     <string name="msg_already_entered">Já entraste neste desafio</string>
     <string name="msg_outfit_not_found">Look não encontrado</string>
@@ -373,4 +374,11 @@
     <string name="msg_not_member">Não fazes parte deste desafio privado</string>
     <string name="msg_too_many_private">Já tens 3 desafios privados abertos</string>
     <string name="msg_challenge_full">Este desafio está cheio</string>
+    <string name="chat_seen">Visto</string>
+    <string name="presence_online">Online</string>
+    <string name="presence_minutes">Visto há %1$d min</string>
+    <string name="presence_hours">Visto há %1$d h</string>
+    <string name="presence_days">Visto há %1$d d</string>
+    <string name="hide_activity">Ocultar estado online e confirmações de leitura</string>
+    <string name="hide_activity_hint">Se ocultares o teu, também não vês os dos outros</string>
 </resources>
