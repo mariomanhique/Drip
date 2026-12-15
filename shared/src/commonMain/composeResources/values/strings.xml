@@ -408,4 +408,13 @@
     <string name="chat_forward_to">Forward to…</string>
     <string name="chat_delete_n">Delete %1$d messages?</string>
     <string name="chat_no_targets">No one to forward to yet. Follow someone or start a chat.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="terms_of_use">Terms of use</string>
+    <string name="contact_support">Contact support</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_confirm">This permanently deletes your profile, posts, stories, follows and photos. This cannot be undone.</string>
+    <string name="delete_account_failed">Could not delete your account. Check your connection and try again.</string>
+    <string name="delete_account_action">Delete</string>
+    <string name="pause_account">Pause account</string>
+    <string name="pause_account_hint">Temporarily hide your profile, outfits and stories. Switch off to come back.</string>
 </resources>

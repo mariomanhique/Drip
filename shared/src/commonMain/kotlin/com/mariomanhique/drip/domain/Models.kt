@@ -32,6 +32,7 @@ data class User(
     val city: String = Rules.LAUNCH_CITY,
     val photoUri: String? = null,
     val pointsTotal: Int? = null,
+    val paused: Boolean = false,
 ) {
     /** Drip Score stays hidden until enough rated battles make it meaningful. */
     val dripScore: Int? get() = if (ratedBattles >= Rules.MIN_RATED_BATTLES_FOR_SCORE) rating else null
@@ -228,8 +229,9 @@ data class DripState(
 
     fun outfit(id: String): Outfit? = outfits.firstOrNull { it.id == id }
 
+    /** True for people I blocked and for accounts that are paused, so both disappear from every list. */
     fun isBlocked(userId: String): Boolean =
-        currentUserId != null && (currentUserId to userId) in blocks
+        currentUserId != null && ((currentUserId to userId) in blocks || (userId != currentUserId && user(userId)?.paused == true))
 
     fun isFollowing(userId: String): Boolean =
         currentUserId != null && (currentUserId to userId) in follows

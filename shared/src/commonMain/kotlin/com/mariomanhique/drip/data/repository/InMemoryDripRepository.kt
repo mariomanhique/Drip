@@ -193,6 +193,7 @@ class InMemoryDripRepository(
     override fun watchPresence(userId: String) = Unit
     override fun unwatchPresence() = Unit
     override fun setActivityHidden(hidden: Boolean) = Unit
+    override fun setPaused(paused: Boolean) = Unit
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String, replyText: String?, replyFrom: String?) = Unit
     override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()
@@ -201,6 +202,7 @@ class InMemoryDripRepository(
     override fun deleteMessagesForEveryone(userId: String, ids: List<String>) = Unit
     override fun forwardMessages(toUserIds: List<String>, ids: List<String>) = Unit
     override fun clearChat(userId: String) = Unit
+    override fun deleteAccount(onDone: (Boolean) -> Unit) = onDone(false)
     override fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = onDone(null, "Translation needs an online account")
     override fun sendSticker(userId: String, stickerUri: String) = Unit
     override fun addSticker(source: String, onDone: () -> Unit) = onDone()

@@ -61,6 +61,7 @@ interface DripRepository {
     fun forwardMessages(toUserIds: List<String>, ids: List<String>)
     fun clearChat(userId: String)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit)
+    fun deleteAccount(onDone: (Boolean) -> Unit)
     fun sendSticker(userId: String, stickerUri: String)
     /** Makes a favourite from a local photo (uploaded) or from an https URL (a received sticker). */
     fun addSticker(source: String, onDone: () -> Unit)
@@ -68,6 +69,7 @@ interface DripRepository {
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)
+    fun setPaused(paused: Boolean)
     fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)

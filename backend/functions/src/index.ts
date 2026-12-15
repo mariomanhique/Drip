@@ -5,6 +5,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { getStorage } from "firebase-admin/storage";
+import { getAuth } from "firebase-admin/auth";
 import { v2 } from "@google-cloud/translate";
 import * as rules from "./rules";
 import { R, DAY } from "./rules";
@@ -73,6 +74,42 @@ export const createProfile = onCall(opts, async (req) => {
     tx.set(userRef, { handle, displayName, bio, interests, city: "Porto", joinedAt: Date.now() });
     tx.set(db.doc(`userStats/${uid}`), defaultStats());
   });
+  return { ok: true };
+});
+
+/* ---------- Account deletion ---------- */
+
+export const deleteAccount = onCall({ ...opts, timeoutSeconds: 300 }, async (req) => {
+  const uid = uidOf(req);
+  const byField = async (col: string, field: string) => {
+    const snap = await db.collection(col).where(field, "==", uid).get();
+    await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
+  };
+  try {
+    await Promise.all([
+      byField("outfits", "authorId"),
+      byField("stories", "authorId"),
+      byField("follows", "followerId"),
+      byField("follows", "followedId"),
+      byField("blocks", "blockerId"),
+      byField("reports", "reporterId"),
+      byField("handles", "uid"),
+      byField("pointEvents", "userId"),
+    ]);
+    await Promise.all([
+      db.recursiveDelete(db.doc(`users/${uid}`)),
+      db.doc(`userStats/${uid}`).delete(),
+      db.doc(`presence/${uid}`).delete(),
+    ]);
+    const bucket = getStorage().bucket();
+    for (const prefix of [`users/${uid}/`, `outfits/${uid}/`, `stickers/${uid}/`]) {
+      await bucket.deleteFiles({ prefix, force: true });
+    }
+    await getAuth().deleteUser(uid);
+  } catch (e) {
+    console.error("deleteAccount failed", e);
+    throw new HttpsError("internal", "Could not delete the account");
+  }
   return { ok: true };
 });
 

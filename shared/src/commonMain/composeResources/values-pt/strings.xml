@@ -406,4 +406,13 @@
     <string name="chat_forward_to">Reencaminhar para…</string>
     <string name="chat_delete_n">Apagar %1$d mensagens?</string>
     <string name="chat_no_targets">Ainda ninguém para reencaminhar. Segue alguém ou inicia uma conversa.</string>
+    <string name="privacy_policy">Política de privacidade</string>
+    <string name="terms_of_use">Termos de utilização</string>
+    <string name="contact_support">Contactar o suporte</string>
+    <string name="delete_account">Eliminar conta</string>
+    <string name="delete_account_confirm">Isto elimina permanentemente o teu perfil, publicações, stories, seguidores e fotos. Não pode ser desfeito.</string>
+    <string name="delete_account_failed">Não foi possível eliminar a conta. Verifica a ligação e tenta novamente.</string>
+    <string name="delete_account_action">Eliminar</string>
+    <string name="pause_account">Pausar conta</string>
+    <string name="pause_account_hint">Esconde temporariamente o teu perfil, looks e stories. Desativa para voltares.</string>
 </resources>

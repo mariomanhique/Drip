@@ -156,6 +156,11 @@ class RemoteDripRepository(
         beat(uid, hidden)
     }
 
+    override fun setPaused(paused: Boolean) {
+        val uid = me ?: return
+        write("users/$uid", buildJsonObject { put("paused", paused) }, merge = true)
+    }
+
     private fun stopAll() {
         heartbeat?.cancel()
         heartbeat = null
@@ -274,6 +279,7 @@ class RemoteDripRepository(
                 votesCast = s?.int("votesCast") ?: 0,
                 showdownsStarted = s?.int("showdownsStarted") ?: 0,
                 pointsTotal = s?.int("points") ?: 0,
+                paused = d.data.bool("paused") ?: false,
             )
         }
 
@@ -683,6 +689,10 @@ class RemoteDripRepository(
                 })
             }
         }
+    }
+
+    override fun deleteAccount(onDone: (Boolean) -> Unit) {
+        backend.call("deleteAccount", "{}") { result, _ -> onDone(result != null) }
     }
 
     override fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) {

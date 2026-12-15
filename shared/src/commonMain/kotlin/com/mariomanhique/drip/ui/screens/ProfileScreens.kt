@@ -363,6 +363,9 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
 fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     val language by vm.language.collectAsStateWithLifecycle()
     var langOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var deleteFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         MenuRow(stringResource(Res.string.language), trailing = if (langOpen) "▴" else "▾") { langOpen = !langOpen }
         if (langOpen) FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,9 +393,42 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
             }
             androidx.compose.material3.Switch(hidden, { vm.setActivityHidden(it) })
         }
+        val paused by vm.paused.collectAsStateWithLifecycle()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.pause_account), fontSize = 16.sp)
+                Text(stringResource(Res.string.pause_account_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.Switch(paused, { vm.setPaused(it) })
+        }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        MenuRow(stringResource(Res.string.privacy_policy)) { uriHandler.openUri("https://drip-ae9a5.web.app/privacy") }
+        MenuRow(stringResource(Res.string.terms_of_use)) { uriHandler.openUri("https://drip-ae9a5.web.app/terms") }
+        MenuRow(stringResource(Res.string.contact_support)) { uriHandler.openUri("https://drip-ae9a5.web.app/support") }
         MenuRow(stringResource(Res.string.log_out), destructive = true) { vm.logout() }
+        MenuRow(stringResource(Res.string.delete_account), destructive = true) { confirmDelete = true }
+        if (confirmDelete) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!deleting) confirmDelete = false },
+            title = { Text(stringResource(Res.string.delete_account)) },
+            text = { Text(stringResource(if (deleteFailed) Res.string.delete_account_failed else Res.string.delete_account_confirm)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !deleting,
+                    onClick = {
+                        deleting = true
+                        deleteFailed = false
+                        vm.deleteAccount { deleting = false; deleteFailed = true }
+                    },
+                ) { Text(stringResource(Res.string.delete_account_action), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(enabled = !deleting, onClick = { confirmDelete = false; deleteFailed = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
     }
 }
 

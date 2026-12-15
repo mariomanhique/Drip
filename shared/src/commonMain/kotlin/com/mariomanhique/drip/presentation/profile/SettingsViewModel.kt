@@ -28,8 +28,17 @@ class SettingsViewModel(
     val activityHidden = repo.state.map { it.activityHidden }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     fun setActivityHidden(hidden: Boolean) = setHidden(hidden)
 
+    val paused = repo.state.map { it.currentUser?.paused == true }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setPaused(paused: Boolean) = repo.setPaused(paused)
+
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { settings.setLanguage(language) }
+    }
+
+    fun deleteAccount(onFailed: () -> Unit) {
+        repo.deleteAccount { ok ->
+            if (ok) logout() else onFailed()
+        }
     }
 
     fun logout() {
