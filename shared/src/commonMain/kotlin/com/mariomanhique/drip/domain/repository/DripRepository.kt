@@ -74,6 +74,8 @@ interface DripRepository {
     fun resolveBattleReview(battleId: String, valid: Boolean)
 
     fun closeChallenge(challengeId: String): String?
+    fun createPrivateChallenge(title: String, description: String, rules: String): String?
+    fun joinPrivateChallenge(code: String): String?
 
     fun report(targetType: ReportTarget, targetId: String, reason: String): String?
     fun resolveReport(reportId: String, actioned: Boolean)

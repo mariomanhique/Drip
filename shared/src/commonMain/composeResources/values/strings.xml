@@ -343,4 +343,17 @@
     <string name="crop_free">Free</string>
     <string name="crop_use">Use photo</string>
     <string name="challenge_ends_in">⏳ Ends in %1$s</string>
+    <string name="private_pill">🔒 Private</string>
+    <string name="private_code_hint">Join with code</string>
+    <string name="private_join">Join</string>
+    <string name="private_create">Create private challenge</string>
+    <string name="private_create_confirm">Create</string>
+    <string name="private_title">Title</string>
+    <string name="private_description">Description</string>
+    <string name="private_rules">Rules</string>
+    <string name="private_code_label">Code: %1$s</string>
+    <string name="private_explain">Private challenge: only people with the code can enter and vote. No points are awarded.</string>
+    <string name="msg_not_member">You are not in this private challenge</string>
+    <string name="msg_too_many_private">You already have 3 open private challenges</string>
+    <string name="msg_challenge_full">This challenge is full</string>
 </resources>

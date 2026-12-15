@@ -341,4 +341,17 @@
     <string name="crop_free">Livre</string>
     <string name="crop_use">Usar foto</string>
     <string name="challenge_ends_in">⏳ Termina em %1$s</string>
+    <string name="private_pill">🔒 Privado</string>
+    <string name="private_code_hint">Entrar com código</string>
+    <string name="private_join">Entrar</string>
+    <string name="private_create">Criar desafio privado</string>
+    <string name="private_create_confirm">Criar</string>
+    <string name="private_title">Título</string>
+    <string name="private_description">Descrição</string>
+    <string name="private_rules">Regras</string>
+    <string name="private_code_label">Código: %1$s</string>
+    <string name="private_explain">Desafio privado: só quem tem o código pode participar e votar. Não há pontos.</string>
+    <string name="msg_not_member">Não fazes parte deste desafio privado</string>
+    <string name="msg_too_many_private">Já tens 3 desafios privados abertos</string>
+    <string name="msg_challenge_full">Este desafio está cheio</string>
 </resources>

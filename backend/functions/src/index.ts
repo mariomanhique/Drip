@@ -350,9 +350,14 @@ export const castChallengeVote = onCall(opts, async (req) => {
   const now = Date.now();
   await db.runTransaction(async (tx) => {
     const pair = [winnerId, loserId].sort().join("_");
-    const voteRef = db.doc(`challenges/${challengeId}/votes/${uid}_${pair}`);
-    const [challenge, vote, user, stats, w, l, mine] = await Promise.all([
-      tx.get(db.doc(`challenges/${challengeId}`)), tx.get(voteRef), tx.get(db.doc(`users/${uid}`)), tx.get(db.doc(`userStats/${uid}`)),
+    const pub = await tx.get(db.doc(`challenges/${challengeId}`));
+    const priv = pub.exists ? null : await tx.get(db.doc(`privateChallenges/${challengeId}`));
+    const challenge = pub.exists ? pub : priv!;
+    const col = pub.exists ? "challenges" : "privateChallenges";
+    if (priv?.exists && !((priv.get("members") as string[]) ?? []).includes(uid)) throw new HttpsError("permission-denied", "Not a member");
+    const voteRef = db.doc(`${col}/${challengeId}/votes/${uid}_${pair}`);
+    const [vote, user, stats, w, l, mine] = await Promise.all([
+      tx.get(voteRef), tx.get(db.doc(`users/${uid}`)), tx.get(db.doc(`userStats/${uid}`)),
       tx.get(db.doc(`outfits/${winnerId}`)), tx.get(db.doc(`outfits/${loserId}`)),
       tx.get(db.collection("outfits").where("challengeId", "==", challengeId).where("authorId", "==", uid).limit(1)),
     ]);
@@ -368,7 +373,7 @@ export const castChallengeVote = onCall(opts, async (req) => {
     });
     if (blocker) throw new HttpsError("failed-precondition", blocker);
     tx.set(voteRef, { voterId: uid, winnerId, loserId, at: now });
-    const es = (id: string) => db.doc(`challenges/${challengeId}/entryStats/${id}`);
+    const es = (id: string) => db.doc(`${col}/${challengeId}/entryStats/${id}`);
     tx.set(es(winnerId), { wins: FieldValue.increment(1), appearances: FieldValue.increment(1) }, { merge: true });
     tx.set(es(loserId), { appearances: FieldValue.increment(1) }, { merge: true });
     tx.set(db.doc(`userStats/${uid}`), { votesCast: FieldValue.increment(1) }, { merge: true });
@@ -379,17 +384,25 @@ export const castChallengeVote = onCall(opts, async (req) => {
 const toMs = (v: unknown): number =>
   typeof v === "number" ? v : (v as { toMillis?: () => number })?.toMillis?.() ?? 0;
 
-async function settleChallenge(id: string, now: number): Promise<boolean> {
-  const ref = db.doc(`challenges/${id}`);
+// Private challenges live in privateChallenges and are mirrored to each member's users/{uid}/privateChallenges.
+async function closePrivate(id: string, c: FirebaseFirestore.DocumentSnapshot, patch: Record<string, unknown>) {
+  await c.ref.update(patch);
+  for (const m of (c.get("members") as string[]) ?? []) await db.doc(`users/${m}/privateChallenges/${id}`).set(patch, { merge: true });
+}
+
+async function settleChallenge(id: string, now: number, col = "challenges"): Promise<boolean> {
+  const ref = db.doc(`${col}/${id}`);
   const c = await ref.get();
   if (!c.exists || c.get("closed") === true) return false;
+  const isPrivate = col === "privateChallenges";
+  const finish = (patch: Record<string, unknown>) => (isPrivate ? closePrivate(id, c, patch) : ref.update(patch));
   const [entries, votes] = await Promise.all([
     db.collection("outfits").where("challengeId", "==", id).where("hidden", "==", false).get(),
     ref.collection("votes").get(),
   ]);
   // Too few entries to rank: close without paying points.
   if (entries.size < R.MIN_CHALLENGE_ENTRIES) {
-    await ref.update({ closed: true, podium: [], void: true });
+    await finish({ closed: true, podium: [], void: true });
     return true;
   }
   const ranked = rules.standings(
@@ -397,11 +410,12 @@ async function settleChallenge(id: string, now: number): Promise<boolean> {
     votes.docs.map((d) => d.data() as rules.CVote),
   );
   const authors = new Map(entries.docs.map((d) => [d.id, d.get("authorId") as string]));
-  for (const [i, s] of ranked.entries()) {
+  // Private challenges are friendly: no points, so they can't be farmed.
+  if (!isPrivate) for (const [i, s] of ranked.entries()) {
     const pts = i < R.PODIUM_POINTS.length ? R.PODIUM_POINTS[i] : R.CHALLENGE_ENTRY_POINTS;
     await award(authors.get(s.outfitId)!, pts, i < R.PODIUM_POINTS.length ? "Challenge podium" : "Challenge entry", now);
   }
-  await ref.update({ closed: true, podium: ranked.slice(0, 3).map((s) => s.outfitId) });
+  await finish({ closed: true, podium: ranked.slice(0, 3).map((s) => s.outfitId) });
   return true;
 }
 
@@ -414,6 +428,57 @@ export const settleChallenges = onSchedule({ ...opts, schedule: "every 15 minute
     if (!endsAt) await d.ref.update({ endsAt: now + R.CHALLENGE_WINDOW });
     else if (endsAt <= now) await settleChallenge(d.id, now);
   }
+  const priv = await db.collection("privateChallenges").where("closed", "==", false).get();
+  for (const d of priv.docs) {
+    const endsAt = d.get("endsAt") as number | undefined;
+    if (endsAt && endsAt <= now) await settleChallenge(d.id, now, "privateChallenges");
+  }
+});
+
+/* ---------- Private challenges: join by code ---------- */
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAX_PRIVATE_MEMBERS = 50;
+const MAX_OPEN_PRIVATE = 3;
+
+const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
+
+export const createPrivateChallenge = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const title = str(req.data?.title, "title").trim();
+  const description = String(req.data?.description ?? "").trim();
+  const rulesText = String(req.data?.rules ?? "").trim();
+  if (title.length < 1 || title.length > 60 || description.length > 200 || rulesText.length > 200) throw new HttpsError("invalid-argument", "Invalid challenge text");
+  const mine = await db.collection("privateChallenges").where("ownerId", "==", uid).where("closed", "==", false).get();
+  if (mine.size >= MAX_OPEN_PRIVATE) throw new HttpsError("failed-precondition", "Too many open private challenges");
+  let code = newCode();
+  while (!(await db.collection("privateChallenges").where("code", "==", code).where("closed", "==", false).limit(1).get()).empty) code = newCode();
+  const now = Date.now();
+  const doc = { title, description, rules: rulesText, category: null, sponsor: null, constraint: "OPEN", closed: false, createdAt: now, endsAt: now + R.CHALLENGE_WINDOW, ownerId: uid, code, members: [uid] };
+  const ref = await db.collection("privateChallenges").add(doc);
+  const { members, ...mirror } = doc;
+  await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set({ ...mirror, memberCount: members.length });
+  return { id: ref.id, code };
+});
+
+export const joinPrivateChallenge = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const code = str(req.data?.code, "code").trim().toUpperCase();
+  const found = await db.collection("privateChallenges").where("code", "==", code).where("closed", "==", false).limit(1).get();
+  if (found.empty) throw new HttpsError("not-found", "Challenge not found");
+  const ref = found.docs[0].ref;
+  const mirror = await db.runTransaction(async (tx) => {
+    const c = await tx.get(ref);
+    const members = (c.get("members") as string[]) ?? [];
+    if (!members.includes(uid)) {
+      if (members.length >= MAX_PRIVATE_MEMBERS) throw new HttpsError("failed-precondition", "Challenge is full");
+      tx.update(ref, { members: FieldValue.arrayUnion(uid) });
+    }
+    const { members: _m, ...rest } = c.data()!;
+    return { ...rest, memberCount: members.includes(uid) ? members.length : members.length + 1 };
+  });
+  await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set(mirror);
+  return { id: ref.id };
 });
 
 // Themes come from a curated rotation for now; a trend-sourcing step can feed this list later.

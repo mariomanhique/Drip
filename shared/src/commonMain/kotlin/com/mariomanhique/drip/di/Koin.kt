@@ -87,6 +87,8 @@ val useCaseModule = module {
     factoryOf(::SendDuel)
     factoryOf(::RespondDuel)
     factoryOf(::VoteChallenge)
+    factoryOf(::CreatePrivateChallenge)
+    factoryOf(::JoinPrivateChallenge)
     factoryOf(::ReportContent)
     factoryOf(::ResolveReport)
 

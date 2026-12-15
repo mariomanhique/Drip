@@ -142,6 +142,7 @@ class RemoteDripRepository(
         listen("userStats", "userStats")
         listen("outfits", "outfits")
         listen("challenges", "challenges")
+        listen("myPrivate", "users/$uid/privateChallenges")
         listen("battles", "battles")
         listen("entryStats", "entryStats", group = true)
         listen("followsOut", "follows", field = "followerId", value = uid)
@@ -276,7 +277,7 @@ class RemoteDripRepository(
         val myVotes = raw["votes"].orEmpty()
         val battleVotes = myVotes.filter { it.segments.firstOrNull() == "battles" }
             .associate { it.segments[1] to Vote(uid, it.data.str("outfitId").orEmpty(), it.data.long("at") ?: 0) }
-        val challengeVotes = myVotes.filter { it.segments.firstOrNull() == "challenges" }.map {
+        val challengeVotes = myVotes.filter { it.segments.firstOrNull() == "challenges" || it.segments.firstOrNull() == "privateChallenges" }.map {
             ChallengeVote(
                 uid, it.segments[1], it.data.str("winnerId").orEmpty(), it.data.str("loserId").orEmpty(),
                 it.data.long("at") ?: 0,
@@ -303,7 +304,7 @@ class RemoteDripRepository(
             )
         }
 
-        val challenges = raw["challenges"].orEmpty().map { d ->
+        val challenges = (raw["challenges"].orEmpty() + raw["myPrivate"].orEmpty()).map { d ->
             val c = d.data
             Challenge(
                 id = d.id,
@@ -315,6 +316,9 @@ class RemoteDripRepository(
                 closed = c.bool("closed") ?: false,
                 constraint = Constraint.entries.firstOrNull { it.name == c.str("constraint")?.uppercase() } ?: Constraint.OPEN,
                 endsAt = c.long("endsAt"),
+                isPrivate = d.segments.firstOrNull() == "users",
+                code = c.str("code"),
+                memberCount = c.int("memberCount") ?: 0,
             )
         }
 
@@ -368,8 +372,11 @@ class RemoteDripRepository(
             )
         }
 
+        // Entries of private challenges stay hidden from non-members, who never receive the challenge.
+        val visibleChallenges = challenges.map { it.id }.toSet()
+        val visibleOutfits = outfits.filter { it.challengeId == null || it.challengeId in visibleChallenges }
         _state.value = DripState(
-            currentUserId = uid, users = users, outfits = outfits, challenges = challenges, battles = battles,
+            currentUserId = uid, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
             challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat, stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
@@ -741,6 +748,20 @@ class RemoteDripRepository(
     override fun vote(battleId: String, outfitId: String): String? {
         if (me == null) return "Not signed in"
         call("castVote", buildJsonObject { put("battleId", battleId); put("outfitId", outfitId) })
+        return null
+    }
+
+    override fun createPrivateChallenge(title: String, description: String, rules: String): String? {
+        if (me == null) return "Not signed in"
+        if (title.isBlank()) return "Give it a title"
+        call("createPrivateChallenge", buildJsonObject { put("title", title.trim()); put("description", description.trim()); put("rules", rules.trim()) })
+        return null
+    }
+
+    override fun joinPrivateChallenge(code: String): String? {
+        if (me == null) return "Not signed in"
+        if (code.isBlank()) return "Enter a code"
+        call("joinPrivateChallenge", buildJsonObject { put("code", code.trim()) })
         return null
     }
 

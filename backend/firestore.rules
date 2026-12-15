@@ -91,7 +91,10 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && (!('challengeId' in request.resource.data) || request.resource.data.challengeId == null
           || (oid == 'c_' + request.resource.data.challengeId + '_' + me()
-              && get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId)).data.closed == false));
+              && (exists(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId))
+                  ? get(/databases/$(database)/documents/challenges/$(request.resource.data.challengeId)).data.closed == false
+                  : get(/databases/$(database)/documents/privateChallenges/$(request.resource.data.challengeId)).data.closed == false
+                    && me() in get(/databases/$(database)/documents/privateChallenges/$(request.resource.data.challengeId)).data.members)));
       allow update: if signedIn() && resource.data.authorId == me()
         && (onlyChanges(['caption', 'category', 'archived', 'commentsDisabled'])
           || (onlyChanges(['photoUrl']) && resource.data.get('challengeId', null) == null
@@ -159,6 +162,12 @@ service cloud.firestore {
     }
     match /users/{uid}/stickers/{sid} {
       allow read, write: if signedIn() && uid == me();
+    }
+    // Private challenges: the canonical doc (with the code) is server-only; members get a mirror.
+    match /privateChallenges/{cid} { allow read, write: if false; }
+    match /users/{uid}/privateChallenges/{cid} {
+      allow read: if signedIn() && uid == me();
+      allow write: if false;
     }
     match /users/{uid}/saves/{oid} {
       allow read, write: if signedIn() && uid == me();

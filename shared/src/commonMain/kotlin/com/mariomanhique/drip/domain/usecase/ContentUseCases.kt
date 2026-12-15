@@ -112,6 +112,14 @@ class VoteBattle(private val repo: DripRepository) {
     operator fun invoke(battleId: String, outfitId: String): String? = repo.vote(battleId, outfitId)
 }
 
+class CreatePrivateChallenge(private val repo: DripRepository) {
+    operator fun invoke(title: String, description: String, rules: String): String? = repo.createPrivateChallenge(title, description, rules)
+}
+
+class JoinPrivateChallenge(private val repo: DripRepository) {
+    operator fun invoke(code: String): String? = repo.joinPrivateChallenge(code)
+}
+
 class VoteChallenge(private val repo: DripRepository) {
     operator fun invoke(challengeId: String, winnerId: String, loserId: String): String? =
         repo.voteChallenge(challengeId, winnerId, loserId)

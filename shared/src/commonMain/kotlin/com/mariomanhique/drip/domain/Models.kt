@@ -74,6 +74,9 @@ data class Challenge(
     val closed: Boolean = false,
     val constraint: Constraint = Constraint.OPEN,
     val endsAt: Long? = null,
+    val isPrivate: Boolean = false,
+    val code: String? = null,
+    val memberCount: Int = 0,
 )
 
 /** Division of a challenge. Price never decides a result; the constraint keeps the playing field level. */

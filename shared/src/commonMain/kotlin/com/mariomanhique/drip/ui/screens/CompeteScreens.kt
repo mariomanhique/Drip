@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -52,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { PrivateChallengeBar(vm) }
         items(state.challenges.sortedBy { it.closed }, key = { it.id }) { c ->
             Card(
                 Modifier.fillMaxWidth().clickable { vm.open(Screen.ChallengeDetail(c.id)) },
@@ -59,6 +64,7 @@ fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (c.isPrivate) Pill(stringResource(Res.string.private_pill))
                         Pill(stringResource(if (c.closed) Res.string.challenge_ended else Res.string.challenge_open))
                         if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}")
                         c.category?.let { Pill("${it.emoji} ${it.localizedLabel()}") }
@@ -70,6 +76,44 @@ fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PrivateChallengeBar(vm: ChallengesViewModel) {
+    var code by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                code, { code = it.uppercase().take(6) }, Modifier.weight(1f), singleLine = true,
+                placeholder = { Text(stringResource(Res.string.private_code_hint)) },
+            )
+            Button({ if (vm.joinPrivate(code)) code = "" }, enabled = code.length >= 4) { Text(stringResource(Res.string.private_join)) }
+        }
+        OutlinedButton({ creating = true }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.private_create)) }
+    }
+    if (creating) {
+        var title by remember { mutableStateOf("") }
+        var desc by remember { mutableStateOf("") }
+        var rules by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { creating = false },
+            title = { Text(stringResource(Res.string.private_create)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(title, { title = it.take(60) }, label = { Text(stringResource(Res.string.private_title)) }, singleLine = true)
+                    OutlinedTextField(desc, { desc = it.take(200) }, label = { Text(stringResource(Res.string.private_description)) })
+                    OutlinedTextField(rules, { rules = it.take(200) }, label = { Text(stringResource(Res.string.private_rules)) })
+                }
+            },
+            confirmButton = {
+                TextButton({ if (vm.createPrivate(title, desc, rules)) creating = false }, enabled = title.isNotBlank()) {
+                    Text(stringResource(Res.string.private_create_confirm))
+                }
+            },
+            dismissButton = { TextButton({ creating = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 }
 
@@ -89,7 +133,10 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                 Text(c.description)
                 Text(stringResource(Res.string.challenge_rules, c.rules), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}: ${c.constraint.localizedPledge()}")
-                Text(
+                if (c.isPrivate) {
+                    c.code?.let { Pill(stringResource(Res.string.private_code_label, it)) }
+                    Text(stringResource(Res.string.private_explain), style = MaterialTheme.typography.bodySmall)
+                } else Text(
                     stringResource(Res.string.challenge_ranking_explain, Rules.QUORUM, Rules.PODIUM_POINTS.joinToString("/"), Rules.CHALLENGE_ENTRY_POINTS),
                     style = MaterialTheme.typography.bodySmall,
                 )
