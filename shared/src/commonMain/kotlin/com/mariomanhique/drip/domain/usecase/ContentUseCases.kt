@@ -116,6 +116,14 @@ class CreatePrivateChallenge(private val repo: DripRepository) {
     operator fun invoke(title: String, description: String, rules: String): String? = repo.createPrivateChallenge(title, description, rules)
 }
 
+class LeavePrivateChallenge(private val repo: DripRepository) {
+    operator fun invoke(id: String): String? = repo.leavePrivateChallenge(id)
+}
+
+class DeletePrivateChallenge(private val repo: DripRepository) {
+    operator fun invoke(id: String): String? = repo.deletePrivateChallenge(id)
+}
+
 class JoinPrivateChallenge(private val repo: DripRepository) {
     operator fun invoke(code: String): String? = repo.joinPrivateChallenge(code)
 }

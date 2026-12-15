@@ -319,6 +319,8 @@ class RemoteDripRepository(
                 isPrivate = d.segments.firstOrNull() == "users",
                 code = c.str("code"),
                 memberCount = c.int("memberCount") ?: 0,
+                ownerId = c.str("ownerId"),
+                memberIds = c.strings("memberIds"),
             )
         }
 
@@ -762,6 +764,18 @@ class RemoteDripRepository(
         if (me == null) return "Not signed in"
         if (code.isBlank()) return "Enter a code"
         call("joinPrivateChallenge", buildJsonObject { put("code", code.trim()) })
+        return null
+    }
+
+    override fun leavePrivateChallenge(challengeId: String): String? {
+        if (me == null) return "Not signed in"
+        call("leavePrivateChallenge", buildJsonObject { put("challengeId", challengeId) })
+        return null
+    }
+
+    override fun deletePrivateChallenge(challengeId: String): String? {
+        if (me == null) return "Not signed in"
+        call("deletePrivateChallenge", buildJsonObject { put("challengeId", challengeId) })
         return null
     }
 

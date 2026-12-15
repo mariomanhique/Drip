@@ -457,7 +457,7 @@ export const createPrivateChallenge = onCall(opts, async (req) => {
   const doc = { title, description, rules: rulesText, category: null, sponsor: null, constraint: "OPEN", closed: false, createdAt: now, endsAt: now + R.CHALLENGE_WINDOW, ownerId: uid, code, members: [uid] };
   const ref = await db.collection("privateChallenges").add(doc);
   const { members, ...mirror } = doc;
-  await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set({ ...mirror, memberCount: members.length });
+  await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set({ ...mirror, memberCount: members.length, memberIds: members });
   return { id: ref.id, code };
 });
 
@@ -475,10 +475,50 @@ export const joinPrivateChallenge = onCall(opts, async (req) => {
       tx.update(ref, { members: FieldValue.arrayUnion(uid) });
     }
     const { members: _m, code: _code, ...rest } = c.data()!;
-    return { ...rest, memberCount: members.includes(uid) ? members.length : members.length + 1 };
+    const all = members.includes(uid) ? members : [...members, uid];
+    return { ...rest, memberCount: all.length, memberIds: all };
   });
   await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set(mirror);
+  await syncMembers(ref.id, mirror.memberIds);
   return { id: ref.id };
+});
+
+// Keeps every member's mirror in step with the canonical member list.
+async function syncMembers(id: string, members: string[]) {
+  for (const m of members) await db.doc(`users/${m}/privateChallenges/${id}`).set({ memberIds: members, memberCount: members.length }, { merge: true });
+}
+
+export const leavePrivateChallenge = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const id = str(req.data?.challengeId, "challengeId");
+  const ref = db.doc(`privateChallenges/${id}`);
+  const left = await db.runTransaction(async (tx) => {
+    const c = await tx.get(ref);
+    if (!c.exists) throw new HttpsError("not-found", "Challenge not found");
+    if (c.get("ownerId") === uid) throw new HttpsError("failed-precondition", "Owner cannot leave");
+    const members = ((c.get("members") as string[]) ?? []).filter((m) => m !== uid);
+    tx.update(ref, { members });
+    return members;
+  });
+  await db.doc(`users/${uid}/privateChallenges/${id}`).delete();
+  await db.doc(`outfits/c_${id}_${uid}`).delete();
+  await syncMembers(id, left);
+  return {};
+});
+
+export const deletePrivateChallenge = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const id = str(req.data?.challengeId, "challengeId");
+  const ref = db.doc(`privateChallenges/${id}`);
+  const c = await ref.get();
+  if (!c.exists) throw new HttpsError("not-found", "Challenge not found");
+  if (c.get("ownerId") !== uid) throw new HttpsError("permission-denied", "Only the owner can delete");
+  const members = (c.get("members") as string[]) ?? [];
+  const entries = await db.collection("outfits").where("challengeId", "==", id).get();
+  for (const e of entries.docs) await e.ref.delete();
+  for (const m of members) await db.doc(`users/${m}/privateChallenges/${id}`).delete();
+  await db.recursiveDelete(ref);
+  return {};
 });
 
 // Themes come from a curated rotation for now; a trend-sourcing step can feed this list later.

@@ -343,6 +343,12 @@
     <string name="challenge_ends_in">⏳ Termina em %1$s</string>
     <string name="private_pill">🔒 Privado</string>
     <string name="private_code_copied">✓ Código copiado</string>
+    <string name="private_members">Membros (%1$d)</string>
+    <string name="private_member_unknown">Alguém</string>
+    <string name="private_leave">Sair do desafio</string>
+    <string name="private_leave_confirm">Sair deste desafio? A tua participação será removida.</string>
+    <string name="private_delete">Apagar desafio</string>
+    <string name="private_delete_confirm">Apagar este desafio para todos? Todas as participações e votos serão removidos.</string>
     <string name="private_code_hint">Entrar com código</string>
     <string name="private_join">Entrar</string>
     <string name="private_create">Criar desafio privado</string>

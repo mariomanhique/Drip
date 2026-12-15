@@ -305,6 +305,8 @@ class InMemoryDripRepository(
     }
 
     override fun joinPrivateChallenge(code: String): String? = "Challenge not found"
+    override fun leavePrivateChallenge(challengeId: String): String? = null
+    override fun deletePrivateChallenge(challengeId: String): String? = null
 
     override fun closeChallenge(challengeId: String): String? = mutate { s ->
         val challenge = s.challenges.firstOrNull { it.id == challengeId } ?: return@mutate s.fail("Challenge not found")

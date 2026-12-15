@@ -146,6 +146,30 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                         )
                     }
                     Text(stringResource(Res.string.private_explain), style = MaterialTheme.typography.bodySmall)
+                    SectionTitle(stringResource(Res.string.private_members, c.memberIds.size.coerceAtLeast(c.memberCount)))
+                    c.memberIds.forEach { id ->
+                        val u = state.users.firstOrNull { it.id == id }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (u != null) Avatar(u, 28.dp)
+                            Text((u?.displayName ?: stringResource(Res.string.private_member_unknown)) + if (id == c.ownerId) " 👑" else "")
+                        }
+                    }
+                    var confirm by remember { mutableStateOf(false) }
+                    val isOwner = (c.ownerId != null && c.ownerId == me) || (c.ownerId == null && c.code != null)
+                    TextButton({ confirm = true }) {
+                        Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave), color = MaterialTheme.colorScheme.error)
+                    }
+                    if (confirm) AlertDialog(
+                        onDismissRequest = { confirm = false },
+                        title = { Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave)) },
+                        text = { Text(stringResource(if (isOwner) Res.string.private_delete_confirm else Res.string.private_leave_confirm)) },
+                        confirmButton = {
+                            TextButton({ confirm = false; if (isOwner) vm.deletePrivate(c.id) else vm.leavePrivate(c.id) }) {
+                                Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave), color = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(Res.string.cancel)) } },
+                    )
                 } else Text(
                     stringResource(Res.string.challenge_ranking_explain, Rules.QUORUM, Rules.PODIUM_POINTS.joinToString("/"), Rules.CHALLENGE_ENTRY_POINTS),
                     style = MaterialTheme.typography.bodySmall,

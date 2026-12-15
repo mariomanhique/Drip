@@ -77,6 +77,8 @@ data class Challenge(
     val isPrivate: Boolean = false,
     val code: String? = null,
     val memberCount: Int = 0,
+    val ownerId: String? = null,
+    val memberIds: List<String> = emptyList(),
 )
 
 /** Division of a challenge. Price never decides a result; the constraint keeps the playing field level. */
