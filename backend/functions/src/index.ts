@@ -471,6 +471,7 @@ export const createPrivateChallenge = onCall(opts, async (req) => {
       const { members: _m, ...pubMirror } = pub;
       await Promise.all(invited.map((i) => db.doc(`users/${i}/privateChallenges/${ref.id}`).set({ ...pubMirror, memberCount: all.length, memberIds: all })));
       await syncMembers(ref.id, all);
+      await Promise.all(invited.map((i) => notify(i, uid, `pinv_${ref.id}`, { type: "PRIVATE_INVITE", challengeId: ref.id, text: title })));
     }
   }
   return { id: ref.id, code };
@@ -496,6 +497,31 @@ export const joinPrivateChallenge = onCall(opts, async (req) => {
   await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set(mirror);
   await syncMembers(ref.id, mirror.memberIds);
   return { id: ref.id };
+});
+
+export const addPrivateMembers = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const id = str(req.data?.challengeId, "challengeId");
+  const ref = db.doc(`privateChallenges/${id}`);
+  const c = await ref.get();
+  if (!c.exists) throw new HttpsError("not-found", "Challenge not found");
+  if (c.get("ownerId") !== uid) throw new HttpsError("permission-denied", "Only the owner can add people");
+  if (c.get("closed")) throw new HttpsError("failed-precondition", "Challenge is closed");
+  const members = (c.get("members") as string[]) ?? [];
+  const raw: unknown[] = Array.isArray(req.data?.invitees) ? req.data.invitees : [];
+  const wanted = [...new Set(raw.filter((x): x is string => typeof x === "string" && !members.includes(x)))];
+  if (!wanted.length) return {};
+  if (members.length + wanted.length > MAX_PRIVATE_MEMBERS) throw new HttpsError("failed-precondition", "Challenge is full");
+  const snaps = await db.getAll(...wanted.map((i) => db.doc(`users/${i}`)));
+  const invited = snaps.filter((s) => s.exists).map((s) => s.id);
+  if (!invited.length) return {};
+  const all = [...members, ...invited];
+  await ref.update({ members: all });
+  const { members: _m, code: _c, ...pub } = c.data()!;
+  await Promise.all(invited.map((i) => db.doc(`users/${i}/privateChallenges/${id}`).set({ ...pub, memberCount: all.length, memberIds: all })));
+  await syncMembers(id, all);
+  await Promise.all(invited.map((i) => notify(i, uid, `pinv_${id}`, { type: "PRIVATE_INVITE", challengeId: id, text: String(c.get("title") ?? "") })));
+  return {};
 });
 
 // Keeps every member's mirror in step with the canonical member list.
@@ -605,6 +631,7 @@ async function push(to: string, actorId: string, data: Record<string, unknown>) 
     : data.type === "COMMENT_FLAME" ? `${name} flamed your comment`
     : data.type === "DUEL" ? `${name} challenged you to a duel`
     : data.type === "DUEL_ACCEPTED" ? `${name} accepted your duel`
+    : data.type === "PRIVATE_INVITE" ? `${name} invited you to "${String(data.text ?? "")}"`
     : data.type === "DUEL_DECLINED" ? `${name} declined your duel`
     : `${name} started following you`;
   const tokens = devices.docs.map((d) => d.id);

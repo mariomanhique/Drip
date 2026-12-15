@@ -39,6 +39,7 @@ import com.mariomanhique.drip.domain.Rules
 import com.mariomanhique.drip.domain.challengeStandings
 import com.mariomanhique.drip.domain.nextChallengePair
 import com.mariomanhique.drip.domain.rankChallenge
+import com.mariomanhique.drip.domain.Challenge
 import com.mariomanhique.drip.domain.statsFor
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.DripLime
@@ -148,6 +149,43 @@ private fun PrivateChallengeBar(state: DripState, vm: ChallengesViewModel) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun AddPeopleButton(state: DripState, c: Challenge, vm: ChallengesViewModel) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton({ open = true }) { Text(stringResource(Res.string.private_add_people)) }
+    if (!open) return
+    var query by remember { mutableStateOf("") }
+    val me = state.currentUserId
+    val matches = if (query.isBlank()) emptyList() else state.users.filter {
+        it.id != me && it.id !in c.memberIds && !state.isBlocked(it.id) &&
+            (it.displayName.contains(query, true) || it.handle.contains(query.removePrefix("@"), true))
+    }.take(6)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { open = false },
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(Res.string.private_add_people), Modifier.fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium,
+            )
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.private_invite)) }, singleLine = true)
+            matches.forEach { u ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { if (vm.addMembers(c.id, listOf(u.id))) query = "" }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Avatar(u, 28.dp)
+                    Text("${u.displayName}  @${u.handle}  ＋")
+                }
+            }
+            TextButton({ open = false }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.done)) }
+        }
+    }
+}
+
 @Composable
 fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesViewModel = koinViewModel()) {
     val c = state.challenges.firstOrNull { it.id == challengeId }
@@ -186,6 +224,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                     }
                     var confirm by remember { mutableStateOf(false) }
                     val isOwner = (c.ownerId != null && c.ownerId == me) || (c.ownerId == null && c.code != null)
+                    if (isOwner && !c.closed) AddPeopleButton(state, c, vm)
                     TextButton({ confirm = true }) {
                         Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave), color = MaterialTheme.colorScheme.error)
                     }

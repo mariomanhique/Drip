@@ -116,6 +116,10 @@ class CreatePrivateChallenge(private val repo: DripRepository) {
     operator fun invoke(title: String, description: String, rules: String, invitees: List<String> = emptyList()): String? = repo.createPrivateChallenge(title, description, rules, invitees)
 }
 
+class AddPrivateMembers(private val repo: DripRepository) {
+    operator fun invoke(id: String, invitees: List<String>): String? = repo.addPrivateMembers(id, invitees)
+}
+
 class LeavePrivateChallenge(private val repo: DripRepository) {
     operator fun invoke(id: String): String? = repo.leavePrivateChallenge(id)
 }

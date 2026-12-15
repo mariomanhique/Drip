@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.presentation.challenges
 
+import com.mariomanhique.drip.domain.usecase.AddPrivateMembers
 import com.mariomanhique.drip.domain.usecase.CreatePrivateChallenge
 import com.mariomanhique.drip.domain.usecase.GetNowMs
 import com.mariomanhique.drip.domain.usecase.DeletePrivateChallenge
@@ -16,6 +17,7 @@ class ChallengesViewModel(
     private val createPrivate: CreatePrivateChallenge,
     private val joinPrivate: JoinPrivateChallenge,
     private val leavePrivate: LeavePrivateChallenge,
+    private val addMembers: AddPrivateMembers,
     private val deletePrivate: DeletePrivateChallenge,
     private val getNowMs: GetNowMs,
     navigator: Navigator,
@@ -27,6 +29,8 @@ class ChallengesViewModel(
         notify(createPrivate.invoke(title, description, rules, invitees))
 
     fun joinPrivate(code: String) = notify(joinPrivate.invoke(code))
+
+    fun addMembers(id: String, invitees: List<String>) = notify(addMembers.invoke(id, invitees))
 
     fun leavePrivate(id: String) {
         if (notify(leavePrivate.invoke(id))) back()

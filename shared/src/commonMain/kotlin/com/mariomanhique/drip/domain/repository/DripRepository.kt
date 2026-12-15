@@ -76,6 +76,7 @@ interface DripRepository {
     fun closeChallenge(challengeId: String): String?
     fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String> = emptyList()): String?
     fun joinPrivateChallenge(code: String): String?
+    fun addPrivateMembers(challengeId: String, invitees: List<String>): String?
     fun leavePrivateChallenge(challengeId: String): String?
     fun deletePrivateChallenge(challengeId: String): String?
 

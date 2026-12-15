@@ -180,7 +180,7 @@ class RemoteDripRepository(
                 ensureProfile()
             }
             rebuild()
-        }, { error -> if (!key.startsWith("pe_")) _messages.tryEmit("Sync problem ($key): $error") })
+        }, { error -> _messages.tryEmit("Sync problem ($key): $error") })
     }
 
     private fun parseDocs(json: String): List<Doc> =
@@ -346,7 +346,7 @@ class RemoteDripRepository(
             val type = NotificationType.entries.firstOrNull { it.name == d.data.str("type") } ?: return@mapNotNull null
             AppNotification(
                 d.id, type, d.data.str("actorId").orEmpty(), d.data.str("outfitId"), d.data.str("text"),
-                d.data.long("at") ?: 0, d.data.bool("read") ?: false,
+                d.data.long("at") ?: 0, d.data.bool("read") ?: false, d.data.str("challengeId"),
             )
         }.sortedByDescending { it.at }
 
@@ -772,6 +772,12 @@ class RemoteDripRepository(
         if (me == null) return "Not signed in"
         if (code.isBlank()) return "Enter a code"
         call("joinPrivateChallenge", buildJsonObject { put("code", code.trim()) })
+        return null
+    }
+
+    override fun addPrivateMembers(challengeId: String, invitees: List<String>): String? {
+        if (me == null) return "Not signed in"
+        call("addPrivateMembers", buildJsonObject { put("challengeId", challengeId); put("invitees", kotlinx.serialization.json.JsonArray(invitees.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
         return null
     }
 

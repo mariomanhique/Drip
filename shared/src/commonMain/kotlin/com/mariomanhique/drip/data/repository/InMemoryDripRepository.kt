@@ -305,6 +305,7 @@ class InMemoryDripRepository(
     }
 
     override fun joinPrivateChallenge(code: String): String? = "Challenge not found"
+    override fun addPrivateMembers(challengeId: String, invitees: List<String>): String? = null
     override fun leavePrivateChallenge(challengeId: String): String? = null
     override fun deletePrivateChallenge(challengeId: String): String? = null
 

@@ -298,6 +298,7 @@
     <string name="notif_comment">commented: %1$s</string>
     <string name="notif_reply">replied: %1$s</string>
     <string name="notif_comment_flame">flamed your comment</string>
+    <string name="notif_private_invite">invited you to the private challenge “%1$s”</string>
     <string name="notif_follow">started following you</string>
     <string name="story_your">Your story</string>
     <string name="story_viewers">Viewers</string>
@@ -351,6 +352,8 @@
     <string name="private_leave_confirm">Leave this challenge? Your entry will be removed.</string>
     <string name="private_delete">Delete challenge</string>
     <string name="private_delete_confirm">Delete this challenge for everyone? All entries and votes are removed.</string>
+    <string name="done">Done</string>
+    <string name="private_add_people">Add people</string>
     <string name="private_invite">Invite people (search name or @handle)</string>
     <string name="private_code_hint">Join with code</string>
     <string name="private_join">Join</string>
