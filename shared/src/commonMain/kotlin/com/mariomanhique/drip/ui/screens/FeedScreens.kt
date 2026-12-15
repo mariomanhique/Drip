@@ -44,6 +44,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,8 +83,19 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
         .filter { category == null || it.category == category }
         .filter { !followingOnly || state.isFollowing(it.authorId) }
 
-    LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { FeedTopBar(state.unreadNotifications, state.unreadMessages, { vm.open(Screen.Search) }, { vm.open(Screen.Inbox) }) { vm.open(Screen.Notifications) } }
+    Column(Modifier.fillMaxWidth()) {
+    var barVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        var prev = 0
+        androidx.compose.runtime.snapshotFlow { listState.firstVisibleItemIndex * 100_000 + listState.firstVisibleItemScrollOffset }.collect { pos ->
+            val d = pos - prev
+            if (pos < 50 || d < -20) { barVisible = true; prev = pos } else if (d > 20) { barVisible = false; prev = pos }
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(barVisible, enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
+        FeedTopBar(state.unreadNotifications, state.unreadMessages, { vm.open(Screen.Search) }, { vm.open(Screen.Inbox) }) { vm.open(Screen.Notifications) }
+    }
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { StoriesRow(state) }
         item {
             com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
@@ -106,6 +118,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
                 item(key = "vs${b.id}") { com.mariomanhique.drip.ui.screens.VoteCard(state, b) { id -> vm.vote(b.id, id) } }
             }
         }
+    }
     }
 }
 
