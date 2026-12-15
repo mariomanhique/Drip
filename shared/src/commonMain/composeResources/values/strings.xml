@@ -136,7 +136,7 @@
     <string name="challenge_ranking_explain">Ranked by anonymous A/B votes; Fire never counts. Each entry needs %1$d votes to be ranked. Podium earns %2$s Drip Points; other entries earn %3$d when it closes.</string>
     <string name="challenge_in">You're in ✅</string>
     <string name="challenge_enter">Enter the challenge</string>
-    <string name="challenge_who_on_fire">Who is on fire</string>
+    <string name="challenge_who_on_fire">Who is Drippin?</string>
     <string name="challenge_vote_hint">Vote on the outfit, not the person.</string>
     <string name="challenge_final">Final results</string>
     <string name="challenge_entries_title">Entries</string>
@@ -300,8 +300,8 @@
     <string name="search_recent">Recent</string>
     <string name="search_clear">Clear all</string>
     <string name="search_empty">No one found.</string>
-    <string name="notifications_empty">Nothing yet. Props, comments and new followers show up here.</string>
-    <string name="notif_props">gave props to your fit</string>
+    <string name="notifications_empty">Nothing yet. Fire, comments and new followers show up here.</string>
+    <string name="notif_props">gave Fire to your fit</string>
     <string name="notif_comment">commented: %1$s</string>
     <string name="notif_reply">replied: %1$s</string>
     <string name="notif_comment_flame">flamed your comment</string>
@@ -347,7 +347,7 @@
     <string name="showdown_same_category">Same category</string>
     <string name="start">Start</string>
     <string name="showdown_confirm">Start a showdown with a random opponent? Your outfit joins the matchmaking queue, the photo gets locked, and each outfit can only have one showdown.</string>
-    <string name="reactors_title">Reacted with props</string>
+    <string name="reactors_title">Gave Fire</string>
     <string name="crop_free">Free</string>
     <string name="crop_use">Use photo</string>
     <string name="challenge_ends_in">⏳ Ends in %1$s</string>

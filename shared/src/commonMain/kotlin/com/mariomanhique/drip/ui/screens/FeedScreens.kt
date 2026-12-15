@@ -43,7 +43,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,10 +155,39 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
                 androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
-        OutfitArt(
-            outfit,
-            Modifier.fillMaxWidth().aspectRatio(4f / 5f),
-        )
+        val pop = remember { androidx.compose.animation.core.Animatable(0f) }
+        var popTick by remember { mutableStateOf(0) }
+        LaunchedEffect(popTick) {
+            if (popTick > 0) {
+                pop.snapTo(0f)
+                pop.animateTo(1f, androidx.compose.animation.core.tween(650))
+            }
+        }
+        Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f)) {
+            OutfitArt(
+                outfit,
+                Modifier.fillMaxSize().pointerInput(outfit.id, me, outfit.propsFrom) {
+                    detectTapGestures(onDoubleTap = {
+                        if (me != null && outfit.authorId != me) {
+                            popTick++
+                            if (me !in outfit.propsFrom) vm.toggleProps(outfit.id)
+                        }
+                    })
+                },
+            )
+            if (pop.value > 0f && pop.value < 1f) {
+                val p = pop.value
+                val scale = if (p < 0.3f) 0.4f + 1.1f * (p / 0.3f) else 1.5f - 0.3f * ((p - 0.3f) / 0.7f)
+                androidx.compose.material3.Icon(
+                    com.mariomanhique.drip.ui.FireFilled, null,
+                    tint = androidx.compose.ui.graphics.Color(0xFFFF6B1A),
+                    modifier = Modifier.align(Alignment.Center).size(96.dp).graphicsLayer {
+                        scaleX = scale; scaleY = scale
+                        alpha = if (p < 0.6f) 1f else 1f - (p - 0.6f) / 0.4f
+                    },
+                )
+            }
+        }
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val given = me != null && me in outfit.propsFrom
             TextButton({ vm.toggleProps(outfit.id) }, enabled = outfit.authorId != me, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 4.dp)) {

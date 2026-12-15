@@ -136,7 +136,7 @@
     <string name="challenge_ranking_explain">Classificado por votos A/B anónimos; o Fogo nunca conta. Cada participação precisa de %1$d votos para ser classificada. O pódio ganha %2$s Drip Points; as restantes participações ganham %3$d quando fechar.</string>
     <string name="challenge_in">Estás dentro ✅</string>
     <string name="challenge_enter">Entrar no desafio</string>
-    <string name="challenge_who_on_fire">Quem está em fogo</string>
+    <string name="challenge_who_on_fire">Quem está Drippin?</string>
     <string name="challenge_vote_hint">Vota no look, não na pessoa.</string>
     <string name="challenge_final">Resultados finais</string>
     <string name="challenge_entries_title">Participações</string>
@@ -300,8 +300,8 @@
     <string name="search_recent">Recentes</string>
     <string name="search_clear">Limpar tudo</string>
     <string name="search_empty">Ninguém encontrado.</string>
-    <string name="notifications_empty">Ainda nada. Props, comentários e novos seguidores aparecem aqui.</string>
-    <string name="notif_props">deu props ao teu fit</string>
+    <string name="notifications_empty">Ainda nada. Fogo, comentários e novos seguidores aparecem aqui.</string>
+    <string name="notif_props">deu Fogo ao teu fit</string>
     <string name="notif_comment">comentou: %1$s</string>
     <string name="notif_private_invite">convidou-te para o desafio privado “%1$s”</string>
     <string name="notif_follow">começou a seguir-te</string>
@@ -345,7 +345,7 @@
     <string name="showdown_same_category">Mesma categoria</string>
     <string name="start">Iniciar</string>
     <string name="showdown_confirm">Iniciar um duelo com um adversário aleatório? O teu outfit entra na fila, a foto fica bloqueada e cada outfit só pode ter um duelo.</string>
-    <string name="reactors_title">Deram props</string>
+    <string name="reactors_title">Deram Fogo</string>
     <string name="crop_free">Livre</string>
     <string name="crop_use">Usar foto</string>
     <string name="challenge_ends_in">⏳ Termina em %1$s</string>
