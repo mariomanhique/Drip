@@ -351,6 +351,8 @@
     <string name="private_delete">Apagar desafio</string>
     <string name="private_delete_confirm">Apagar este desafio para todos? Todas as participações e votos serão removidos.</string>
     <string name="done">Feito</string>
+    <string name="private_remove">Remover</string>
+    <string name="private_remove_confirm">Remover %1$s deste desafio? A participação será apagada.</string>
     <string name="private_add_people">Adicionar pessoas</string>
     <string name="private_invite">Convidar pessoas (nome ou @utilizador)</string>
     <string name="private_code_hint">Entrar com código</string>

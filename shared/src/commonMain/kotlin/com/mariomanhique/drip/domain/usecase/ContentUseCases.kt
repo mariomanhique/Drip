@@ -113,7 +113,11 @@ class VoteBattle(private val repo: DripRepository) {
 }
 
 class CreatePrivateChallenge(private val repo: DripRepository) {
-    operator fun invoke(title: String, description: String, rules: String, invitees: List<String> = emptyList()): String? = repo.createPrivateChallenge(title, description, rules, invitees)
+    operator fun invoke(title: String, description: String, rules: String, invitees: List<String> = emptyList(), onDone: (String) -> Unit = {}): String? = repo.createPrivateChallenge(title, description, rules, invitees, onDone)
+}
+
+class RemovePrivateMember(private val repo: DripRepository) {
+    operator fun invoke(id: String, userId: String): String? = repo.removePrivateMember(id, userId)
 }
 
 class AddPrivateMembers(private val repo: DripRepository) {
@@ -129,7 +133,7 @@ class DeletePrivateChallenge(private val repo: DripRepository) {
 }
 
 class JoinPrivateChallenge(private val repo: DripRepository) {
-    operator fun invoke(code: String): String? = repo.joinPrivateChallenge(code)
+    operator fun invoke(code: String, onDone: (String) -> Unit = {}): String? = repo.joinPrivateChallenge(code, onDone)
 }
 
 class VoteChallenge(private val repo: DripRepository) {

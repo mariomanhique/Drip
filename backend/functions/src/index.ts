@@ -547,6 +547,26 @@ export const leavePrivateChallenge = onCall(opts, async (req) => {
   return {};
 });
 
+export const removePrivateMember = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const id = str(req.data?.challengeId, "challengeId");
+  const target = str(req.data?.userId, "userId");
+  const ref = db.doc(`privateChallenges/${id}`);
+  const left = await db.runTransaction(async (tx) => {
+    const c = await tx.get(ref);
+    if (!c.exists) throw new HttpsError("not-found", "Challenge not found");
+    if (c.get("ownerId") !== uid) throw new HttpsError("permission-denied", "Only the owner can remove people");
+    if (target === uid) throw new HttpsError("failed-precondition", "Owner cannot be removed");
+    const members = ((c.get("members") as string[]) ?? []).filter((m) => m !== target);
+    tx.update(ref, { members });
+    return members;
+  });
+  await db.doc(`users/${target}/privateChallenges/${id}`).delete();
+  await db.doc(`privateEntries/c_${id}_${target}`).delete();
+  await syncMembers(id, left);
+  return {};
+});
+
 export const deletePrivateChallenge = onCall(opts, async (req) => {
   const uid = uidOf(req);
   const id = str(req.data?.challengeId, "challengeId");

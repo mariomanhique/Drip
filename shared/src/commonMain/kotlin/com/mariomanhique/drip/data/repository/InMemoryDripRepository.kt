@@ -298,13 +298,14 @@ class InMemoryDripRepository(
 
     // --- Challenges -----------------------------------------------------------------------
 
-    override fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String>): String? = mutate { s ->
+    override fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String>, onDone: (String) -> Unit): String? = mutate { s ->
         if (title.isBlank()) return@mutate s.fail("Give it a title")
         val id = s.id("pc")
         s.bump().copy(challenges = s.challenges + com.mariomanhique.drip.domain.Challenge(id, title.trim(), description.trim(), rules.trim(), isPrivate = true, code = "DEMO42", memberCount = 1)) to null
     }
 
-    override fun joinPrivateChallenge(code: String): String? = "Challenge not found"
+    override fun joinPrivateChallenge(code: String, onDone: (String) -> Unit): String? = "Challenge not found"
+    override fun removePrivateMember(challengeId: String, userId: String): String? = null
     override fun addPrivateMembers(challengeId: String, invitees: List<String>): String? = null
     override fun leavePrivateChallenge(challengeId: String): String? = null
     override fun deletePrivateChallenge(challengeId: String): String? = null

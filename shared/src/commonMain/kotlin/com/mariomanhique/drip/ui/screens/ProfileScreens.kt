@@ -85,7 +85,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     val isMe = userId == state.currentUserId
     val stats = state.statsFor(userId)
     val badges = state.badgesFor(userId)
-    val mine = state.outfits.filter { it.authorId == userId && !it.hidden }
+    val mine = state.outfits.filter { it.authorId == userId && !it.hidden && !state.isPrivateEntry(it) }
     val outfits = mine.filter { !it.archived }
     val battleIds = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
     var tab by remember { mutableStateOf(0) }
@@ -385,7 +385,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
 @Composable
 fun SavedScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val me = state.currentUser ?: return
-    val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden && !it.archived }
+    val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden && !it.archived && !state.isPrivateEntry(it) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionTitle(stringResource(Res.string.saved))
         if (saved.isEmpty()) Text(stringResource(Res.string.saved_empty))

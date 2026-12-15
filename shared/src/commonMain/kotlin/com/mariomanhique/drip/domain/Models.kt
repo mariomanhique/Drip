@@ -234,8 +234,10 @@ data class DripState(
     fun points(userId: String): Int = user(userId)?.pointsTotal ?: ledger.filter { it.userId == userId }.sumOf { it.points }
 
     /** Outfits the current user is allowed to see (not hidden by moderation, not from blocked users). */
+    fun isPrivateEntry(o: Outfit): Boolean = o.challengeId != null && challenges.any { it.id == o.challengeId && it.isPrivate }
+
     fun visibleOutfits(): List<Outfit> =
-        outfits.filter { !it.hidden && !it.archived && !isBlocked(it.authorId) }.sortedByDescending { it.createdAt }
+        outfits.filter { !it.hidden && !it.archived && !isBlocked(it.authorId) && !isPrivateEntry(it) }.sortedByDescending { it.createdAt }
 }
 
 object Rules {

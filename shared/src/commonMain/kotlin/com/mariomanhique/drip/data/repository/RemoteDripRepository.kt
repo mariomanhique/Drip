@@ -397,6 +397,13 @@ class RemoteDripRepository(
     private fun write(path: String, json: JsonObject, merge: Boolean = false) =
         backend.set(path, json.toString(), merge, ::fail)
 
+    private fun callForId(name: String, onDone: (String) -> Unit, args: JsonObject) =
+        backend.call(name, args.toString()) { result, error ->
+            fail(error)
+            val id = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("id") as? JsonPrimitive)?.content }.getOrNull() }
+            if (error == null && id != null) onDone(id)
+        }
+
     private fun call(name: String, args: JsonObject) =
         backend.call(name, args.toString()) { _, error -> fail(error) }
 
@@ -761,17 +768,23 @@ class RemoteDripRepository(
         return null
     }
 
-    override fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String>): String? {
+    override fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String>, onDone: (String) -> Unit): String? {
         if (me == null) return "Not signed in"
         if (title.isBlank()) return "Give it a title"
-        call("createPrivateChallenge", buildJsonObject { put("title", title.trim()); put("description", description.trim()); put("rules", rules.trim()); put("invitees", kotlinx.serialization.json.JsonArray(invitees.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
+        callForId("createPrivateChallenge", onDone, buildJsonObject { put("title", title.trim()); put("description", description.trim()); put("rules", rules.trim()); put("invitees", kotlinx.serialization.json.JsonArray(invitees.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
         return null
     }
 
-    override fun joinPrivateChallenge(code: String): String? {
+    override fun joinPrivateChallenge(code: String, onDone: (String) -> Unit): String? {
         if (me == null) return "Not signed in"
         if (code.isBlank()) return "Enter a code"
-        call("joinPrivateChallenge", buildJsonObject { put("code", code.trim()) })
+        callForId("joinPrivateChallenge", onDone, buildJsonObject { put("code", code.trim()) })
+        return null
+    }
+
+    override fun removePrivateMember(challengeId: String, userId: String): String? {
+        if (me == null) return "Not signed in"
+        call("removePrivateMember", buildJsonObject { put("challengeId", challengeId); put("userId", userId) })
         return null
     }
 

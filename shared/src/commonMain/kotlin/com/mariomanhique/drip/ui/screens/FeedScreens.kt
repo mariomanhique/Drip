@@ -490,7 +490,7 @@ private fun FeedTopBar(unread: Int, unreadMessages: Int, onSearch: () -> Unit, o
 private fun DuelPicker(state: DripState, target: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
     val me = state.currentUserId ?: return
     val inBattle = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
-    val mine = state.outfits.filter { it.authorId == me && !it.hidden && !it.archived && it.id !in inBattle }
+    val mine = state.outfits.filter { it.authorId == me && !it.hidden && !it.archived && it.id !in inBattle && !state.isPrivateEntry(it) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },

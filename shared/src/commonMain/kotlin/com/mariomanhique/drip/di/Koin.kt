@@ -91,6 +91,7 @@ val useCaseModule = module {
     factoryOf(::JoinPrivateChallenge)
     factoryOf(::LeavePrivateChallenge)
     factoryOf(::AddPrivateMembers)
+    factoryOf(::RemovePrivateMember)
     factoryOf(::DeletePrivateChallenge)
     factoryOf(::ReportContent)
     factoryOf(::ResolveReport)

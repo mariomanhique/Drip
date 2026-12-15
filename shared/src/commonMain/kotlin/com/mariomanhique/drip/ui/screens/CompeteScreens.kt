@@ -215,15 +215,28 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                     }
                     Text(stringResource(Res.string.private_explain), style = MaterialTheme.typography.bodySmall)
                     SectionTitle(stringResource(Res.string.private_members, c.memberIds.size.coerceAtLeast(c.memberCount)))
+                    val isOwner = (c.ownerId != null && c.ownerId == me) || (c.ownerId == null && c.code != null)
+                    var removing by remember { mutableStateOf<String?>(null) }
                     c.memberIds.forEach { id ->
                         val u = state.users.firstOrNull { it.id == id }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (u != null) Avatar(u, 28.dp)
-                            Text((u?.displayName ?: stringResource(Res.string.private_member_unknown)) + if (id == c.ownerId) " 👑" else "")
+                            Text((u?.displayName ?: stringResource(Res.string.private_member_unknown)) + if (id == c.ownerId) " 👑" else "", Modifier.weight(1f))
+                            if (isOwner && !c.closed && id != me) TextButton({ removing = id }) {
+                                Text(stringResource(Res.string.private_remove), color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
+                    removing?.let { rid ->
+                        AlertDialog(
+                            onDismissRequest = { removing = null },
+                            title = { Text(stringResource(Res.string.private_remove)) },
+                            text = { Text(stringResource(Res.string.private_remove_confirm, state.users.firstOrNull { it.id == rid }?.displayName ?: "")) },
+                            confirmButton = { TextButton({ removing = null; vm.removeMember(c.id, rid) }) { Text(stringResource(Res.string.private_remove), color = MaterialTheme.colorScheme.error) } },
+                            dismissButton = { TextButton({ removing = null }) { Text(stringResource(Res.string.cancel)) } },
+                        )
+                    }
                     var confirm by remember { mutableStateOf(false) }
-                    val isOwner = (c.ownerId != null && c.ownerId == me) || (c.ownerId == null && c.code != null)
                     if (isOwner && !c.closed) AddPeopleButton(state, c, vm)
                     TextButton({ confirm = true }) {
                         Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave), color = MaterialTheme.colorScheme.error)
