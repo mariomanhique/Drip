@@ -99,6 +99,13 @@ Faces and bodies attract votes unrelated to the outfit. To reduce this:
 - Reports for "not an outfit photo" (e.g. selfie-only) can disqualify an entry.
 - Beta metric: compare win rates of face-visible vs face-hidden entries; if the gap is large, make face-hidden framing the default.
 
+### Private challenges
+
+- Created by any user; joined by a code or by invite (search name or @handle). Up to a capped number of open private challenges per owner and members per challenge. No Drip Points are awarded.
+- The owner can add people later (invitees get a notification) and remove members. Removing a member deletes their entry. The owner can't leave, only delete the challenge; members can leave (their entry is removed).
+- Server-enforced privacy: the canonical challenge doc is server-only. Members read a per-user mirror, and entries live in `privateEntries` and a Storage path readable only by the author. Non-members cannot read entries.
+- Private entries are hidden from the public feed, profiles, saved posts and showdown pickers.
+
 ## 6. Community guidelines
 
 **Not allowed:**

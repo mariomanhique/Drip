@@ -223,6 +223,12 @@
     <string name="msg_name_empty">O nome não pode estar vazio</string>
     <string name="msg_add_caption">Adiciona uma legenda</string>
     <string name="msg_challenge_not_found">Desafio não encontrado</string>
+    <string name="msg_owner_add">Só o criador pode adicionar pessoas</string>
+    <string name="msg_owner_remove">Só o criador pode remover pessoas</string>
+    <string name="msg_owner_delete">Só o criador pode apagar</string>
+    <string name="msg_owner_leave">O criador não pode sair — apague o desafio</string>
+    <string name="msg_owner_remove_self">O criador não pode ser removido</string>
+    <string name="msg_challenge_closed">Este desafio está fechado</string>
     <string name="msg_challenge_ended">Este desafio terminou</string>
     <string name="msg_already_entered">Já entraste neste desafio</string>
     <string name="msg_outfit_not_found">Look não encontrado</string>

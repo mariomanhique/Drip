@@ -543,6 +543,7 @@ export const leavePrivateChallenge = onCall(opts, async (req) => {
   });
   await db.doc(`users/${uid}/privateChallenges/${id}`).delete();
   await db.doc(`privateEntries/c_${id}_${uid}`).delete();
+  await getStorage().bucket().file(`privateEntries/${id}/c_${id}_${uid}`).delete({ ignoreNotFound: true }).catch(() => undefined);
   await syncMembers(id, left);
   return {};
 });
@@ -563,6 +564,7 @@ export const removePrivateMember = onCall(opts, async (req) => {
   });
   await db.doc(`users/${target}/privateChallenges/${id}`).delete();
   await db.doc(`privateEntries/c_${id}_${target}`).delete();
+  await getStorage().bucket().file(`privateEntries/${id}/c_${id}_${target}`).delete({ ignoreNotFound: true }).catch(() => undefined);
   await syncMembers(id, left);
   return {};
 });
@@ -580,6 +582,7 @@ export const deletePrivateChallenge = onCall(opts, async (req) => {
     for (const e of entries.docs) await e.ref.delete();
   }
   for (const m of members) await db.doc(`users/${m}/privateChallenges/${id}`).delete();
+  await getStorage().bucket().deleteFiles({ prefix: `privateEntries/${id}/` }).catch(() => undefined);
   await db.recursiveDelete(ref);
   return {};
 });

@@ -1,5 +1,9 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -189,7 +193,12 @@ private fun AddPeopleButton(state: DripState, c: Challenge, vm: ChallengesViewMo
 @Composable
 fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesViewModel = koinViewModel()) {
     val c = state.challenges.firstOrNull { it.id == challengeId }
-    if (c == null) { EmptyState(stringResource(Res.string.challenge_not_found)); return }
+    if (c == null) {
+        val waited by produceState(false) { kotlinx.coroutines.delay(4000); value = true }
+        if (waited) EmptyState(stringResource(Res.string.challenge_not_found))
+        else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     val standings = state.challengeStandings(c.id).filter { !state.isBlocked(it.outfit.authorId) }
     val ranked = standings.map { it.outfit }
     val me = state.currentUserId

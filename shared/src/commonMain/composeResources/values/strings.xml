@@ -223,6 +223,12 @@
     <string name="msg_name_empty">Name can't be empty</string>
     <string name="msg_add_caption">Add a caption</string>
     <string name="msg_challenge_not_found">Challenge not found</string>
+    <string name="msg_owner_add">Only the owner can add people</string>
+    <string name="msg_owner_remove">Only the owner can remove people</string>
+    <string name="msg_owner_delete">Only the owner can delete</string>
+    <string name="msg_owner_leave">The owner can't leave — delete the challenge instead</string>
+    <string name="msg_owner_remove_self">The owner can't be removed</string>
+    <string name="msg_challenge_closed">This challenge is closed</string>
     <string name="msg_challenge_ended">This challenge has ended</string>
     <string name="msg_already_entered">You already entered this challenge</string>
     <string name="msg_outfit_not_found">Outfit not found</string>
