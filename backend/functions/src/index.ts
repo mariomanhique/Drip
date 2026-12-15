@@ -474,7 +474,7 @@ export const joinPrivateChallenge = onCall(opts, async (req) => {
       if (members.length >= MAX_PRIVATE_MEMBERS) throw new HttpsError("failed-precondition", "Challenge is full");
       tx.update(ref, { members: FieldValue.arrayUnion(uid) });
     }
-    const { members: _m, ...rest } = c.data()!;
+    const { members: _m, code: _code, ...rest } = c.data()!;
     return { ...rest, memberCount: members.includes(uid) ? members.length : members.length + 1 };
   });
   await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set(mirror);

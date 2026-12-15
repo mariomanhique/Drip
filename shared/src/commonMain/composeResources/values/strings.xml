@@ -344,6 +344,7 @@
     <string name="crop_use">Use photo</string>
     <string name="challenge_ends_in">⏳ Ends in %1$s</string>
     <string name="private_pill">🔒 Private</string>
+    <string name="private_code_copied">✓ Code copied</string>
     <string name="private_code_hint">Join with code</string>
     <string name="private_join">Join</string>
     <string name="private_create">Create private challenge</string>

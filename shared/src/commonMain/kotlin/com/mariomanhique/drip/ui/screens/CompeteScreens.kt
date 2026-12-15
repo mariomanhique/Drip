@@ -134,7 +134,17 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                 Text(stringResource(Res.string.challenge_rules, c.rules), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}: ${c.constraint.localizedPledge()}")
                 if (c.isPrivate) {
-                    c.code?.let { Pill(stringResource(Res.string.private_code_label, it)) }
+                    c.code?.let { code ->
+                        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                        var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                        androidx.compose.runtime.LaunchedEffect(copied) {
+                            if (copied) { kotlinx.coroutines.delay(1500); copied = false }
+                        }
+                        Pill(
+                            if (copied) stringResource(Res.string.private_code_copied) else stringResource(Res.string.private_code_label, code) + " 📋",
+                            Modifier.clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(code)); copied = true },
+                        )
+                    }
                     Text(stringResource(Res.string.private_explain), style = MaterialTheme.typography.bodySmall)
                 } else Text(
                     stringResource(Res.string.challenge_ranking_explain, Rules.QUORUM, Rules.PODIUM_POINTS.joinToString("/"), Rules.CHALLENGE_ENTRY_POINTS),

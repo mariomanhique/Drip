@@ -342,6 +342,7 @@
     <string name="crop_use">Usar foto</string>
     <string name="challenge_ends_in">⏳ Termina em %1$s</string>
     <string name="private_pill">🔒 Privado</string>
+    <string name="private_code_copied">✓ Código copiado</string>
     <string name="private_code_hint">Entrar com código</string>
     <string name="private_join">Entrar</string>
     <string name="private_create">Criar desafio privado</string>
