@@ -1,5 +1,8 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,7 +156,7 @@ fun StickerPanel(
                         Box(
                             Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { onCreate() },
                             contentAlignment = Alignment.Center,
-                        ) { Text("＋", fontSize = 28.sp) }
+                        ) { androidx.compose.material3.Icon(Icons.Filled.Add, null, modifier = Modifier.size(28.dp)) }
                     }
                     items(favourites, key = { it.id }) { s ->
                         coil3.compose.AsyncImage(

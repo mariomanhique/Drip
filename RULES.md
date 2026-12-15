@@ -128,6 +128,7 @@ Faces and bodies attract votes unrelated to the outfit. To reduce this:
 - Profiles default to public outfits, with controls for visibility and who can message.
 - Collect the minimum data needed. GDPR applies (Portugal).
 - Users can export or delete their data from settings.
+- Chat messages: "delete for me" hides a message only for you; "delete for everyone" is sender-only and leaves a "message deleted" tombstone. Forwarded messages are marked and are copies. Clearing or deleting a chat hides history for you only; a new incoming message reopens it.
 
 ## 8. Content licensing and removal
 

@@ -5,6 +5,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { getStorage } from "firebase-admin/storage";
+import { v2 } from "@google-cloud/translate";
 import * as rules from "./rules";
 import { R, DAY } from "./rules";
 
@@ -33,6 +34,23 @@ async function related(a: string, b: string, tx?: Transaction): Promise<boolean>
   const snaps = tx ? await tx.getAll(...refs) : await db.getAll(...refs);
   return snaps.some((s) => s.exists);
 }
+
+/* ---------- Translation ---------- */
+
+const translator = new v2.Translate();
+export const translateText = onCall(opts, async (req) => {
+  uidOf(req);
+  const text = str(req.data?.text, "text", 1000);
+  const target = str(req.data?.target, "target", 8);
+  try {
+    const [out, meta] = await translator.translate(text, target);
+    const src = (meta as any)?.data?.translations?.[0]?.detectedSourceLanguage ?? "";
+    return { text: out, source: src };
+  } catch (e) {
+    console.error("translate failed", e);
+    throw new HttpsError("unavailable", "Translation unavailable");
+  }
+});
 
 /* ---------- Profile ---------- */
 
@@ -778,6 +796,23 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
   await Promise.all(res.responses.map((r, i) =>
     !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
       ? devices.docs[i].ref.delete() : null));
+});
+
+export const onMessageUnsent = onDocumentUpdated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after || before.deleted || !after.deleted) return;
+  const [a, b] = event.params.cid.split("~");
+  const sender = String(after.senderId);
+  const to = sender === a ? b : a;
+  const at = after.at?.toMillis?.() ?? 0;
+  const text = "🚫 Message deleted";
+  for (const [uid, other] of [[sender, to], [to, sender]]) {
+    const ref = db.doc(`users/${uid}/conversations/${other}`);
+    const snap = await ref.get();
+    // Only the newest message drives the inbox preview; allow a small clock skew.
+    if (snap.exists && Math.abs(Number(snap.get("lastAt") ?? 0) - at) < 5000) await ref.set({ lastText: text }, { merge: true });
+  }
 });
 
 export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {

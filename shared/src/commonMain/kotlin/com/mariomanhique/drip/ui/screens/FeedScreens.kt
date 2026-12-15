@@ -1,5 +1,8 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Close
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -132,7 +135,7 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
             }
             Pill("${outfit.category.emoji} ${outfit.category.localizedLabel()}")
             androidx.compose.material3.IconButton({ showOptions = true }, Modifier.size(32.dp)) {
-                Text("⋮", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
         OutfitArt(
@@ -397,7 +400,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
             val banner = if (editingId != null) "Editing comment" else replyTo?.let { "Replying to @${state.user(it.authorId)?.handle ?: unknown}" }
             if (banner != null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(banner, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton({ replyTo = null; if (editingId != null) text = ""; editingId = null }) { Text("✕") }
+                TextButton({ replyTo = null; if (editingId != null) text = ""; editingId = null }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

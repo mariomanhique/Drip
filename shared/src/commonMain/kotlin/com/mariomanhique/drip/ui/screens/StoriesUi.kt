@@ -1,5 +1,11 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import com.mariomanhique.drip.ui.VideoPlayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -154,7 +160,7 @@ private fun StoryTile(
             if (showPlus) Box(
                 Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(DripLime).clickable(onClick = onPlus),
                 contentAlignment = Alignment.Center,
-            ) { Text("+", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+            ) { androidx.compose.material3.Icon(Icons.Filled.Add, null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
         }
         Text(label, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }
@@ -319,13 +325,13 @@ private fun TrimDialog(
             Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
                 com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize())
                 if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                    Text("▶", color = Color.White, fontSize = 30.sp)
+                    androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
                 }
             }
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).clickable(enabled = !busy) { onCancel() }, contentAlignment = Alignment.Center) {
-                        Text("✕", color = Color.White, fontSize = 18.sp)
+                        androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
@@ -371,7 +377,7 @@ private fun TrimDialog(
                                 }
                             },
                         contentAlignment = Alignment.Center,
-                    ) { Text("‹", color = Color.Black, fontWeight = FontWeight.Bold) }
+                    ) { androidx.compose.material3.Icon(Icons.Filled.ChevronLeft, null, tint = Color.Black) }
                     Box(
                         Modifier
                             .offset { androidx.compose.ui.unit.IntOffset(endPx.toInt() - handle.roundToPx() / 2, 0) }
@@ -384,7 +390,7 @@ private fun TrimDialog(
                                 }
                             },
                         contentAlignment = Alignment.Center,
-                    ) { Text("›", color = Color.Black, fontWeight = FontWeight.Bold) }
+                    ) { androidx.compose.material3.Icon(Icons.Filled.ChevronRight, null, tint = Color.Black) }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(Res.string.trim_hint, fmt(total)), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
@@ -433,7 +439,7 @@ internal fun CaptionDialog(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
                 contentAlignment = Alignment.Center,
-            ) { Text("✕", color = Color.White, fontSize = 18.sp) }
+            ) { androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

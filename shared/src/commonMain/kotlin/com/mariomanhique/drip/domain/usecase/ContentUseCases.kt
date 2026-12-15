@@ -64,11 +64,18 @@ class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: S
 class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
 class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendVoiceMessage(private val repo: DripRepository) { operator fun invoke(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = repo.sendVoiceMessage(userId, audioUri, durationMs, onDone) }
+class ChatActions(private val repo: DripRepository) {
+    fun deleteForMe(userId: String, ids: List<String>) = repo.deleteMessagesForMe(userId, ids)
+    fun deleteForEveryone(userId: String, ids: List<String>) = repo.deleteMessagesForEveryone(userId, ids)
+    fun forward(toUserIds: List<String>, ids: List<String>) = repo.forwardMessages(toUserIds, ids)
+    fun clear(userId: String) = repo.clearChat(userId)
+    fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = repo.translate(text, target, onDone)
+}
 class ReactToMessage(private val repo: DripRepository) { operator fun invoke(userId: String, messageId: String, emoji: String) = repo.reactToMessage(userId, messageId, emoji) }
 class SendSticker(private val repo: DripRepository) { operator fun invoke(userId: String, stickerUri: String) = repo.sendSticker(userId, stickerUri) }
 class AddSticker(private val repo: DripRepository) { operator fun invoke(source: String, onDone: () -> Unit) = repo.addSticker(source, onDone) }
 class RemoveSticker(private val repo: DripRepository) { operator fun invoke(id: String) = repo.removeSticker(id) }
-class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String) = repo.sendMessage(userId, text) }
+class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String, replyText: String? = null, replyFrom: String? = null) = repo.sendMessage(userId, text, replyText, replyFrom) }
 class SetActivityHidden(private val repo: DripRepository) { operator fun invoke(hidden: Boolean) = repo.setActivityHidden(hidden) }
 class MarkConversationRead(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.markConversationRead(userId) }
 

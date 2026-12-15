@@ -1,5 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -86,7 +88,7 @@ fun SearchScreen(state: DripState, vm: com.mariomanhique.drip.presentation.feed.
                     Text(u.handle, fontWeight = FontWeight.SemiBold)
                     if (u.displayName.isNotBlank()) Text(u.displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (q.isEmpty()) TextButton({ vm.remove(uid, u.id) }) { Text("✕") }
+                if (q.isEmpty()) TextButton({ vm.remove(uid, u.id) }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
             }
         }
     }

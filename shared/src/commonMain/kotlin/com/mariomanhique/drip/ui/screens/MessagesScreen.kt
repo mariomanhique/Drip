@@ -1,5 +1,12 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +32,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -54,17 +69,40 @@ import com.mariomanhique.drip.ui.SectionTitle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     val items = state.conversations.filter { !state.isBlocked(it.otherId) && state.user(it.otherId) != null }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    deleting?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null },
+            text = { Text(stringResource(Res.string.chat_delete_chat_confirm)) },
+            confirmButton = { androidx.compose.material3.TextButton({ vm.clearChat(id); deleting = null }) { Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { androidx.compose.material3.TextButton({ deleting = null }) { Text(stringResource(Res.string.cancel)) } },
+        )
+    }
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
         item { Column(Modifier.padding(16.dp)) { SectionTitle(stringResource(Res.string.messages)) } }
         if (items.isEmpty()) item { Text(stringResource(Res.string.messages_empty), Modifier.padding(16.dp)) }
         items(items, key = { it.otherId }) { c ->
             val other = state.user(c.otherId)!!
             val fromMe = c.lastSenderId == state.currentUserId
+            val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(confirmValueChange = {
+                if (it == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = c.otherId
+                false
+            })
+            androidx.compose.material3.SwipeToDismissBox(
+                state = dismiss,
+                enableDismissFromStartToEnd = false,
+                backgroundContent = {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.onError, modifier = Modifier.size(28.dp))
+                    }
+                },
+            ) {
             Row(
-                Modifier.fillMaxWidth().clickable { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Chat(c.otherId)) }
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).combinedClickable(onLongClick = { deleting = c.otherId }) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Chat(c.otherId)) }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -84,11 +122,12 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                     contentAlignment = Alignment.Center,
                 ) { Text(if (c.unread > 99) "99+" else c.unread.toString(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
+            }
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinViewModel()) {
     DisposableEffect(userId) {
@@ -116,19 +155,122 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
     var reactTo by remember { mutableStateOf<String?>(null) }
+    var selectMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var forwardIds by remember { mutableStateOf<List<String>?>(null) }
+    var confirm by remember { mutableStateOf<String?>(null) }
+    var replying by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
+    val replyPhoto = stringResource(Res.string.chat_reply_photo)
+    val replyVoice = stringResource(Res.string.chat_reply_voice)
+    val replySticker = stringResource(Res.string.chat_reply_sticker)
+    fun previewOf(m: com.mariomanhique.drip.domain.Message) = when {
+        m.text.isNotBlank() -> m.text
+        m.photoUri != null -> replyPhoto
+        m.audioUri != null -> replyVoice
+        else -> replySticker
+    }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var translations by remember { mutableStateOf(mapOf<String, String>()) }
+    val translateFailed = stringResource(Res.string.chat_translate_failed)
+    val targetLang = androidx.compose.ui.text.intl.Locale.current.language.ifBlank { "en" }
+    val meId = state.currentUserId
     reactTo?.let { mid ->
+        val msg = messages.firstOrNull { it.id == mid }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { reactTo = null },
             text = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("❤️", "😂", "🔥", "😮", "😢", "👍").forEach { e ->
-                        Text(e, Modifier.clickable { vm.react(userId, mid, e); reactTo = null }.padding(4.dp), fontSize = 30.sp)
+                Column {
+                    if (msg?.deleted != true) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf("❤️", "😂", "🔥", "😮", "😢", "👍").forEach { e ->
+                            Text(e, Modifier.clickable { vm.react(userId, mid, e); reactTo = null }.padding(4.dp), fontSize = 30.sp)
+                        }
                     }
+                    @Composable fun action(label: String, danger: Boolean = false, onClick: () -> Unit) = Text(
+                        label, Modifier.fillMaxWidth().clickable { reactTo = null; onClick() }.padding(vertical = 12.dp),
+                        color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (msg != null && !msg.deleted) {
+                        action(stringResource(Res.string.chat_reply)) { replying = msg }
+                        action(stringResource(Res.string.chat_forward)) { forwardIds = listOf(mid) }
+                        if (msg.text.isNotBlank()) action(stringResource(Res.string.chat_translate)) {
+                            if (translations.containsKey(mid)) translations = translations - mid
+                            else {
+                                translations = translations + (mid to "…")
+                                vm.translate(msg.text, targetLang) { out, _ -> translations = translations + (mid to (out ?: translateFailed)) }
+                            }
+                        }
+                        if (msg.text.isNotBlank()) action(stringResource(Res.string.chat_copy)) { clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg.text)) }
+                    }
+                    action(stringResource(Res.string.chat_select)) { selectMode = true; selected = setOf(mid) }
+                    action(stringResource(Res.string.chat_delete_me), danger = true) { vm.deleteForMe(userId, listOf(mid)) }
+                    if (msg != null && !msg.deleted && msg.senderId == meId) action(stringResource(Res.string.chat_delete_all), danger = true) { vm.deleteForEveryone(userId, listOf(mid)) }
                 }
             },
             confirmButton = {},
         )
     }
+    fun exitSelect() { selectMode = false; selected = emptySet() }
+    forwardIds?.let { ids ->
+        val targets = (state.conversations.map { it.otherId } + state.users.map { it.id }.filter { state.isFollowing(it) })
+            .distinct().filter { it != meId && state.user(it) != null && !state.isBlocked(it) }
+        var picked by remember { mutableStateOf(setOf<String>()) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { forwardIds = null },
+            title = { Text(stringResource(Res.string.chat_forward_to)) },
+            text = {
+                if (targets.isEmpty()) Text(stringResource(Res.string.chat_no_targets))
+                else LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(targets, key = { it }) { id ->
+                        val u = state.user(id)!!
+                        Row(
+                            Modifier.fillMaxWidth().clickable { picked = if (id in picked) picked - id else picked + id }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Avatar(u, 36.dp)
+                            Text(u.displayName.ifBlank { u.handle }, Modifier.weight(1f))
+                            androidx.compose.material3.Checkbox(id in picked, { picked = if (id in picked) picked - id else picked + id })
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { vm.forward(picked.toList(), ids); forwardIds = null; exitSelect() },
+                    enabled = picked.isNotEmpty(),
+                ) { Text(stringResource(Res.string.message_send)) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton({ forwardIds = null }) { Text(stringResource(Res.string.cancel)) } },
+        )
+    }
+    confirm?.let { kind ->
+        val allMine = selected.isNotEmpty() && messages.filter { it.id in selected }.all { it.senderId == meId && !it.deleted }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { if (kind == "bulk") Text(stringResource(Res.string.chat_delete_n, selected.size)) },
+            text = { if (kind == "clear") Text(stringResource(Res.string.chat_clear_confirm)) else if (kind == "delete") Text(stringResource(Res.string.chat_delete_chat_confirm)) },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    val danger = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            when (kind) {
+                                "clear" -> vm.clearChat(userId)
+                                "delete" -> { vm.clearChat(userId); vm.back() }
+                                else -> { vm.deleteForMe(userId, selected.toList()); exitSelect() }
+                            }
+                            confirm = null
+                        },
+                        colors = danger,
+                    ) { Text(stringResource(if (kind == "bulk") Res.string.chat_delete_me else if (kind == "clear") Res.string.chat_clear else Res.string.chat_delete_chat)) }
+                    if (kind == "bulk" && allMine) androidx.compose.material3.TextButton(
+                        onClick = { vm.deleteForEveryone(userId, selected.toList()); exitSelect(); confirm = null }, colors = danger,
+                    ) { Text(stringResource(Res.string.chat_delete_all)) }
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton({ confirm = null }) { Text(stringResource(Res.string.cancel)) } },
+        )
+    }
+    androidx.compose.ui.backhandler.BackHandler(enabled = selectMode) { exitSelect() }
     var showStickers by remember { mutableStateOf(false) }
     var saveSticker by remember { mutableStateOf<String?>(null) }
     saveSticker?.let { url ->
@@ -200,25 +342,44 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     )
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().clickable { vm.openProfile(userId) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Surface(color = MaterialTheme.colorScheme.background) {
+          Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (other != null) Avatar(other, 36.dp)
-            Column(Modifier.weight(1f)) {
-                Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                PresenceLine(state.presence[userId], state.activityHidden)
-            }
-            Box {
-                Text("⋮", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { menuOpen = true }.padding(horizontal = 8.dp))
-                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text("🎨  Wallpaper") },
-                        onClick = { menuOpen = false; pickingWallpaper = true },
-                    )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            if (selectMode) {
+                androidx.compose.material3.Icon(Icons.Filled.Close, null, Modifier.clickable { exitSelect() }.padding(12.dp))
+                Text(stringResource(Res.string.chat_selected, selected.size), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                val has = selected.isNotEmpty()
+                val canForward = has && messages.filter { it.id in selected }.none { it.deleted }
+                Text("↪", Modifier.clickable(enabled = canForward) { forwardIds = messages.filter { it.id in selected }.map { it.id } }.padding(12.dp), fontSize = 22.sp,
+                    color = if (canForward) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.material3.Icon(Icons.Filled.Delete, null, Modifier.clickable(enabled = has) { confirm = "bulk" }.padding(12.dp))
+            } else {
+                androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.clickable { vm.back() }.padding(horizontal = 12.dp).size(28.dp))
+                Row(
+                    Modifier.weight(1f).clickable { vm.openProfile(userId) },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (other != null) Avatar(other, 36.dp)
+                    Column {
+                        Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        PresenceLine(state.presence[userId], state.activityHidden)
+                    }
+                }
+                Box {
+                    androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, Modifier.clickable { menuOpen = true }.padding(horizontal = 12.dp))
+                    androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_view_profile)) }, { menuOpen = false; vm.openProfile(userId) })
+                        androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_clear)) }, { menuOpen = false; confirm = "clear" })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error) }, { menuOpen = false; confirm = "delete" })
+                    }
                 }
             }
+          }
         }
         val lastMineId = messages.lastOrNull { it.senderId == state.currentUserId }?.id
         Box(Modifier.weight(1f).fillMaxWidth().then(CHAT_WALLPAPERS.getOrNull(wallpaperIndex)?.let { Modifier.background(it) } ?: Modifier)) {
@@ -237,9 +398,36 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                    Box(Modifier.fillMaxWidth().then(if (m.id in selected) Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) else Modifier)) {
+                    var drag by remember { mutableStateOf(0f) }
+                    val dragDp = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
+                    Row(
+                        Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(drag.toInt(), 0) }.pointerInput(m.id, selectMode, m.deleted) {
+                            if (selectMode || m.deleted) return@pointerInput
+                            detectHorizontalDragGestures(
+                                onDragEnd = { if (drag > dragDp * 0.8f) replying = m; drag = 0f },
+                                onDragCancel = { drag = 0f },
+                            ) { _, d -> drag = (drag + d).coerceIn(0f, dragDp) }
+                        },
+                        horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+                    ) {
                       Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        if (m.stickerUri != null) {
+                        if (m.replyText != null && !m.deleted) Column(
+                            Modifier.widthIn(max = 280.dp).padding(bottom = 2.dp).clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Text(if (m.replyFrom == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: ""), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(m.replyText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (m.forwarded && !m.deleted) Text("↪ " + stringResource(Res.string.chat_forwarded), fontSize = 11.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        if (m.deleted) Text(
+                            "🚫 " + stringResource(Res.string.chat_deleted),
+                            Modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                                .combinedClickable(onLongClick = { reactTo = m.id }) {}.padding(horizontal = 14.dp, vertical = 8.dp),
+                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        else if (m.stickerUri != null) {
                             if (m.stickerUri.startsWith(EMOJI_STICKER_PREFIX)) Text(m.stickerUri.removePrefix(EMOJI_STICKER_PREFIX), fontSize = 72.sp)
                             else coil3.compose.AsyncImage(
                                 m.stickerUri, null,
@@ -282,7 +470,14 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         )
-                        if (m.reactions.isNotEmpty()) Text(
+                        translations[m.id]?.let { t ->
+                            Text(
+                                t, Modifier.widthIn(max = 280.dp).padding(top = 2.dp).clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                                fontSize = 13.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (m.reactions.isNotEmpty() && !m.deleted) Text(
                             m.reactions.values.groupingBy { it }.eachCount().entries.joinToString(" ") { if (it.value > 1) "${it.key}${it.value}" else it.key },
                             Modifier.padding(top = 2.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 6.dp, vertical = 2.dp),
                             fontSize = 13.sp,
@@ -297,6 +492,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
                         )
                       }
+                    }
+                    if (selectMode) Box(Modifier.matchParentSize().clickable { selected = if (m.id in selected) selected - m.id else selected + m.id })
                     }
                 }
             }
@@ -313,20 +510,33 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 androidx.compose.material3.TextButton({
                     recording = false
                     voice.stopRecording(false) { _, _ -> }
-                }) { Text("✕") }
+                }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
                 Text("🔴 " + com.mariomanhique.drip.ui.formatDuration(elapsed), Modifier.weight(1f), fontWeight = FontWeight.Bold)
                 Button({
                     recording = false
                     voice.stopRecording(true) { uri, ms -> if (uri != null) vm.sendVoice(userId, uri, ms) }
                 }) { Text(stringResource(Res.string.message_send)) }
-            } else Row(
+            } else Column {
+              replying?.let { r ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                        Text(stringResource(Res.string.chat_replying_to, if (r.senderId == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: "")), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(previewOf(r), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.TextButton({ replying = null }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
+                }
+              }
+              Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+              ) {
                 androidx.compose.material3.IconButton({ showStickers = !showStickers }) { Text(if (showStickers) "⌨️" else "😀") }
                 androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }) {
-                    Text("📷")
+                    androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null)
                 }
                 OutlinedTextField(
                     text, { text = it.take(1000) }, Modifier.weight(1f), maxLines = 4,
@@ -335,9 +545,10 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 )
                 if (text.isBlank()) androidx.compose.material3.IconButton({
                     voice.startRecording { started -> recording = started }
-                }) { Text("🎤") }
-                else Button({ vm.send(userId, text); text = "" }) { Text(stringResource(Res.string.message_send)) }
+                }) { androidx.compose.material3.Icon(Icons.Filled.Mic, null) }
+                else Button({ vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null; text = "" }) { Text(stringResource(Res.string.message_send)) }
             }
+              }
         }
         if (showStickers && !blocked) StickerPanel(
             favourites = state.stickers,

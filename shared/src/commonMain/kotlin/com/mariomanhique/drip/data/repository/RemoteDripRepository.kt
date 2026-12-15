@@ -389,12 +389,17 @@ class RemoteDripRepository(
         val conversations = raw["inbox"].orEmpty().map { d ->
             Conversation(
                 d.id, d.data.str("lastText").orEmpty(), d.data.str("lastSenderId").orEmpty(),
-                d.data.long("lastAt") ?: 0, d.data.int("unread") ?: 0,
+                d.data.long("lastAt") ?: 0, d.data.int("unread") ?: 0, d.data.long("clearedAt") ?: 0,
             )
-        }.sortedByDescending { it.lastAt }
-        val chat = raw["chat"].orEmpty().map { d ->
+        }.filter { it.lastAt > it.clearedAt }.sortedByDescending { it.lastAt }
+        val clearedAt = raw["inbox"].orEmpty().firstOrNull { it.id == openChatUser }?.data?.long("clearedAt") ?: 0L
+        val chat = raw["chat"].orEmpty().filter { d ->
+            ((d.data["hiddenFor"] as? JsonObject)?.get(me.orEmpty()) as? JsonPrimitive)?.contentOrNull != "true" &&
+                (d.data.long("at") ?: Long.MAX_VALUE) > clearedAt
+        }.map { d ->
             Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"),
-                (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap())
+                (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(),
+                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"))
         }.sortedBy { it.at }
 
 
@@ -643,9 +648,58 @@ class RemoteDripRepository(
 
     private fun chatId(other: String): String? = me?.let { listOf(it, other).sorted().joinToString("~") }
 
+    private var openChatUser: String? = null
+
+    override fun deleteMessagesForMe(userId: String, ids: List<String>) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        ids.forEach { write("chats/$cid/messages/$it", buildJsonObject { put("hiddenFor", buildJsonObject { put(uid, true) }) }, merge = true) }
+    }
+
+    override fun deleteMessagesForEveryone(userId: String, ids: List<String>) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        ids.filter { id -> state.value.chat.firstOrNull { it.id == id }?.senderId == uid }.forEach {
+            write("chats/$cid/messages/$it", buildJsonObject {
+                put("deleted", true); put("text", ""); put("photoUri", ""); put("audioUri", ""); put("stickerUri", "")
+            }, merge = true)
+        }
+    }
+
+    override fun forwardMessages(toUserIds: List<String>, ids: List<String>) {
+        val uid = me ?: return
+        val msgs = state.value.chat.filter { it.id in ids && !it.deleted }
+        toUserIds.forEach { to ->
+            val cid = chatId(to) ?: return@forEach
+            msgs.forEach { m ->
+                write("chats/$cid/messages/m_${nowMs()}_${Random.nextInt(1000, 9999)}", buildJsonObject {
+                    put("senderId", uid)
+                    put("text", m.text)
+                    m.photoUri?.let { put("photoUri", it) }
+                    m.audioUri?.let { put("audioUri", it); put("audioMs", m.audioMs) }
+                    m.stickerUri?.let { put("stickerUri", it) }
+                    put("forwarded", true)
+                    put("at", SERVER_TIME)
+                })
+            }
+        }
+    }
+
+    override fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) {
+        backend.call("translateText", buildJsonObject { put("text", text); put("target", target) }.toString()) { result, error ->
+            val out = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("text") as? JsonPrimitive)?.content }.getOrNull() }
+            onDone(out, if (out == null) (error ?: "Translation unavailable") else null)
+        }
+    }
+
+    override fun clearChat(userId: String) {
+        write("users/${me ?: return}/conversations/$userId", buildJsonObject { put("clearedAt", SERVER_TIME) }, merge = true)
+    }
+
     override fun openChat(userId: String) {
         val cid = chatId(userId) ?: return
         closeChat()
+        openChatUser = userId
         listening += "chat"
         backend.listen("chat", "chats/$cid/messages", false, null, null, { json ->
             raw = raw + ("chat" to parseDocs(json))
@@ -678,13 +732,14 @@ class RemoteDripRepository(
     }
 
     override fun closeChat() {
+        openChatUser = null
         if (listening.remove("chat")) backend.stopListening("chat")
         if (listening.remove("chatReads")) backend.stopListening("chatReads")
         if (listening.remove("presenceOther")) backend.stopListening("presenceOther")
         if (raw.containsKey("chat")) { raw = raw - "chat" - "chatReads" - "presenceOther"; rebuild() }
     }
 
-    override fun sendMessage(userId: String, text: String) {
+    override fun sendMessage(userId: String, text: String, replyText: String?, replyFrom: String?) {
         val uid = me ?: return
         val cid = chatId(userId) ?: return
         val body = text.trim().take(1000)
@@ -693,6 +748,10 @@ class RemoteDripRepository(
             put("senderId", uid)
             put("text", body)
             put("at", SERVER_TIME)
+            if (!replyText.isNullOrBlank() && !replyFrom.isNullOrBlank()) {
+                put("replyText", replyText.take(120))
+                put("replyFrom", replyFrom)
+            }
         })
     }
 

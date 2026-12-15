@@ -153,7 +153,7 @@ private fun AppContent() {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
                     topBar = {
-                        if (screen != null) BackBar(onBack = { vm.back() }, title = (screen as? Screen.ChallengeDetail)?.let { d -> state.challenges.firstOrNull { it.id == d.challengeId }?.title }) {
+                        if (screen != null && screen !is Screen.Chat) BackBar(onBack = { vm.back() }, title = (screen as? Screen.ChallengeDetail)?.let { d -> state.challenges.firstOrNull { it.id == d.challengeId }?.title }) {
                             if (screen is Screen.UserProfile && screen.userId != state.currentUserId) {
                                 val pvm = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
                                 var menu by remember { mutableStateOf(false) }

@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.presentation.messages
 
+import com.mariomanhique.drip.domain.usecase.ChatActions
 import com.mariomanhique.drip.domain.usecase.CloseChat
 import com.mariomanhique.drip.domain.usecase.MarkConversationRead
 import com.mariomanhique.drip.domain.usecase.OpenChat
@@ -27,12 +28,13 @@ class MessagesViewModel(
     private val addStickerUc: AddSticker,
     private val removeStickerUc: RemoveSticker,
     private val markRead: MarkConversationRead,
+    private val chatActions: ChatActions,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
     fun open(userId: String) = openChat(userId)
     fun close() = closeChat()
-    fun send(userId: String, text: String) = sendMessage(userId, text)
+    fun send(userId: String, text: String, replyText: String? = null, replyFrom: String? = null) = sendMessage(userId, text, replyText, replyFrom)
     var sendingPhoto by androidx.compose.runtime.mutableStateOf(false)
         private set
     fun sendPhoto(userId: String, uri: String, caption: String) {
@@ -51,4 +53,9 @@ class MessagesViewModel(
     }
     fun removeSticker(id: String) = removeStickerUc(id)
     fun read(userId: String) = markRead(userId)
+    fun deleteForMe(userId: String, ids: List<String>) = chatActions.deleteForMe(userId, ids)
+    fun deleteForEveryone(userId: String, ids: List<String>) = chatActions.deleteForEveryone(userId, ids)
+    fun forward(toUserIds: List<String>, ids: List<String>) = chatActions.forward(toUserIds, ids)
+    fun clearChat(userId: String) = chatActions.clear(userId)
+    fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = chatActions.translate(text, target, onDone)
 }

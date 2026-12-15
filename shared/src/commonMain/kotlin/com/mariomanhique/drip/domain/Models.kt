@@ -178,9 +178,10 @@ data class Conversation(
     val lastSenderId: String,
     val lastAt: Long,
     val unread: Int,
+    val clearedAt: Long = 0,
 )
 
-data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0, val stickerUri: String? = null, val reactions: Map<String, String> = emptyMap())
+data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0, val stickerUri: String? = null, val reactions: Map<String, String> = emptyMap(), val deleted: Boolean = false, val forwarded: Boolean = false, val replyText: String? = null, val replyFrom: String? = null)
 
 data class Sticker(val id: String, val url: String, val at: Long)
 

@@ -150,19 +150,39 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
         && (request.resource.data.text.size() > 0 || request.resource.data.get('photoUri', '') is string && request.resource.data.get('photoUri', '').size() > 0 || request.resource.data.get('audioUri', '') is string && request.resource.data.get('audioUri', '').size() > 0 || request.resource.data.get('stickerUri', '') is string && request.resource.data.get('stickerUri', '').size() > 0)
-        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri', 'audioUri', 'audioMs', 'stickerUri'])
+        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri', 'audioUri', 'audioMs', 'stickerUri', 'forwarded', 'replyText', 'replyFrom'])
+        && request.resource.data.get('replyText', '') is string && request.resource.data.get('replyText', '').size() <= 120
+        && request.resource.data.get('replyFrom', '') is string && request.resource.data.get('replyFrom', '').size() <= 128
+        && request.resource.data.get('forwarded', true) == true
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
         && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]));
-      allow update: if signedIn() && me() in cid.split('~')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
-        && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
-        && request.resource.data.reactions[me()] is string
-        && request.resource.data.reactions[me()].size() <= 16;
+      allow update: if signedIn() && me() in cid.split('~') && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
+          && request.resource.data.reactions[me()] is string
+          && request.resource.data.reactions[me()].size() <= 16)
+        // Delete for me: only my own flag in hiddenFor.
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+          && request.resource.data.hiddenFor.diff(resource.data.get('hiddenFor', {})).affectedKeys().hasOnly([me()])
+          && request.resource.data.hiddenFor[me()] == true)
+        // Delete for everyone: sender-only tombstone.
+        || (resource.data.senderId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'text', 'photoUri', 'audioUri', 'stickerUri'])
+          && request.resource.data.deleted == true
+          && request.resource.data.text == ''
+          && request.resource.data.get('photoUri', '') == ''
+          && request.resource.data.get('audioUri', '') == ''
+          && request.resource.data.get('stickerUri', '') == '')
+      );
       allow delete: if false;
     }
     match /users/{uid}/conversations/{otherId} {
       allow read: if signedIn() && uid == me();
-      allow update: if signedIn() && uid == me() && onlyChanges(['unread']) && request.resource.data.unread == 0;
+      allow update: if signedIn() && uid == me() && (
+        (onlyChanges(['unread']) && request.resource.data.unread == 0)
+        // Delete chat for me: hide everything up to now.
+        || (onlyChanges(['clearedAt']) && request.resource.data.clearedAt == request.time)
+      );
       allow create, delete: if false;
     }
     match /users/{uid}/notifications/{nid} {
