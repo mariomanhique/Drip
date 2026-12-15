@@ -58,7 +58,6 @@ import com.mariomanhique.drip.ui.BadgeChip
 import com.mariomanhique.drip.ui.CategoryChips
 import com.mariomanhique.drip.ui.DripLime
 import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
-import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
 import com.mariomanhique.drip.presentation.profile.SettingsViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -379,7 +378,6 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
-        MenuRow(stringResource(Res.string.moderation_queue)) { vm.open(Screen.Moderation) }
         MenuRow(stringResource(Res.string.log_out), destructive = true) { vm.logout() }
     }
 }
@@ -414,32 +412,6 @@ fun RulesScreen() {
         Text("• " + stringResource(Res.string.points_reports, Rules.REPORTS_TO_AUTO_HIDE))
     }
 }
-
-@Composable
-fun ModerationScreen(state: DripState, vm: ModerationViewModel = koinViewModel()) {
-    val open = state.reports.filter { it.status == ReportStatus.OPEN }
-    val openChallenges = state.challenges.filter { !it.closed }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(stringResource(Res.string.open_reports))
-        if (open.isEmpty()) Text(stringResource(Res.string.nothing_to_review))
-        open.forEach { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val label = if (r.targetType == ReportTarget.OUTFIT) state.outfit(r.targetId)?.caption else state.user(r.targetId)?.handle?.let { "@$it" }
-                    Text("${r.targetType.name.lowercase()}: ${label ?: r.targetId}", fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(Res.string.report_reason, reportReasonLabel(r.reason)), style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ vm.resolveReport(r.id, true) }) { Text(stringResource(Res.string.remove)) }
-                        OutlinedButton({ vm.resolveReport(r.id, false) }) { Text(stringResource(Res.string.dismiss)) }
-                    }
-                }
-            }
-        }
-        SectionTitle(stringResource(Res.string.close_challenge_title))
-        openChallenges.forEach { OutlinedButton({ vm.closeChallenge(it.id) }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.close_challenge, it.title)) } }
-    }
-}
-
 
 @Composable
 private fun MenuRow(title: String, trailing: String = "›", destructive: Boolean = false, onClick: () -> Unit) {

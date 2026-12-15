@@ -65,7 +65,6 @@ import com.mariomanhique.drip.ui.screens.ChallengesScreen
 import com.mariomanhique.drip.ui.screens.CreateOutfitScreen
 import com.mariomanhique.drip.ui.screens.EditProfileScreen
 import com.mariomanhique.drip.ui.screens.FeedScreen
-import com.mariomanhique.drip.ui.screens.ModerationScreen
 import com.mariomanhique.drip.ui.screens.OutfitDetailScreen
 import com.mariomanhique.drip.ui.screens.ProfileScreen
 import com.mariomanhique.drip.ui.screens.RanksScreen
@@ -227,7 +226,6 @@ private fun AppContent() {
                             Screen.Inbox -> com.mariomanhique.drip.ui.screens.InboxScreen(state)
                             is Screen.Chat -> com.mariomanhique.drip.ui.screens.ChatScreen(state, screen.userId)
                             Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
-                            Screen.Moderation -> ModerationScreen(state)
                             Screen.Rules -> RulesScreen()
                         }
                         }

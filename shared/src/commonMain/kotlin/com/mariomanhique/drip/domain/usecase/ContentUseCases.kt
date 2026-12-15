@@ -117,10 +117,6 @@ class VoteChallenge(private val repo: DripRepository) {
         repo.voteChallenge(challengeId, winnerId, loserId)
 }
 
-class CloseChallenge(private val repo: DripRepository) {
-    operator fun invoke(challengeId: String): String? = repo.closeChallenge(challengeId)
-}
-
 class ReportContent(private val repo: DripRepository) {
     operator fun invoke(type: ReportTarget, targetId: String, reason: String): String? =
         repo.report(type, targetId, reason)

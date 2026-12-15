@@ -22,7 +22,6 @@ import com.mariomanhique.drip.presentation.feed.FeedViewModel
 import com.mariomanhique.drip.presentation.feed.SearchViewModel
 import com.mariomanhique.drip.presentation.feed.StoriesViewModel
 import com.mariomanhique.drip.presentation.messages.MessagesViewModel
-import com.mariomanhique.drip.presentation.moderation.ModerationViewModel
 import com.mariomanhique.drip.presentation.navigation.Navigator
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
 import com.mariomanhique.drip.presentation.profile.SettingsViewModel
@@ -88,7 +87,6 @@ val useCaseModule = module {
     factoryOf(::SendDuel)
     factoryOf(::RespondDuel)
     factoryOf(::VoteChallenge)
-    factoryOf(::CloseChallenge)
     factoryOf(::ReportContent)
     factoryOf(::ResolveReport)
 
@@ -115,7 +113,6 @@ val presentationModule = module {
     viewModelOf(::ProfileViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CreateOutfitViewModel)
-    viewModelOf(::ModerationViewModel)
     viewModelOf(::BattlesViewModel)
     viewModelOf(::ChallengesViewModel)
 }

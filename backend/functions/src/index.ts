@@ -405,13 +405,6 @@ async function settleChallenge(id: string, now: number): Promise<boolean> {
   return true;
 }
 
-export const closeChallenge = onCall(opts, async (req) => {
-  requireModerator(req);
-  const id = str(req.data?.challengeId, "challengeId");
-  if (!(await settleChallenge(id, Date.now()))) throw new HttpsError("failed-precondition", "Not closable");
-  return { ok: true };
-});
-
 // Every challenge runs for 24 hours; the clock starts the first time we see it without an endsAt.
 export const settleChallenges = onSchedule({ ...opts, schedule: "every 15 minutes" }, async () => {
   const now = Date.now();
@@ -421,6 +414,30 @@ export const settleChallenges = onSchedule({ ...opts, schedule: "every 15 minute
     if (!endsAt) await d.ref.update({ endsAt: now + R.CHALLENGE_WINDOW });
     else if (endsAt <= now) await settleChallenge(d.id, now);
   }
+});
+
+// Themes come from a curated rotation for now; a trend-sourcing step can feed this list later.
+const THEMES: { title: string; description: string; rules: string; category: string; constraint: string }[] = [
+  { title: "Sneaker Spotlight", description: "Build the fit around your best pair.", rules: "Shoes must be clearly visible.", category: "STREETWEAR", constraint: "OPEN" },
+  { title: "Thrift Flip", description: "Second-hand only. Show what you found.", rules: "Every piece must be second-hand.", category: "CASUAL", constraint: "THRIFT" },
+  { title: "Monochrome Day", description: "One colour family, head to toe.", rules: "Stick to a single colour family.", category: "MINIMALIST", constraint: "OPEN" },
+  { title: "Sharp & Tailored", description: "Your best formal look.", rules: "Formal pieces only.", category: "FORMAL", constraint: "OPEN" },
+  { title: "Budget Banger", description: "Great fit, small spend.", rules: "Keep the whole look on a budget.", category: "CASUAL", constraint: "BUDGET" },
+  { title: "Layer Up", description: "Show off your layering skills.", rules: "At least three visible layers.", category: "STREETWEAR", constraint: "OPEN" },
+];
+
+// Keeps one themed challenge running at all times: when none is open, start the next theme in the rotation.
+export const createDailyChallenge = onSchedule({ ...opts, schedule: "every 1 hours" }, async () => {
+  const open = await db.collection("challenges").where("closed", "==", false).limit(1).get();
+  if (!open.empty) return;
+  const meta = db.doc("meta/challengeRotation");
+  const next = await db.runTransaction(async (tx) => {
+    const i = ((await tx.get(meta)).get("index") as number | undefined) ?? 0;
+    tx.set(meta, { index: i + 1 });
+    return THEMES[i % THEMES.length];
+  });
+  const now = Date.now();
+  await db.collection("challenges").add({ ...next, sponsor: null, closed: false, createdAt: now, endsAt: now + R.CHALLENGE_WINDOW });
 });
 
 /* ---------- Reports ---------- */
