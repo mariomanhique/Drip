@@ -355,11 +355,12 @@ export const castChallengeVote = onCall(opts, async (req) => {
     const challenge = pub.exists ? pub : priv!;
     const col = pub.exists ? "challenges" : "privateChallenges";
     if (priv?.exists && !((priv.get("members") as string[]) ?? []).includes(uid)) throw new HttpsError("permission-denied", "Not a member");
+    const entries = pub.exists ? "outfits" : "privateEntries";
     const voteRef = db.doc(`${col}/${challengeId}/votes/${uid}_${pair}`);
     const [vote, user, stats, w, l, mine] = await Promise.all([
       tx.get(voteRef), tx.get(db.doc(`users/${uid}`)), tx.get(db.doc(`userStats/${uid}`)),
-      tx.get(db.doc(`outfits/${winnerId}`)), tx.get(db.doc(`outfits/${loserId}`)),
-      tx.get(db.collection("outfits").where("challengeId", "==", challengeId).where("authorId", "==", uid).limit(1)),
+      tx.get(db.doc(`${entries}/${winnerId}`)), tx.get(db.doc(`${entries}/${loserId}`)),
+      tx.get(db.collection(entries).where("challengeId", "==", challengeId).where("authorId", "==", uid).limit(1)),
     ]);
     if (!challenge.exists || !user.exists) throw new HttpsError("not-found", "Not found");
     const side = async (o: FirebaseFirestore.DocumentSnapshot) => {
@@ -397,7 +398,7 @@ async function settleChallenge(id: string, now: number, col = "challenges"): Pro
   const isPrivate = col === "privateChallenges";
   const finish = (patch: Record<string, unknown>) => (isPrivate ? closePrivate(id, c, patch) : ref.update(patch));
   const [entries, votes] = await Promise.all([
-    db.collection("outfits").where("challengeId", "==", id).where("hidden", "==", false).get(),
+    db.collection(isPrivate ? "privateEntries" : "outfits").where("challengeId", "==", id).where("hidden", "==", false).get(),
     ref.collection("votes").get(),
   ]);
   // Too few entries to rank: close without paying points.
@@ -458,6 +459,20 @@ export const createPrivateChallenge = onCall(opts, async (req) => {
   const ref = await db.collection("privateChallenges").add(doc);
   const { members, ...mirror } = doc;
   await db.doc(`users/${uid}/privateChallenges/${ref.id}`).set({ ...mirror, memberCount: members.length, memberIds: members });
+  const raw: unknown[] = Array.isArray(req.data?.invitees) ? req.data.invitees : [];
+  const wanted = [...new Set(raw.filter((x): x is string => typeof x === "string" && x !== uid))].slice(0, MAX_PRIVATE_MEMBERS - 1);
+  if (wanted.length) {
+    const snaps = await db.getAll(...wanted.map((i) => db.doc(`users/${i}`)));
+    const invited = snaps.filter((s) => s.exists).map((s) => s.id);
+    if (invited.length) {
+      const all = [uid, ...invited];
+      await ref.update({ members: all });
+      const { code: _c, ...pub } = doc as any;
+      const { members: _m, ...pubMirror } = pub;
+      await Promise.all(invited.map((i) => db.doc(`users/${i}/privateChallenges/${ref.id}`).set({ ...pubMirror, memberCount: all.length, memberIds: all })));
+      await syncMembers(ref.id, all);
+    }
+  }
   return { id: ref.id, code };
 });
 
@@ -501,7 +516,7 @@ export const leavePrivateChallenge = onCall(opts, async (req) => {
     return members;
   });
   await db.doc(`users/${uid}/privateChallenges/${id}`).delete();
-  await db.doc(`outfits/c_${id}_${uid}`).delete();
+  await db.doc(`privateEntries/c_${id}_${uid}`).delete();
   await syncMembers(id, left);
   return {};
 });
@@ -514,8 +529,10 @@ export const deletePrivateChallenge = onCall(opts, async (req) => {
   if (!c.exists) throw new HttpsError("not-found", "Challenge not found");
   if (c.get("ownerId") !== uid) throw new HttpsError("permission-denied", "Only the owner can delete");
   const members = (c.get("members") as string[]) ?? [];
-  const entries = await db.collection("outfits").where("challengeId", "==", id).get();
-  for (const e of entries.docs) await e.ref.delete();
+  for (const col of ["privateEntries", "outfits"]) {
+    const entries = await db.collection(col).where("challengeId", "==", id).get();
+    for (const e of entries.docs) await e.ref.delete();
+  }
   for (const m of members) await db.doc(`users/${m}/privateChallenges/${id}`).delete();
   await db.recursiveDelete(ref);
   return {};

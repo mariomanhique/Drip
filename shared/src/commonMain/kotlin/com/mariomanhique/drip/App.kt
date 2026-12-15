@@ -153,7 +153,7 @@ private fun AppContent() {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
                     topBar = {
-                        if (screen != null) BackBar(onBack = { vm.back() }) {
+                        if (screen != null) BackBar(onBack = { vm.back() }, title = (screen as? Screen.ChallengeDetail)?.let { d -> state.challenges.firstOrNull { it.id == d.challengeId }?.title }) {
                             if (screen is Screen.UserProfile && screen.userId != state.currentUserId) {
                                 val pvm = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
                                 var menu by remember { mutableStateOf(false) }
@@ -268,7 +268,7 @@ private fun Modifier.dismissKeyboardOnOutsideInteraction(): Modifier {
 }
 
 @Composable
-private fun BackBar(onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+private fun BackBar(onBack: () -> Unit, title: String? = null, trailing: @Composable () -> Unit = {}) {
     androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp).padding(horizontal = 16.dp),
@@ -277,7 +277,12 @@ private fun BackBar(onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
             Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onBack), contentAlignment = Alignment.CenterStart) {
                 Text(stringResource(Res.string.back), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground)
             }
-            trailing()
+            if (title != null) Text(
+                title, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(2f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+            )
+            Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End, verticalAlignment = Alignment.CenterVertically) { trailing() }
         }
     }
 }

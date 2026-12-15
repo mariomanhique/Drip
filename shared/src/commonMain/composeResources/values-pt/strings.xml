@@ -349,6 +349,7 @@
     <string name="private_leave_confirm">Sair deste desafio? A tua participação será removida.</string>
     <string name="private_delete">Apagar desafio</string>
     <string name="private_delete_confirm">Apagar este desafio para todos? Todas as participações e votos serão removidos.</string>
+    <string name="private_invite">Convidar pessoas (nome ou @utilizador)</string>
     <string name="private_code_hint">Entrar com código</string>
     <string name="private_join">Entrar</string>
     <string name="private_create">Criar desafio privado</string>

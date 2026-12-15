@@ -351,6 +351,7 @@
     <string name="private_leave_confirm">Leave this challenge? Your entry will be removed.</string>
     <string name="private_delete">Delete challenge</string>
     <string name="private_delete_confirm">Delete this challenge for everyone? All entries and votes are removed.</string>
+    <string name="private_invite">Invite people (search name or @handle)</string>
     <string name="private_code_hint">Join with code</string>
     <string name="private_join">Join</string>
     <string name="private_create">Create private challenge</string>

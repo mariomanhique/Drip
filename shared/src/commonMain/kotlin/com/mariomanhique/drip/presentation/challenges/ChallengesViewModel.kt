@@ -23,8 +23,8 @@ class ChallengesViewModel(
 ) : ScreenViewModel(navigator, messenger) {
     fun nowMs() = getNowMs()
 
-    fun createPrivate(title: String, description: String, rules: String) =
-        notify(createPrivate.invoke(title, description, rules))
+    fun createPrivate(title: String, description: String, rules: String, invitees: List<String> = emptyList()) =
+        notify(createPrivate.invoke(title, description, rules, invitees))
 
     fun joinPrivate(code: String) = notify(joinPrivate.invoke(code))
 

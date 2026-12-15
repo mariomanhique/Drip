@@ -168,12 +168,19 @@ class RemoteDripRepository(
         backend.listen(key, path, group, field, value, { json ->
             raw = raw + (key to parseDocs(json))
             me?.let { uid -> scope.launch { runCatching { cache.save(uid, key, json) } } }
+            if (key == "myPrivate") {
+                // Private entries are only readable per challenge, so each one gets its own listener.
+                parseDocs(json).forEach { c ->
+                    val k = "pe_${c.id}"
+                    if (k !in listening) listen(k, "privateEntries", field = "challengeId", value = c.id)
+                }
+            }
             if (key == "users") {
                 usersLoaded = true
                 ensureProfile()
             }
             rebuild()
-        }, { error -> _messages.tryEmit("Sync problem ($key): $error") })
+        }, { error -> if (!key.startsWith("pe_")) _messages.tryEmit("Sync problem ($key): $error") })
     }
 
     private fun parseDocs(json: String): List<Doc> =
@@ -245,7 +252,7 @@ class RemoteDripRepository(
         val propsBy = raw["props"].orEmpty().groupBy({ it.segments.getOrNull(1).orEmpty() }, { it.id })
         val commentsBy = raw["comments"].orEmpty().groupBy { it.segments.getOrNull(1).orEmpty() }
         val saved = raw["saves"].orEmpty().map { it.id }.toSet()
-        val outfits = raw["outfits"].orEmpty().map { d ->
+        val outfits = (raw["outfits"].orEmpty() + raw.filterKeys { it.startsWith("pe_") }.values.flatten()).map { d ->
             val o = d.data
             Outfit(
                 id = d.id,
@@ -456,9 +463,10 @@ class RemoteDripRepository(
             }
         }
         val id = if (challengeId != null) "c_${challengeId}_$uid" else "o_${uid}_${nowMs()}"
+        val col = if (challenge?.isPrivate == true) "privateEntries" else "outfits"
         val confirmed = challenge != null && challenge.constraint != Constraint.OPEN
         fun save(photoUrl: String?) = backend.set(
-            "outfits/$id",
+            "$col/$id",
             buildJsonObject {
                 put("authorId", uid)
                 put("caption", caption.trim())
@@ -479,7 +487,7 @@ class RemoteDripRepository(
         if (photoUri == null) {
             save(null)
         } else {
-            backend.upload("outfits/$uid/$id", photoUri) { url, error ->
+            backend.upload(if (col == "privateEntries") "privateEntries/$challengeId/$id" else "outfits/$uid/$id", photoUri) { url, error ->
                 if (url != null) save(url) else fail(error ?: "Photo upload failed")
             }
         }
@@ -753,10 +761,10 @@ class RemoteDripRepository(
         return null
     }
 
-    override fun createPrivateChallenge(title: String, description: String, rules: String): String? {
+    override fun createPrivateChallenge(title: String, description: String, rules: String, invitees: List<String>): String? {
         if (me == null) return "Not signed in"
         if (title.isBlank()) return "Give it a title"
-        call("createPrivateChallenge", buildJsonObject { put("title", title.trim()); put("description", description.trim()); put("rules", rules.trim()) })
+        call("createPrivateChallenge", buildJsonObject { put("title", title.trim()); put("description", description.trim()); put("rules", rules.trim()); put("invitees", kotlinx.serialization.json.JsonArray(invitees.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
         return null
     }
 

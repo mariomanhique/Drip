@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.domain.Constraint
@@ -56,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { PrivateChallengeBar(vm) }
+        item { PrivateChallengeBar(state, vm) }
         items(state.challenges.sortedBy { it.closed }, key = { it.id }) { c ->
             Card(
                 Modifier.fillMaxWidth().clickable { vm.open(Screen.ChallengeDetail(c.id)) },
@@ -79,8 +81,9 @@ fun ChallengesScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun PrivateChallengeBar(vm: ChallengesViewModel) {
+private fun PrivateChallengeBar(state: DripState, vm: ChallengesViewModel) {
     var code by remember { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,23 +100,51 @@ private fun PrivateChallengeBar(vm: ChallengesViewModel) {
         var title by remember { mutableStateOf("") }
         var desc by remember { mutableStateOf("") }
         var rules by remember { mutableStateOf("") }
-        AlertDialog(
+        var query by remember { mutableStateOf("") }
+        var invited by remember { mutableStateOf(listOf<String>()) }
+        val me = state.currentUserId
+        val matches = if (query.isBlank()) emptyList() else state.users.filter {
+            it.id != me && it.id !in invited && !state.isBlocked(it.id) &&
+                (it.displayName.contains(query, true) || it.handle.contains(query.removePrefix("@"), true))
+        }.take(5)
+        androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { creating = false },
-            title = { Text(stringResource(Res.string.private_create)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(title, { title = it.take(60) }, label = { Text(stringResource(Res.string.private_title)) }, singleLine = true)
-                    OutlinedTextField(desc, { desc = it.take(200) }, label = { Text(stringResource(Res.string.private_description)) })
-                    OutlinedTextField(rules, { rules = it.take(200) }, label = { Text(stringResource(Res.string.private_rules)) })
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().imePadding()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.private_create), Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium,
+                )
+                OutlinedTextField(title, { title = it.take(60) }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.private_title)) }, singleLine = true)
+                OutlinedTextField(desc, { desc = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.private_description)) })
+                OutlinedTextField(rules, { rules = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.private_rules)) })
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.private_invite)) }, singleLine = true)
+                matches.forEach { u ->
+                    Row(Modifier.fillMaxWidth().clickable { invited = invited + u.id; query = "" }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Avatar(u, 28.dp)
+                        Text("${u.displayName}  @${u.handle}")
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton({ if (vm.createPrivate(title, desc, rules)) creating = false }, enabled = title.isNotBlank()) {
-                    Text(stringResource(Res.string.private_create_confirm))
+                invited.forEach { id ->
+                    val u = state.users.firstOrNull { it.id == id }
+                    Row(Modifier.fillMaxWidth().clickable { invited = invited - id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (u != null) Avatar(u, 28.dp)
+                        Text((u?.displayName ?: id) + "  ✕")
+                    }
                 }
-            },
-            dismissButton = { TextButton({ creating = false }) { Text(stringResource(Res.string.cancel)) } },
-        )
+                Button(
+                    { if (vm.createPrivate(title, desc, rules, invited)) creating = false },
+                    Modifier.fillMaxWidth(), enabled = title.isNotBlank(),
+                ) { Text(stringResource(Res.string.private_create_confirm)) }
+                TextButton({ creating = false }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.cancel)) }
+            }
+        }
     }
 }
 
@@ -129,7 +160,6 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
     LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(c.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(c.description)
                 Text(stringResource(Res.string.challenge_rules, c.rules), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (c.constraint != Constraint.OPEN) Pill("🎯 ${c.constraint.localizedLabel()}: ${c.constraint.localizedPledge()}")

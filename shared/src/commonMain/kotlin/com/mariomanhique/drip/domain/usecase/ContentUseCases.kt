@@ -113,7 +113,7 @@ class VoteBattle(private val repo: DripRepository) {
 }
 
 class CreatePrivateChallenge(private val repo: DripRepository) {
-    operator fun invoke(title: String, description: String, rules: String): String? = repo.createPrivateChallenge(title, description, rules)
+    operator fun invoke(title: String, description: String, rules: String, invitees: List<String> = emptyList()): String? = repo.createPrivateChallenge(title, description, rules, invitees)
 }
 
 class LeavePrivateChallenge(private val repo: DripRepository) {
