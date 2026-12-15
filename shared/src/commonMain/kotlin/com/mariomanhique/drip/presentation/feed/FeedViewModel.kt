@@ -66,8 +66,8 @@ class FeedViewModel(
     fun nowMs() = getNowMs()
     fun vote(battleId: String, outfitId: String) = notify(voteBattle(battleId, outfitId), "Vote locked in")
 
-    fun startBattle(mine: String) =
-        notify(startBattle.invoke(mine), "Looking for an opponent — we'll match you with someone fair")
+    fun startBattle(mine: String, sameCategory: Boolean = false) =
+        notify(startBattle.invoke(mine, sameCategory), "Looking for an opponent — we'll match you with someone fair")
 
     fun duel(mine: String, theirs: String) = notify(sendDuel(mine, theirs), "Duel request sent")
 

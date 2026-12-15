@@ -97,7 +97,7 @@ class PublishOutfit(private val repo: DripRepository) {
 }
 
 class StartBattle(private val repo: DripRepository) {
-    operator fun invoke(myOutfitId: String): String? = repo.startBattle(myOutfitId)
+    operator fun invoke(myOutfitId: String, sameCategory: Boolean = false): String? = repo.startBattle(myOutfitId, sameCategory)
 }
 
 class SendDuel(private val repo: DripRepository) {

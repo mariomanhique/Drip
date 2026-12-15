@@ -93,6 +93,11 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                     stringResource(Res.string.challenge_ranking_explain, Rules.QUORUM, Rules.PODIUM_POINTS.joinToString("/"), Rules.CHALLENGE_ENTRY_POINTS),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                val left = c.endsAt?.let { it - vm.nowMs() }
+                if (!c.closed && left != null && left > 0) {
+                    val h = (left / 3_600_000).toInt(); val m = ((left / 60_000) % 60).toInt()
+                    Pill(stringResource(Res.string.challenge_ends_in, if (h > 0) "${h}h ${m}m" else "${m}m"))
+                }
                 if (!c.closed) {
                     Button({ vm.open(Screen.Create(c.id)) }, enabled = !entered) {
                         Text(stringResource(if (entered) Res.string.challenge_in else Res.string.challenge_enter))
@@ -148,7 +153,6 @@ fun RanksScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
         when (mode) {
             1 -> it.joinedOrder >= 4
             2 -> it.id == me || state.isFollowing(it.id)
-            3 -> it.city == Rules.LAUNCH_CITY
             else -> true
         }
     }.sortedByDescending { state.points(it.id) }
@@ -156,7 +160,7 @@ fun RanksScreen(state: DripState, vm: ChallengesViewModel = koinViewModel()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(stringResource(Res.string.ranks_global), stringResource(Res.string.ranks_newcomers), stringResource(Res.string.ranks_friends), "${Rules.LAUNCH_CITY} 🏙️").forEachIndexed { i, l ->
+                    listOf(stringResource(Res.string.ranks_global), stringResource(Res.string.ranks_newcomers), stringResource(Res.string.ranks_friends)).forEachIndexed { i, l ->
                         FilterChip(mode == i, { mode = i }, { Text(l) })
                     }
                 }

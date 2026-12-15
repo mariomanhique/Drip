@@ -69,8 +69,8 @@ Daily cap: 100 points per user. Showdown cap: at most 3 showdowns per user per 2
 ## 5. Challenges (MVP: one format)
 
 ### Lifecycle
-1. **Submission window** (fixed, e.g. 7 days). One entry per user per challenge; entry must match the theme.
-2. **Voting window** (e.g. 3 days) opens after submissions close. No entries after that.
+1. **24h lifetime.** Each challenge runs 24 hours (`endsAt`); entering and voting happen together. One entry per user per challenge; entry must match the theme.
+2. **Auto-close.** A scheduler settles it at `endsAt`. With fewer than 3 entries it closes void (no points).
 3. **Settlement** when the voting window ends. Placement, points and Drip Score are applied once.
 
 ### Voting
@@ -135,7 +135,6 @@ Faces and bodies attract votes unrelated to the outfit. To reduce this:
 ## 9. Constraints, local league and sharing
 
 - **Constraints:** a challenge can carry a constraint (Open, Budget, Thrift, Closet). Entrants tick a pledge to enter. Price never decides a result; the constraint only defines who competes.
-- **Porto league:** a local leaderboard sits beside the global one (launch city: Porto).
 - **Sharing:** only after a battle or challenge is closed, and only participants can share. Channels: WhatsApp chat and status, Facebook, Instagram story and feed, system share sheet. Shares never reveal who voted.
 
 ## 10. Moderation SLA

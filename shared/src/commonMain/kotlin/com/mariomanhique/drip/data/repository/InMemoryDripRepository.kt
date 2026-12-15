@@ -250,7 +250,7 @@ class InMemoryDripRepository(
     override fun sendDuel(myOutfitId: String, theirOutfitId: String): String? = "Duels need an online account"
     override fun respondDuel(requestId: String, accept: Boolean): String? = "Duels need an online account"
 
-    override fun startBattle(myOutfitId: String): String? = mutate { s ->
+    override fun startBattle(myOutfitId: String, sameCategory: Boolean): String? = mutate { s ->
         val me = s.currentUserId ?: return@mutate s.fail("Not signed in")
         val mine = s.outfit(myOutfitId)
         when {

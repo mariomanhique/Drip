@@ -11,7 +11,7 @@
     <string name="auth_google">Continue with Google</string>
     <string name="auth_apple">Continue with Apple</string>
     <string name="auth_have_account">Have an account?</string>
-    <string name="auth_new_to_drip">New to Drip?</string>
+    <string name="auth_new_to_drip">New to Drippin?</string>
     <string name="auth_register">Register</string>
     <string name="auth_demo_hint">Demo: type a handle (ama, rui, ines, joao, marta, pedro… or u1–u20) as the email / %1$s</string>
 
@@ -213,7 +213,7 @@
     <string name="rule_3">No nudity, hate, harassment or spam.</string>
     <string name="rule_4">Points come only from competition results. Followers and payments never buy points.</string>
     <string name="rule_5">You can't vote in battles you are part of, or in battles of people you follow or who follow you.</string>
-    <string name="rule_6">You must be %1$d or older to use Drip.</string>
+    <string name="rule_6">You must be %1$d or older to use Drippin.</string>
 
     <string name="msg_enter_name">Enter your name</string>
     <string name="msg_handle_invalid">Handle needs 3+ letters, numbers or _</string>
@@ -268,7 +268,7 @@
     <string name="msg_no_connection">No connection, try again</string>
     <string name="msg_too_many_attempts">Too many attempts, try later</string>
     <string name="msg_something_wrong">Something went wrong</string>
-    <string name="msg_min_age">You must be %1$d or older to use Drip</string>
+    <string name="msg_min_age">You must be %1$d or older to use Drippin</string>
     <string name="msg_password_min">Password needs %1$d+ characters</string>
     <string name="msg_daily_limit">Daily showdown limit reached (%1$d)</string>
     <string name="msg_confirm_pledge">Confirm the %1$s pledge to enter</string>
@@ -335,9 +335,12 @@
     <string name="story_caption_hint">Add a caption…</string>
     <string name="trim_working">Trimming…</string>
     <string name="photo_locked">Photo locked (challenge or showdown)</string>
+    <string name="showdown_any">Any look</string>
+    <string name="showdown_same_category">Same category</string>
     <string name="start">Start</string>
     <string name="showdown_confirm">Start a showdown with a random opponent? Your outfit joins the matchmaking queue, the photo gets locked, and each outfit can only have one showdown.</string>
     <string name="reactors_title">Reacted with props</string>
     <string name="crop_free">Free</string>
     <string name="crop_use">Use photo</string>
+    <string name="challenge_ends_in">⏳ Ends in %1$s</string>
 </resources>

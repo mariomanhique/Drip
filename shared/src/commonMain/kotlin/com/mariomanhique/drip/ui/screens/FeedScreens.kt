@@ -207,6 +207,7 @@ private fun PostOptionsSheet(
     var confirmDelete by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var confirmShowdown by remember { mutableStateOf(false) }
+    var sameCategory by remember { mutableStateOf(false) }
 
     @Composable
     fun Option(label: String, destructive: Boolean = false, onClick: () -> Unit) {
@@ -244,8 +245,16 @@ private fun PostOptionsSheet(
     if (confirmShowdown) AlertDialog(
         onDismissRequest = { confirmShowdown = false },
         title = { Text(stringResource(Res.string.start_showdown)) },
-        text = { Text(stringResource(Res.string.showdown_confirm)) },
-        confirmButton = { TextButton({ vm.startBattle(outfit.id); confirmShowdown = false; onDismiss() }) { Text(stringResource(Res.string.start)) } },
+        text = {
+            Column {
+                Text(stringResource(Res.string.showdown_confirm))
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!sameCategory, { sameCategory = false }, { Text(stringResource(Res.string.showdown_any)) })
+                    FilterChip(sameCategory, { sameCategory = true }, { Text(stringResource(Res.string.showdown_same_category)) })
+                }
+            }
+        },
+        confirmButton = { TextButton({ vm.startBattle(outfit.id, sameCategory); confirmShowdown = false; onDismiss() }) { Text(stringResource(Res.string.start)) } },
         dismissButton = { TextButton({ confirmShowdown = false }) { Text(stringResource(Res.string.cancel)) } },
     )
     if (confirmDelete) AlertDialog(
@@ -453,7 +462,7 @@ fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
 @Composable
 private fun FeedTopBar(unread: Int, unreadMessages: Int, onSearch: () -> Unit, onInbox: () -> Unit, onBell: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Drip", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text("Drippin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
             Icon(com.mariomanhique.drip.ui.SearchOutlined, stringResource(Res.string.search), Modifier.size(26.dp))
         }

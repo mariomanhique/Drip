@@ -103,6 +103,7 @@ export const startBattle = onCall(opts, async (req) => {
     if (recent.size >= R.MAX_BATTLES_PER_DAY) throw new HttpsError("resource-exhausted", "Daily showdown limit reached");
     tx.set(battleRef, {
       creatorId: uid, outfitAId: outfitId, outfitBId: null, participants: [uid],
+      sameCategory: req.data?.sameCategory === true, category: (outfit.get("category") as string) ?? null,
       status: "WAITING", createdAt: now, matchedAt: null, endsAt: null, extended: false,
       winnerOutfitId: null, draw: false, votesA: null, votesB: null,
     });
@@ -302,7 +303,9 @@ export async function settle(now: number) {
       };
       const ra = await rating(a.creatorId);
       const rb = await rating(b.creatorId);
-      if (!rules.canMatch({ userId: a.creatorId, rating: ra, createdAt: a.createdAt }, { userId: b.creatorId, rating: rb, createdAt: b.createdAt }, ctx)) continue;
+      const sideA = { userId: a.creatorId, rating: ra, createdAt: a.createdAt, category: a.category, sameCategory: a.sameCategory === true };
+      const sideB = { userId: b.creatorId, rating: rb, createdAt: b.createdAt, category: b.category, sameCategory: b.sameCategory === true };
+      if (!rules.canMatch(sideA, sideB, ctx)) continue;
       const diff = Math.abs(ra - rb);
       if (!best || diff < best.diff || (diff === best.diff && b.createdAt < best.b.createdAt)) best = { b, diff };
     }
@@ -360,7 +363,7 @@ export const castChallengeVote = onCall(opts, async (req) => {
       return { challengeId: (o.get("challengeId") as string) ?? null, hidden: o.get("hidden") === true, blockedForVoter: author === uid || (await related(uid, author, tx)) };
     };
     const blocker = rules.challengeVoteBlocker({
-      now, closed: challenge.get("closed") === true, flagged: stats.get("flagged") === true, joinedAt: user.get("joinedAt"),
+      now, closed: challenge.get("closed") === true || ((challenge.get("endsAt") as number | undefined) ?? Infinity) <= now, flagged: stats.get("flagged") === true, joinedAt: user.get("joinedAt"),
       winnerId, loserId, winner: await side(w), loser: await side(l), challengeId, alreadyJudged: vote.exists, voterEntered: !mine.empty,
     });
     if (blocker) throw new HttpsError("failed-precondition", blocker);
@@ -376,28 +379,48 @@ export const castChallengeVote = onCall(opts, async (req) => {
 const toMs = (v: unknown): number =>
   typeof v === "number" ? v : (v as { toMillis?: () => number })?.toMillis?.() ?? 0;
 
-export const closeChallenge = onCall(opts, async (req) => {
-  requireModerator(req);
-  const id = str(req.data?.challengeId, "challengeId");
+async function settleChallenge(id: string, now: number): Promise<boolean> {
   const ref = db.doc(`challenges/${id}`);
   const c = await ref.get();
-  if (!c.exists || c.get("closed") === true) throw new HttpsError("failed-precondition", "Not closable");
+  if (!c.exists || c.get("closed") === true) return false;
   const [entries, votes] = await Promise.all([
     db.collection("outfits").where("challengeId", "==", id).where("hidden", "==", false).get(),
     ref.collection("votes").get(),
   ]);
+  // Too few entries to rank: close without paying points.
+  if (entries.size < R.MIN_CHALLENGE_ENTRIES) {
+    await ref.update({ closed: true, podium: [], void: true });
+    return true;
+  }
   const ranked = rules.standings(
     entries.docs.map((d) => ({ id: d.id, createdAt: toMs(d.get("createdAt")) })),
     votes.docs.map((d) => d.data() as rules.CVote),
   );
-  const now = Date.now();
   const authors = new Map(entries.docs.map((d) => [d.id, d.get("authorId") as string]));
   for (const [i, s] of ranked.entries()) {
     const pts = i < R.PODIUM_POINTS.length ? R.PODIUM_POINTS[i] : R.CHALLENGE_ENTRY_POINTS;
     await award(authors.get(s.outfitId)!, pts, i < R.PODIUM_POINTS.length ? "Challenge podium" : "Challenge entry", now);
   }
   await ref.update({ closed: true, podium: ranked.slice(0, 3).map((s) => s.outfitId) });
+  return true;
+}
+
+export const closeChallenge = onCall(opts, async (req) => {
+  requireModerator(req);
+  const id = str(req.data?.challengeId, "challengeId");
+  if (!(await settleChallenge(id, Date.now()))) throw new HttpsError("failed-precondition", "Not closable");
   return { ok: true };
+});
+
+// Every challenge runs for 24 hours; the clock starts the first time we see it without an endsAt.
+export const settleChallenges = onSchedule({ ...opts, schedule: "every 15 minutes" }, async () => {
+  const now = Date.now();
+  const open = await db.collection("challenges").where("closed", "==", false).get();
+  for (const d of open.docs) {
+    const endsAt = d.get("endsAt") as number | undefined;
+    if (!endsAt) await d.ref.update({ endsAt: now + R.CHALLENGE_WINDOW });
+    else if (endsAt <= now) await settleChallenge(d.id, now);
+  }
 });
 
 /* ---------- Reports ---------- */

@@ -90,3 +90,10 @@ test("challengeVoteBlocker", () => {
   assert.ok(r.challengeVoteBlocker({ ...c, alreadyJudged: true }));
   assert.ok(r.challengeVoteBlocker({ ...c, voterEntered: true }));
 });
+
+test("canMatch honours same-category preference", () => {
+  const a = { ...side("a", 1000), category: "SNEAKERS", sameCategory: true };
+  assert.ok(!r.canMatch(a, { ...side("b", 1000), category: "FORMAL" }, ctx));
+  assert.ok(r.canMatch(a, { ...side("b", 1000), category: "SNEAKERS" }, ctx));
+  assert.ok(r.canMatch({ ...a, sameCategory: false }, { ...side("b", 1000), category: "FORMAL" }, ctx));
+});

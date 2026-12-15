@@ -6,6 +6,8 @@ export const DAY = 24 * HOUR;
 export const R = {
   MIN_AGE: 16,
   VOTING_WINDOW: 24 * HOUR,
+  CHALLENGE_WINDOW: 24 * HOUR,
+  MIN_CHALLENGE_ENTRIES: 3,
   MAX_VOTING_WINDOW: 72 * HOUR,
   MAX_WAIT_FOR_MATCH: 72 * HOUR,
   QUORUM: 20,
@@ -59,6 +61,8 @@ export interface MatchSide {
   userId: string;
   rating: number;
   createdAt: number;
+  category?: string;
+  sameCategory?: boolean;
 }
 
 export interface MatchContext {
@@ -70,6 +74,7 @@ export interface MatchContext {
 
 export function canMatch(a: MatchSide, b: MatchSide, ctx: MatchContext): boolean {
   if (a.userId === b.userId || ctx.related || ctx.recentlyInteracted || ctx.battledRecently) return false;
+  if ((a.sameCategory || b.sameCategory) && a.category !== b.category) return false;
   const waited = Math.max(ctx.now - a.createdAt, ctx.now - b.createdAt);
   const range = R.MATCH_RATING_RANGE + R.MATCH_RANGE_STEP * Math.floor(waited / R.MATCH_RANGE_STEP_MS);
   return Math.abs(a.rating - b.rating) <= range;

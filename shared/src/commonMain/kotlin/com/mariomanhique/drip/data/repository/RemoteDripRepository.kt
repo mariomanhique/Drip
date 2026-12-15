@@ -314,6 +314,7 @@ class RemoteDripRepository(
                 sponsor = c.str("sponsor"),
                 closed = c.bool("closed") ?: false,
                 constraint = Constraint.entries.firstOrNull { it.name == c.str("constraint")?.uppercase() } ?: Constraint.OPEN,
+                endsAt = c.long("endsAt"),
             )
         }
 
@@ -731,9 +732,9 @@ class RemoteDripRepository(
         return null
     }
 
-    override fun startBattle(myOutfitId: String): String? {
+    override fun startBattle(myOutfitId: String, sameCategory: Boolean): String? {
         if (me == null) return "Not signed in"
-        call("startBattle", buildJsonObject { put("outfitId", myOutfitId) })
+        call("startBattle", buildJsonObject { put("outfitId", myOutfitId); put("sameCategory", sameCategory) })
         return null
     }
 

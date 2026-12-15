@@ -18,7 +18,7 @@ const challenges = [
   const db = admin.firestore();
   const batch = db.batch();
   for (const { id, ...c } of challenges) {
-    batch.set(db.doc(`challenges/${id}`), { ...c, sponsor: null, closed: false, createdAt: Date.now() }, { merge: true });
+    batch.set(db.doc(`challenges/${id}`), { ...c, sponsor: null, closed: false, createdAt: Date.now(), endsAt: Date.now() + 24 * 3600000 }, { merge: true });
   }
   await batch.commit();
   console.log(`Seeded ${challenges.length} challenges`);
