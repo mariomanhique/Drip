@@ -161,6 +161,12 @@ class RemoteDripRepository(
         write("users/$uid", buildJsonObject { put("paused", paused) }, merge = true)
     }
 
+    override fun refresh() {
+        val uid = me ?: return
+        stopAll()
+        startAll(uid)
+    }
+
     private fun stopAll() {
         heartbeat?.cancel()
         heartbeat = null

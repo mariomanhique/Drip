@@ -1,5 +1,6 @@
 package com.mariomanhique.drip
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -143,6 +144,14 @@ private fun AppContent() {
         val screen = vm.stack.lastOrNull()
         BackHandler(enabled = screen != null) { vm.back() }
         val feedListState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val tabScope = androidx.compose.runtime.rememberCoroutineScope()
+        var refreshTick by androidx.compose.runtime.mutableIntStateOf(0)
+        val onTab: (com.mariomanhique.drip.presentation.navigation.Tab) -> Unit = { t ->
+            if (t == com.mariomanhique.drip.presentation.navigation.Tab.FEED && vm.tab == t && screen == null) {
+                tabScope.launch { feedListState.animateScrollToItem(0) }
+                refreshTick++
+            } else vm.selectTab(t)
+        }
         val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
         val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
         val inChat = screen is Screen.Chat
@@ -180,7 +189,7 @@ private fun AppContent() {
                         }
                     },
                     bottomBar = {
-                        if (!floating && !inChat) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
+                        if (!floating && !inChat) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null, onTab)
                     },
                     snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barInset)) },
                 ) { padding ->
@@ -208,7 +217,7 @@ private fun AppContent() {
                         ) { (screen, tab) ->
                         when (screen) {
                             null -> when (tab) {
-                                Tab.FEED -> FeedScreen(state, listState = feedListState)
+                                Tab.FEED -> FeedScreen(state, listState = feedListState, refreshTick = refreshTick)
                                 Tab.BATTLES -> BattlesScreen(state)
                                 Tab.CHALLENGES -> ChallengesScreen(state)
                                 Tab.RANKS -> RanksScreen(state)
@@ -236,7 +245,7 @@ private fun AppContent() {
             val viewingStory = koinViewModel<com.mariomanhique.drip.presentation.feed.StoriesViewModel>().viewingAuthor.value != null
             if (floating && !viewingStory && !inChat) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
-                    com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null) { vm.selectTab(it) }
+                    com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null, onTab)
                 }
             }
             com.mariomanhique.drip.ui.FullscreenOverlayHost()

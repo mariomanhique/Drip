@@ -78,9 +78,10 @@ import com.mariomanhique.drip.domain.votableBattles
 import com.mariomanhique.drip.ui.localizedLabel
 import com.mariomanhique.drip.ui.reportReasonLabel
 import org.jetbrains.compose.resources.stringResource
+import kotlinx.coroutines.delay
 
 @Composable
-fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState()) {
+fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState(), refreshTick: Int = 0) {
     var category by vm.feedCategory
     var followingOnly by vm.feedFollowingOnly
     val outfits = state.visibleOutfits()
@@ -99,7 +100,18 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
     androidx.compose.animation.AnimatedVisibility(barVisible, enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
         FeedTopBar(state.unreadNotifications, state.unreadMessages, { vm.open(Screen.Search) }, { vm.open(Screen.Inbox) }) { vm.open(Screen.Notifications) }
     }
-    LazyColumn(Modifier.fillMaxWidth().weight(1f), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val repo = org.koin.compose.koinInject<com.mariomanhique.drip.domain.repository.DripRepository>()
+    var refreshing by remember { mutableStateOf(false) }
+    val refreshScope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(refreshTick) {
+        if (refreshTick > 0) { refreshing = true; repo.refresh(); delay(900); refreshing = false }
+    }
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        refreshing,
+        { refreshing = true; repo.refresh(); refreshScope.launch { delay(900); refreshing = false } },
+        Modifier.fillMaxWidth().weight(1f),
+    ) {
+    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { StoriesRow(state) }
         item {
             com.mariomanhique.drip.ui.HeroBlock({ vm.open(Screen.Create()) })
@@ -122,6 +134,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
                 item(key = "vs${b.id}") { com.mariomanhique.drip.ui.screens.VoteCard(state, b) { id -> vm.vote(b.id, id) } }
             }
         }
+    }
     }
     }
 }

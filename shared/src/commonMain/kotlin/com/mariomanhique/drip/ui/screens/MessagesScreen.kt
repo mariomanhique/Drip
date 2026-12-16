@@ -25,7 +25,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -140,6 +144,11 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     LaunchedEffect(unread) { if (unread > 0) vm.read(userId) }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex) }
+    LaunchedEffect(listState) {
+        androidx.compose.runtime.snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { h ->
+            if (h > 0 && messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+        }
+    }
     var text by remember { mutableStateOf("") }
     val blocked = state.isBlocked(userId)
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
@@ -301,9 +310,21 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     }
     viewing?.let { url ->
         com.mariomanhique.drip.ui.FullscreenOverlay(onDismiss = { viewing = null }) {
-            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { viewing = null }) {
+            var scale by remember { mutableStateOf(1f) }
+            var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
                 coil3.compose.AsyncImage(
-                    url, null, Modifier.fillMaxSize(),
+                    url, null,
+                    Modifier.fillMaxSize()
+                        .zoomGestures(
+                            onTap = { viewing = null },
+                            onDoubleTap = { if (scale > 1f) { scale = 1f; offset = androidx.compose.ui.geometry.Offset.Zero } else scale = 2.5f },
+                            onTransform = { pan, zoom ->
+                                scale = (scale * zoom).coerceIn(1f, 5f)
+                                offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+                            },
+                        )
+                        .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 )
             }
@@ -412,14 +433,18 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                     ) {
                       Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        if (m.replyText != null && !m.deleted) Column(
-                            Modifier.widthIn(max = 280.dp).padding(bottom = 2.dp).clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) {
-                            Text(if (m.replyFrom == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: ""), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text(m.replyText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val inBubble = m.replyText != null && !m.deleted && m.stickerUri == null && m.audioUri == null && m.photoUri == null
+                        val quote: @Composable (Modifier) -> Unit = { mod ->
+                            val accent = if (inBubble && mine) MaterialTheme.colorScheme.onPrimary else if (m.replyFrom == meId) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                            Row(mod.height(androidx.compose.foundation.layout.IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = if (inBubble && mine) 0.10f else 0.18f))) {
+                                Box(Modifier.width(4.dp).fillMaxHeight().background(accent))
+                                Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    Text(if (m.replyFrom == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: ""), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                                    Text(m.replyText.orEmpty(), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (inBubble && mine) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
+                        if (m.replyText != null && !m.deleted && !inBubble) quote(Modifier.widthIn(max = 280.dp).padding(bottom = 2.dp))
                         if (m.forwarded && !m.deleted) Text("↪ " + stringResource(Res.string.chat_forwarded), fontSize = 11.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         if (m.deleted) Text(
                             "🚫 " + stringResource(Res.string.chat_deleted),
@@ -462,14 +487,18 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                                 m.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             )
-                        } else Text(
-                            m.text,
+                        } else Column(
                             Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                                 .combinedClickable(onLongClick = { reactTo = m.id }) {}
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        )
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                        ) {
+                            if (inBubble) quote(Modifier.fillMaxWidth().padding(bottom = 4.dp))
+                            Text(
+                                m.text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         translations[m.id]?.let { t ->
                             Text(
                                 t, Modifier.widthIn(max = 280.dp).padding(top = 2.dp).clip(RoundedCornerShape(10.dp))
@@ -602,3 +631,10 @@ internal fun PresenceLine(seenAt: Long?, hidden: Boolean) {
         color = if (mins < 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+private fun Modifier.zoomGestures(onTap: () -> Unit, onDoubleTap: () -> Unit, onTransform: (androidx.compose.ui.geometry.Offset, Float) -> Unit): Modifier =
+    this.pointerInput(Unit) {
+        detectTapGestures(onTap = { onTap() }, onDoubleTap = { onDoubleTap() })
+    }.pointerInput(Unit) {
+        detectTransformGestures { _, pan, zoom, _ -> onTransform(pan, zoom) }
+    }

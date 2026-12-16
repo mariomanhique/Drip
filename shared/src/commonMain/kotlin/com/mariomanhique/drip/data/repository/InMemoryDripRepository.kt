@@ -194,6 +194,7 @@ class InMemoryDripRepository(
     override fun unwatchPresence() = Unit
     override fun setActivityHidden(hidden: Boolean) = Unit
     override fun setPaused(paused: Boolean) = Unit
+    override fun refresh() = Unit
     override fun closeChat() = Unit
     override fun sendMessage(userId: String, text: String, replyText: String?, replyFrom: String?) = Unit
     override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()

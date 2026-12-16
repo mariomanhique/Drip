@@ -70,6 +70,7 @@ interface DripRepository {
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)
     fun setPaused(paused: Boolean)
+    fun refresh()
     fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)
