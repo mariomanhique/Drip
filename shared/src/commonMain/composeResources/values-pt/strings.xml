@@ -387,6 +387,13 @@
     <string name="chat_forward">Reencaminhar</string>
     <string name="comment_copied">Copiado</string>
     <string name="comment_hide_translation">Ocultar tradução</string>
+    <string name="inbox_filter_all">Tudo</string>
+    <string name="inbox_filter_unread">Não lidas</string>
+    <string name="inbox_filter_favorites">Favoritas</string>
+    <string name="inbox_favorite">Adicionar aos favoritos</string>
+    <string name="inbox_unfavorite">Remover dos favoritos</string>
+    <string name="inbox_no_unread">Sem conversas por ler.</string>
+    <string name="inbox_no_favorites">Ainda sem favoritas. Mantenha premida uma conversa para adicionar.</string>
     <string name="chat_copy">Copiar</string>
     <string name="chat_select">Selecionar mensagens</string>
     <string name="chat_deleted">Esta mensagem foi apagada</string>

@@ -3,6 +3,7 @@ package com.mariomanhique.drip.ui.screens
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Mic
@@ -77,8 +78,35 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
+    val settings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
+    val favorites by settings.favoriteChats.collectAsState(emptySet())
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var filter by remember { mutableStateOf(0) }
+    var actions by remember { mutableStateOf<String?>(null) }
     val items = state.conversations.filter { !state.isBlocked(it.otherId) && state.user(it.otherId) != null }
+        .filter { when (filter) { 1 -> it.unread > 0; 2 -> it.otherId in favorites; else -> true } }
     var deleting by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val q = query.trim().removePrefix("@").lowercase()
+    val people = if (q.isEmpty()) emptyList() else state.users.filter {
+        it.id != state.currentUserId && !state.isBlocked(it.id) &&
+            (it.handle.lowercase().contains(q) || it.displayName.lowercase().contains(q))
+    }.take(30)
+    actions?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { actions = null },
+            confirmButton = {
+                Column {
+                    androidx.compose.material3.TextButton({ scope.launch { settings.toggleFavoriteChat(id) }; actions = null }) {
+                        Text(stringResource(if (id in favorites) Res.string.inbox_unfavorite else Res.string.inbox_favorite))
+                    }
+                    androidx.compose.material3.TextButton({ actions = null; deleting = id }) {
+                        Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+        )
+    }
     deleting?.let { id ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleting = null },
@@ -88,8 +116,55 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
         )
     }
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
-        item { Column(Modifier.padding(16.dp)) { SectionTitle(stringResource(Res.string.messages)) } }
-        if (items.isEmpty()) item { Text(stringResource(Res.string.messages_empty), Modifier.padding(16.dp)) }
+        item { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) { SectionTitle(stringResource(Res.string.messages)) } }
+        item {
+            androidx.compose.foundation.text.BasicTextField(
+                query, { query = it.take(40) },
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { inner ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) Text(stringResource(Res.string.search_hint), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                        if (query.isNotEmpty()) androidx.compose.material3.Icon(
+                            Icons.Filled.Close, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp).clickable { query = "" },
+                        )
+                    }
+                },
+            )
+        }
+        if (q.isEmpty()) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Res.string.inbox_filter_all, Res.string.inbox_filter_unread, Res.string.inbox_filter_favorites).forEachIndexed { i, r ->
+                    androidx.compose.material3.FilterChip(filter == i, { filter = i }, { Text(stringResource(r)) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), border = null)
+                }
+            }
+        }
+        if (q.isNotEmpty()) {
+            if (people.isEmpty()) item { Text(stringResource(Res.string.search_empty), Modifier.padding(16.dp)) }
+            items(people, key = { "u" + it.id }) { u ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { query = ""; vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Chat(u.id)) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Avatar(u, 48.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(u.displayName.ifBlank { u.handle }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                        Text("@" + u.handle, maxLines = 1, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            return@LazyColumn
+        }
+        if (items.isEmpty()) item { Text(stringResource(when (filter) { 1 -> Res.string.inbox_no_unread; 2 -> Res.string.inbox_no_favorites; else -> Res.string.messages_empty }), Modifier.padding(16.dp)) }
         items(items, key = { it.otherId }) { c ->
             val other = state.user(c.otherId)!!
             val fromMe = c.lastSenderId == state.currentUserId
@@ -107,7 +182,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 },
             ) {
             Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).combinedClickable(onLongClick = { deleting = c.otherId }) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Chat(c.otherId)) }
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).combinedClickable(onLongClick = { actions = c.otherId }) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Chat(c.otherId)) }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -115,7 +190,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 Avatar(other, 48.dp)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(other.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
+                        Text((if (c.otherId in favorites) "★ " else "") + other.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
                         if (c.lastAt > 0) {
                             val nowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
                             val day = com.mariomanhique.drip.ui.formatTimestamp(c.lastAt, "yyyyMMdd")
@@ -597,28 +672,37 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
               }
               Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
-                androidx.compose.material3.IconButton({ showStickers = !showStickers }) { Text(if (showStickers) "⌨️" else "😀") }
-                androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }) {
-                    androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null)
+                androidx.compose.material3.IconButton({ showStickers = !showStickers }, Modifier.size(38.dp)) { Text(if (showStickers) "⌨️" else "😀") }
+                androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }, Modifier.size(38.dp)) {
+                    androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null, Modifier.size(22.dp))
                 }
-                OutlinedTextField(
-                    text, { text = it.take(1000) }, Modifier.weight(1f), maxLines = 4,
-                    placeholder = { Text(stringResource(Res.string.message_hint)) },
-                    shape = RoundedCornerShape(24.dp),
+                androidx.compose.foundation.text.BasicTextField(
+                    text, { text = it.take(1000) },
+                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    maxLines = 5,
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (text.isEmpty()) Text(stringResource(Res.string.message_hint), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                    },
                 )
                 if (text.isBlank()) androidx.compose.material3.IconButton({
                     voice.startRecording { started -> recording = started }
-                }) { androidx.compose.material3.Icon(Icons.Filled.Mic, null) }
+                }, Modifier.size(38.dp)) { androidx.compose.material3.Icon(Icons.Filled.Mic, null, Modifier.size(22.dp)) }
                 else Button({
                     val e = editing
                     if (e != null) { vm.edit(userId, e.id, text); editing = null }
                     else { vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null }
                     text = ""
-                }) { Text(stringResource(Res.string.message_send)) }
+                }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp), modifier = Modifier.height(36.dp)) { Text(stringResource(Res.string.message_send)) }
             }
               }
         }

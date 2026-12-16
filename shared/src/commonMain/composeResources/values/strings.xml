@@ -389,6 +389,13 @@
     <string name="chat_forward">Forward</string>
     <string name="comment_copied">Copied</string>
     <string name="comment_hide_translation">Hide translation</string>
+    <string name="inbox_filter_all">All</string>
+    <string name="inbox_filter_unread">Unread</string>
+    <string name="inbox_filter_favorites">Favorites</string>
+    <string name="inbox_favorite">Add to favorites</string>
+    <string name="inbox_unfavorite">Remove from favorites</string>
+    <string name="inbox_no_unread">No unread chats.</string>
+    <string name="inbox_no_favorites">No favorite chats yet. Long-press a chat to add one.</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_select">Select messages</string>
     <string name="chat_deleted">This message was deleted</string>

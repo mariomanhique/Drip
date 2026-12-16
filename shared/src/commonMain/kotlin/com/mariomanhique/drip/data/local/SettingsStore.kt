@@ -52,6 +52,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
     }
 
+    val favoriteChats: Flow<Set<String>> = store.data.map { it[stringPreferencesKey("favorite_chats")]?.split(',')?.filter { s -> s.isNotBlank() }?.toSet().orEmpty() }
+
+    suspend fun toggleFavoriteChat(id: String) {
+        store.edit { prefs ->
+            val cur = prefs[stringPreferencesKey("favorite_chats")]?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
+            prefs[stringPreferencesKey("favorite_chats")] = (if (id in cur) cur - id else cur + id).joinToString(",")
+        }
+    }
+
     suspend fun setLanguage(language: AppLanguage) {
         store.edit { prefs -> language.tag?.let { prefs[languageKey] = it } ?: prefs.remove(languageKey) }
     }
