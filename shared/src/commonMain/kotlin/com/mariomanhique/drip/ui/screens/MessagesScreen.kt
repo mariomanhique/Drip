@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -626,7 +627,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             },
             onRemove = { vm.removeSticker(it.id) },
         )
-        Spacer(Modifier.size(com.mariomanhique.drip.ui.LocalBottomBarInset.current))
+        val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        Spacer(Modifier.size(if (imeOpen) 0.dp else com.mariomanhique.drip.ui.LocalBottomBarInset.current))
     }
 }
 
