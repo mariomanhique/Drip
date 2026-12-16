@@ -416,4 +416,7 @@
     <string name="delete_account_action">Eliminar</string>
     <string name="pause_account">Pausar conta</string>
     <string name="pause_account_hint">Esconde temporariamente o teu perfil, looks e stories. Desativa para voltares.</string>
+    <string name="chat_edit">Editar</string>
+    <string name="chat_editing">A editar mensagem</string>
+    <string name="chat_edited">editada</string>
 </resources>

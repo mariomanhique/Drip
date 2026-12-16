@@ -816,8 +816,8 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
   const mine = db.doc(`users/${sender}/conversations/${to}`);
   const theirs = db.doc(`users/${to}/conversations/${sender}`);
   await Promise.all([
-    mine.set({ otherId: to, lastText: text, lastSenderId: sender, lastAt: at, unread: 0 }, { merge: true }),
-    theirs.set({ otherId: sender, lastText: text, lastSenderId: sender, lastAt: at, unread: FieldValue.increment(1) }, { merge: true }),
+    mine.set({ otherId: to, lastText: text, lastSenderId: sender, lastAt: at, lastMid: event.params.mid, unread: 0 }, { merge: true }),
+    theirs.set({ otherId: sender, lastText: text, lastSenderId: sender, lastAt: at, lastMid: event.params.mid, unread: FieldValue.increment(1) }, { merge: true }),
   ]);
   const devices = await db.collection(`users/${to}/devices`).get();
   if (devices.empty) return;
@@ -849,6 +849,24 @@ export const onMessageUnsent = onDocumentUpdated({ document: "chats/{cid}/messag
     const snap = await ref.get();
     // Only the newest message drives the inbox preview; allow a small clock skew.
     if (snap.exists && Math.abs(Number(snap.get("lastAt") ?? 0) - at) < 5000) await ref.set({ lastText: text }, { merge: true });
+  }
+});
+
+export const onMessageEdited = onDocumentUpdated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after || after.deleted || !after.edited || before.text === after.text) return;
+  const [a, b] = event.params.cid.split("~");
+  const sender = String(after.senderId);
+  const to = sender === a ? b : a;
+  const at = after.at?.toMillis?.() ?? 0;
+  const body = String(after.text ?? "").slice(0, after.photoUri ? 190 : 200);
+  const text = after.photoUri ? `📷 ${body || "Photo"}` : body;
+  for (const [uid, other] of [[sender, to], [to, sender]]) {
+    const ref = db.doc(`users/${uid}/conversations/${other}`);
+    const snap = await ref.get();
+    const latest = snap.get("lastMid") === event.params.mid || (!snap.get("lastMid") && Math.abs(Number(snap.get("lastAt") ?? 0) - at) < 60000);
+    if (snap.exists && latest) await ref.set({ lastText: text }, { merge: true });
   }
 });
 

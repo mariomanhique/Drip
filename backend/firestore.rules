@@ -173,6 +173,15 @@ service cloud.firestore {
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
           && request.resource.data.hiddenFor.diff(resource.data.get('hiddenFor', {})).affectedKeys().hasOnly([me()])
           && request.resource.data.hiddenFor[me()] == true)
+        // Edit own text within 15 minutes.
+        || (resource.data.senderId == me()
+          && request.time < resource.data.at + duration.value(15, 'm')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.edited == true
+          && resource.data.get('deleted', false) == false)
         // Delete for everyone: sender-only tombstone.
         || (resource.data.senderId == me()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'text', 'photoUri', 'audioUri', 'stickerUri'])

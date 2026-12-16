@@ -56,6 +56,7 @@ interface DripRepository {
     fun sendMessage(userId: String, text: String, replyText: String? = null, replyFrom: String? = null)
     fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit)
     fun reactToMessage(userId: String, messageId: String, emoji: String)
+    fun editMessage(userId: String, messageId: String, text: String)
     fun deleteMessagesForMe(userId: String, ids: List<String>)
     fun deleteMessagesForEveryone(userId: String, ids: List<String>)
     fun forwardMessages(toUserIds: List<String>, ids: List<String>)

@@ -182,6 +182,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var selected by remember { mutableStateOf(setOf<String>()) }
     var forwardIds by remember { mutableStateOf<List<String>?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     var replying by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     val replyPhoto = stringResource(Res.string.chat_reply_photo)
     val replyVoice = stringResource(Res.string.chat_reply_voice)
@@ -213,7 +214,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
                     if (msg != null && !msg.deleted) {
-                        action(stringResource(Res.string.chat_reply)) { replying = msg }
+                        action(stringResource(Res.string.chat_reply)) { replying = msg; editing = null }
+                        if (msg.senderId == meId && msg.audioUri == null && msg.stickerUri == null && msg.text.isNotBlank() && kotlin.time.Clock.System.now().toEpochMilliseconds() - msg.at < 15 * 60_000L) action(stringResource(Res.string.chat_edit)) { editing = msg; replying = null; text = msg.text }
                         action(stringResource(Res.string.chat_forward)) { forwardIds = listOf(mid) }
                         if (msg.text.isNotBlank()) action(stringResource(Res.string.chat_translate)) {
                             if (translations.containsKey(mid)) translations = translations - mid
@@ -526,7 +528,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             fontSize = 13.sp,
                         )
                         Text(
-                            com.mariomanhique.drip.ui.formatTimestamp(m.at, "HH:mm"),
+                            (if (m.edited && !m.deleted) stringResource(Res.string.chat_edited) + " · " else "") + com.mariomanhique.drip.ui.formatTimestamp(m.at, "HH:mm"),
                             Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -560,6 +562,15 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     voice.stopRecording(true) { uri, ms -> if (uri != null) vm.sendVoice(userId, uri, ms) }
                 }) { Text(stringResource(Res.string.message_send)) }
             } else Column {
+              editing?.let { _ ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.chat_editing), Modifier.weight(1f).padding(vertical = 10.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    androidx.compose.material3.TextButton({ editing = null; text = "" }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
+                }
+              }
               replying?.let { r ->
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 12.dp),
@@ -589,7 +600,12 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 if (text.isBlank()) androidx.compose.material3.IconButton({
                     voice.startRecording { started -> recording = started }
                 }) { androidx.compose.material3.Icon(Icons.Filled.Mic, null) }
-                else Button({ vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null; text = "" }) { Text(stringResource(Res.string.message_send)) }
+                else Button({
+                    val e = editing
+                    if (e != null) { vm.edit(userId, e.id, text); editing = null }
+                    else { vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null }
+                    text = ""
+                }) { Text(stringResource(Res.string.message_send)) }
             }
               }
         }

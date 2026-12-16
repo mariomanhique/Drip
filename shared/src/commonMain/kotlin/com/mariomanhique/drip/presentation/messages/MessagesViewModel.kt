@@ -54,6 +54,7 @@ class MessagesViewModel(
     fun removeSticker(id: String) = removeStickerUc(id)
     fun read(userId: String) = markRead(userId)
     fun deleteForMe(userId: String, ids: List<String>) = chatActions.deleteForMe(userId, ids)
+    fun edit(userId: String, messageId: String, text: String) = chatActions.edit(userId, messageId, text)
     fun deleteForEveryone(userId: String, ids: List<String>) = chatActions.deleteForEveryone(userId, ids)
     fun forward(toUserIds: List<String>, ids: List<String>) = chatActions.forward(toUserIds, ids)
     fun setTyping(userId: String, typing: Boolean) = chatActions.typing(userId, typing)

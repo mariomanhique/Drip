@@ -422,7 +422,7 @@ class RemoteDripRepository(
         }.map { d ->
             Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"),
                 (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(),
-                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"))
+                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"), (d.data["edited"] as? JsonPrimitive)?.contentOrNull == "true")
         }.sortedBy { it.at }
 
 
@@ -673,6 +673,15 @@ class RemoteDripRepository(
     private fun chatId(other: String): String? = me?.let { listOf(it, other).sorted().joinToString("~") }
 
     private var openChatUser: String? = null
+
+    override fun editMessage(userId: String, messageId: String, text: String) {
+        val uid = me ?: return
+        val cid = chatId(userId) ?: return
+        val clean = text.trim().take(1000)
+        val m = state.value.chat.firstOrNull { it.id == messageId } ?: return
+        if (m.senderId != uid || m.deleted || clean.isEmpty() || clean == m.text) return
+        write("chats/$cid/messages/$messageId", buildJsonObject { put("text", clean); put("edited", true) }, merge = true)
+    }
 
     override fun deleteMessagesForMe(userId: String, ids: List<String>) {
         val uid = me ?: return

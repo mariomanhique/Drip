@@ -65,6 +65,7 @@ class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo
 class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendVoiceMessage(private val repo: DripRepository) { operator fun invoke(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = repo.sendVoiceMessage(userId, audioUri, durationMs, onDone) }
 class ChatActions(private val repo: DripRepository) {
+    fun edit(userId: String, messageId: String, text: String) = repo.editMessage(userId, messageId, text)
     fun deleteForMe(userId: String, ids: List<String>) = repo.deleteMessagesForMe(userId, ids)
     fun deleteForEveryone(userId: String, ids: List<String>) = repo.deleteMessagesForEveryone(userId, ids)
     fun forward(toUserIds: List<String>, ids: List<String>) = repo.forwardMessages(toUserIds, ids)

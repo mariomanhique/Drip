@@ -199,6 +199,7 @@ class InMemoryDripRepository(
     override fun sendMessage(userId: String, text: String, replyText: String?, replyFrom: String?) = Unit
     override fun sendVoiceMessage(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = onDone()
     override fun reactToMessage(userId: String, messageId: String, emoji: String) = Unit
+    override fun editMessage(userId: String, messageId: String, text: String) = Unit
     override fun deleteMessagesForMe(userId: String, ids: List<String>) = Unit
     override fun deleteMessagesForEveryone(userId: String, ids: List<String>) = Unit
     override fun forwardMessages(toUserIds: List<String>, ids: List<String>) = Unit
