@@ -114,7 +114,12 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 Avatar(other, 48.dp)
                 Column(Modifier.weight(1f)) {
                     Text(other.displayName.ifBlank { other.handle }, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
-                    Text(
+                    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
+                    val typedAt = state.typingAt[c.otherId]
+                    if (typedAt != null) LaunchedEffect(typedAt) { while (true) { kotlinx.coroutines.delay(1_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
+                    val typing = typedAt != null && !state.activityHidden && kotlin.math.abs(now - typedAt) < 7_000
+                    if (typing) Text(stringResource(Res.string.chat_typing), maxLines = 1, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    else Text(
                         (if (fromMe) "You: " else "") + c.lastText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (c.unread > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,

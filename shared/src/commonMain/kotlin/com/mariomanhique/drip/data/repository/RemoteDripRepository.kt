@@ -204,6 +204,7 @@ class RemoteDripRepository(
         listen("duelsIn", "duelRequests", field = "toId", value = uid)
         listen("inbox", "users/$uid/conversations")
         listen("presenceMe", "presence", field = "uid", value = uid)
+        listen("typingIn", "typing", field = "to", value = uid)
         startHeartbeat(uid)
         listen("myViews", "views", group = true, field = "viewerId", value = uid)
         listen("storyViews", "views", group = true, field = "storyAuthorId", value = uid)
@@ -442,7 +443,7 @@ class RemoteDripRepository(
         _state.value = DripState(
             currentUserId = uid, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
             challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat,
-            typingAt = raw["typingOther"].orEmpty().filter { it.data.str("to") == me }.mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
+            typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
             presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
@@ -737,11 +738,6 @@ class RemoteDripRepository(
             raw = raw + ("chatReads" to parseDocs(json))
             rebuild()
         }, { })
-        listening += "typingOther"
-        backend.listen("typingOther", "typing", false, "uid", userId, { json ->
-            raw = raw + ("typingOther" to parseDocs(json))
-            rebuild()
-        }, { })
         listening += "presenceOther"
         backend.listen("presenceOther", "presence", false, "uid", userId, { json ->
             raw = raw + ("presenceOther" to parseDocs(json))
@@ -768,8 +764,7 @@ class RemoteDripRepository(
         if (listening.remove("chat")) backend.stopListening("chat")
         if (listening.remove("chatReads")) backend.stopListening("chatReads")
         if (listening.remove("presenceOther")) backend.stopListening("presenceOther")
-        if (listening.remove("typingOther")) backend.stopListening("typingOther")
-        if (raw.containsKey("chat")) { raw = raw - "chat" - "chatReads" - "presenceOther" - "typingOther"; rebuild() }
+        if (raw.containsKey("chat")) { raw = raw - "chat" - "chatReads" - "presenceOther"; rebuild() }
     }
 
     override fun sendMessage(userId: String, text: String, replyText: String?, replyFrom: String?) {
