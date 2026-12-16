@@ -421,4 +421,5 @@
     <string name="chat_edit">Edit</string>
     <string name="chat_editing">Editing message</string>
     <string name="chat_edited">edited</string>
+    <string name="chat_yesterday">Yesterday</string>
 </resources>

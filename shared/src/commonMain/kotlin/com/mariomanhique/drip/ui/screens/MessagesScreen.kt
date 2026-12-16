@@ -114,7 +114,19 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
             ) {
                 Avatar(other, 48.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(other.displayName.ifBlank { other.handle }, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(other.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
+                        if (c.lastAt > 0) {
+                            val nowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                            val day = com.mariomanhique.drip.ui.formatTimestamp(c.lastAt, "yyyyMMdd")
+                            val label = when (day) {
+                                com.mariomanhique.drip.ui.formatTimestamp(nowMs, "yyyyMMdd") -> com.mariomanhique.drip.ui.formatTimestamp(c.lastAt, "HH:mm")
+                                com.mariomanhique.drip.ui.formatTimestamp(nowMs - 86_400_000L, "yyyyMMdd") -> stringResource(Res.string.chat_yesterday)
+                                else -> com.mariomanhique.drip.ui.formatTimestamp(c.lastAt, "dd/MM/yy")
+                            }
+                            Text(label, Modifier.padding(start = 8.dp), fontSize = 12.sp, color = if (c.unread > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
                     val typedAt = state.typingAt[c.otherId]
                     if (typedAt != null) LaunchedEffect(typedAt) { while (true) { kotlinx.coroutines.delay(1_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
