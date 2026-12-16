@@ -13,6 +13,7 @@ import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Conversation
 import com.mariomanhique.drip.domain.Message
 import com.mariomanhique.drip.domain.Sticker
+import com.mariomanhique.drip.domain.Avatar
 import com.mariomanhique.drip.domain.Fit
 import com.mariomanhique.drip.domain.Garment
 import com.mariomanhique.drip.domain.Battle
@@ -449,7 +450,10 @@ class RemoteDripRepository(
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
-            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, fits = raw["closet"].orEmpty().filter { it.id.startsWith("tryon_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().filter { it.id != "model" && !it.id.startsWith("tryon_") }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
+            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, fits = raw["closet"].orEmpty().filter { it.id.startsWith("tryon_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, avatars = raw["closet"].orEmpty().filter { it.id.startsWith("a_") }.map { Avatar(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }.let { list ->
+                val active = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url")
+                if (active != null && list.none { it.url == active }) list + Avatar("model", active, 0) else list
+            }, closet = raw["closet"].orEmpty().filter { it.id != "model" && !it.id.startsWith("tryon_") && !it.id.startsWith("a_") }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -863,13 +867,30 @@ class RemoteDripRepository(
         }
     }
 
-    override fun setModelPhoto(source: String, onDone: () -> Unit) {
+    override fun addAvatar(source: String, onDone: () -> Unit) {
         val uid = me ?: run { onDone(); return }
-        backend.upload("closet/$uid/model", source) { url, error ->
+        val id = "a_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        backend.upload("closet/$uid/$id", source) { url, error ->
             if (url == null) fail(error ?: "Photo upload failed")
-            else write("users/$uid/closet/model", buildJsonObject { put("url", url + (if ('?' in url) "&" else "?") + "v=${nowMs()}"); put("slot", "model"); put("at", nowMs()) })
+            else {
+                write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "avatar"); put("at", nowMs()) })
+                // The first avatar becomes the active one.
+                if (_state.value.modelPhoto == null) selectAvatar(Avatar(id, url, nowMs()))
+            }
             onDone()
         }
+    }
+
+    override fun selectAvatar(avatar: Avatar) {
+        val uid = me ?: return
+        if (avatar.id == "model") return
+        write("users/$uid/closet/model", buildJsonObject { put("url", avatar.url); put("slot", "model"); put("avatarId", avatar.id); put("at", nowMs()) })
+    }
+
+    override fun removeAvatar(avatarId: String, wasActive: Boolean) {
+        val uid = me ?: return
+        backend.delete("users/$uid/closet/$avatarId", ::fail)
+        if (wasActive) backend.delete("users/$uid/closet/model", ::fail)
     }
 
     override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) {

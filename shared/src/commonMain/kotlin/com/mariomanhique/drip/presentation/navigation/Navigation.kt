@@ -30,6 +30,7 @@ sealed interface Screen {
     data object Search : Screen
     data object Saved : Screen
     data object Closet : Screen
+    data object Avatars : Screen
     data object Rules : Screen
 }
 

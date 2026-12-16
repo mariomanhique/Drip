@@ -50,7 +50,7 @@ import com.mariomanhique.drip.resources.Res
 import com.mariomanhique.drip.resources.closet_add
 import com.mariomanhique.drip.resources.closet_bottom
 import com.mariomanhique.drip.resources.closet_add_photo
-import com.mariomanhique.drip.resources.closet_change_photo
+import com.mariomanhique.drip.resources.closet_avatars
 import com.mariomanhique.drip.resources.closet_generating
 import com.mariomanhique.drip.resources.closet_hint2
 import com.mariomanhique.drip.resources.closet_try_on
@@ -94,7 +94,6 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf("closet") }
-    fun pickModel() = picker.pick { uri -> if (uri != null) { result = null; vm.setModelPhoto(uri) {} } }
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
     val wornUrls = GARMENT_SLOTS.associateWith { sl -> state.closet.firstOrNull { it.id == worn[sl] }?.url }
@@ -121,7 +120,7 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = false, onClick = { pickModel() }, label = { Text(stringResource(if (state.modelPhoto == null) Res.string.closet_add_photo else Res.string.closet_change_photo)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = false, onClick = { result = null; vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Avatars) }, label = { Text(stringResource(if (state.modelPhoto == null) Res.string.closet_add_photo else Res.string.closet_avatars)) }, shape = RoundedCornerShape(50), border = null)
                 if (state.modelPhoto != null) FilterChip(
                     selected = true, enabled = !trying && worn.isNotEmpty(),
                     onClick = {

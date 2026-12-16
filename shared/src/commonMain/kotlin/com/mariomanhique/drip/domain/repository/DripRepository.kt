@@ -71,8 +71,11 @@ interface DripRepository {
     /** Uploads a cut-out garment photo into the closet under [slot]. */
     fun addGarment(source: String, slot: String, onDone: () -> Unit)
     fun removeGarment(garmentId: String)
-    /** Stores the user's own full-body photo used for AI try-on. */
-    fun setModelPhoto(source: String, onDone: () -> Unit)
+    /** Adds a (background-removed) full-body photo of the user to their avatars. */
+    fun addAvatar(source: String, onDone: () -> Unit)
+    /** Makes [avatar] the one used for AI try-on. */
+    fun selectAvatar(avatar: com.mariomanhique.drip.domain.Avatar)
+    fun removeAvatar(avatarId: String, wasActive: Boolean)
     /** Generates an image of the user wearing [garmentIds]; returns (url, error). */
     fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit)
     /** Persists a generated try-on result into the user's saved fits. */

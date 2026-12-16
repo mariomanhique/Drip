@@ -440,6 +440,12 @@
     <string name="chat_edited">editada</string>
     <string name="chat_yesterday">Ontem</string>
     <string name="closet_avatar">Mostrar avatar</string>
+    <string name="closet_avatars">Avatares</string>
+    <string name="avatars_title">Avatares</string>
+    <string name="avatars_hint">Adiciona fotos de corpo inteiro em poses diferentes. O fundo é removido automaticamente. Toca para usar, mantém pressionado para apagar.</string>
+    <string name="avatars_add">Adicionar avatar</string>
+    <string name="avatars_scanning">A remover o fundo…</string>
+    <string name="avatars_empty">Ainda sem avatares.</string>
     <string name="closet_add_photo">Adicionar a tua foto</string>
     <string name="closet_try_on">Experimentar</string>
     <string name="closet_generating">A gerar… pode demorar até 30s</string>

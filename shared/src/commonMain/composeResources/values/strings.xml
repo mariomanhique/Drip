@@ -442,6 +442,12 @@
     <string name="chat_edited">edited</string>
     <string name="chat_yesterday">Yesterday</string>
     <string name="closet_avatar">Show avatar</string>
+    <string name="closet_avatars">Avatars</string>
+    <string name="avatars_title">Avatars</string>
+    <string name="avatars_hint">Add full-body photos in different poses. The background is removed automatically. Tap one to use it, long-press to delete.</string>
+    <string name="avatars_add">Add avatar</string>
+    <string name="avatars_scanning">Removing background…</string>
+    <string name="avatars_empty">No avatars yet.</string>
     <string name="closet_add_photo">Add your photo</string>
     <string name="closet_try_on">Try on</string>
     <string name="closet_generating">Generating… this can take up to 30s</string>

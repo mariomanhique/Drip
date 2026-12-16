@@ -42,7 +42,9 @@ final class IosBackend: Backend {
 
     func call(name: String, argsJson: String, onDone: @escaping (String?, String?) -> Void) {
         let args = decode(argsJson)
-        functions.httpsCallable(name).call(args) { result, error in
+        let callable = functions.httpsCallable(name)
+        callable.timeoutInterval = 180
+        callable.call(args) { result, error in
             if let error = error { onDone(nil, error.localizedDescription); return }
             let value = self.toJson(result?.data as Any)
             onDone(JSONSerialization.isValidJSONObject(value) ? self.encode(value) : "{}", nil)

@@ -190,6 +190,7 @@ data class Sticker(val id: String, val url: String, val at: Long)
 data class Garment(val id: String, val url: String, val slot: String, val at: Long)
 
 /** A saved try-on result; [id] is the storage file name (tryon_<ts>). */
+data class Avatar(val id: String, val url: String, val at: Long)
 data class Fit(val id: String, val url: String, val at: Long)
 
 val GARMENT_SLOTS = listOf("outer", "top", "bottom", "shoes")
@@ -214,6 +215,7 @@ data class DripState(
     val closet: List<Garment> = emptyList(),
     val modelPhoto: String? = null,
     val fits: List<Fit> = emptyList(),
+    val avatars: List<Avatar> = emptyList(),
     val activityHidden: Boolean = false,
     /** When each chat participant last read the open chat, by user id. */
     val chatReads: Map<String, Long> = emptyMap(),

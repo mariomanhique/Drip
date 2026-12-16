@@ -7,6 +7,7 @@ import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebas
 import { getStorage } from "firebase-admin/storage";
 import { getAuth } from "firebase-admin/auth";
 import { v2 } from "@google-cloud/translate";
+import sharp from "sharp";
 import { GoogleAuth } from "google-auth-library";
 import { randomUUID } from "crypto";
 import * as rules from "./rules";
@@ -910,7 +911,11 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 4) throw new HttpsError("invalid-argument", "Pick 1-4 garments");
   const bucket = getStorage().bucket();
   const read = async (path: string) => (await bucket.file(path).download())[0].toString("base64");
-  const person = await read(`closet/${uid}/model`).catch(() => { throw new HttpsError("failed-precondition", "Add your photo first"); });
+  const active = (await db.doc(`users/${uid}/closet/model`).get()).get("avatarId");
+  const avatarFile = typeof active === "string" && /^a_[\w]+$/.test(active) ? active : "model";
+  const raw0 = await bucket.file(`closet/${uid}/${avatarFile}`).download().then((r) => r[0]).catch(() => { throw new HttpsError("failed-precondition", "Add your photo first"); });
+  // Cut-out avatars are transparent PNGs; the model needs an opaque neutral background.
+  const person = (await sharp(raw0).flatten({ background: "#f2f2f2" }).jpeg({ quality: 92 }).toBuffer()).toString("base64");
   const ORDER = ["bottom", "top", "outer", "shoes"];
   const items: { slot: string; data: string }[] = [];
   for (const raw of ids) {

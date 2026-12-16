@@ -59,7 +59,7 @@ class AndroidBackend(private val context: Context) : Backend {
     }
 
     override fun call(name: String, argsJson: String, onDone: (String?, String?) -> Unit) {
-        functions.getHttpsCallable(name).call(fromJson(JSONObject(argsJson))).addOnCompleteListener { t ->
+        functions.getHttpsCallable(name).withTimeout(180, java.util.concurrent.TimeUnit.SECONDS).call(fromJson(JSONObject(argsJson))).addOnCompleteListener { t ->
             if (t.isSuccessful) {
                 val data = t.result?.getData()
                 onDone(if (data == null) "{}" else toJsonValue(data).let { if (it is JSONObject || it is JSONArray) it.toString() else "{}" }, null)
