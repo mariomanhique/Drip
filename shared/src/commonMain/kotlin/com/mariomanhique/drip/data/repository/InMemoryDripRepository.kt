@@ -203,6 +203,7 @@ class InMemoryDripRepository(
     override fun deleteMessagesForEveryone(userId: String, ids: List<String>) = Unit
     override fun forwardMessages(toUserIds: List<String>, ids: List<String>) = Unit
     override fun clearChat(userId: String) = Unit
+    override fun setTyping(userId: String, typing: Boolean) = Unit
     override fun deleteAccount(onDone: (Boolean) -> Unit) = onDone(false)
     override fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = onDone(null, "Translation needs an online account")
     override fun sendSticker(userId: String, stickerUri: String) = Unit

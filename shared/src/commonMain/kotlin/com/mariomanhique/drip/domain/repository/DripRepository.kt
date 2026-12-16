@@ -60,6 +60,7 @@ interface DripRepository {
     fun deleteMessagesForEveryone(userId: String, ids: List<String>)
     fun forwardMessages(toUserIds: List<String>, ids: List<String>)
     fun clearChat(userId: String)
+    fun setTyping(userId: String, typing: Boolean)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit)
     fun deleteAccount(onDone: (Boolean) -> Unit)
     fun sendSticker(userId: String, stickerUri: String)

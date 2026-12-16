@@ -69,6 +69,7 @@ class ChatActions(private val repo: DripRepository) {
     fun deleteForEveryone(userId: String, ids: List<String>) = repo.deleteMessagesForEveryone(userId, ids)
     fun forward(toUserIds: List<String>, ids: List<String>) = repo.forwardMessages(toUserIds, ids)
     fun clear(userId: String) = repo.clearChat(userId)
+    fun typing(userId: String, typing: Boolean) = repo.setTyping(userId, typing)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = repo.translate(text, target, onDone)
 }
 class ReactToMessage(private val repo: DripRepository) { operator fun invoke(userId: String, messageId: String, emoji: String) = repo.reactToMessage(userId, messageId, emoji) }

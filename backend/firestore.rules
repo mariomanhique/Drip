@@ -140,6 +140,14 @@ service cloud.firestore {
         && request.resource.data.hidden is bool
         && (request.resource.data.hidden || request.resource.data.lastSeen == request.time);
     }
+    match /typing/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'to', 'at'])
+        && request.resource.data.uid == me()
+        && request.resource.data.to is string
+        && request.resource.data.at == request.time;
+    }
     match /chats/{cid}/messages/{mid} {
       allow read: if signedIn() && me() in cid.split('~');
       allow create: if signedIn()

@@ -208,6 +208,8 @@ data class DripState(
     val chatReads: Map<String, Long> = emptyMap(),
     /** Last heartbeat of the open chat partner; absent when they hide their activity. */
     val presence: Map<String, Long> = emptyMap(),
+    /** When the open chat partner last typed to me; absent if they are not typing. */
+    val typingAt: Map<String, Long> = emptyMap(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {

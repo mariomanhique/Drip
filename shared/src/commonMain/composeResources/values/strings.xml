@@ -319,6 +319,7 @@
     <string name="message_send">Send</string>
     <string name="message_blocked">You can't message this user.</string>
     <string name="chat_empty">Say hi 👋</string>
+    <string name="chat_typing">typing…</string>
     <string name="duel_challenge">Challenge to a duel</string>
     <string name="duel_pick_title">Pick your outfit for the duel</string>
     <string name="duel_no_outfits">You have no free outfits. Post a new one first.</string>

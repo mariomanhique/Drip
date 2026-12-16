@@ -153,6 +153,12 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         }
     }
     var text by remember { mutableStateOf("") }
+    LaunchedEffect(text) {
+        if (text.isBlank()) { vm.setTyping(userId, false); return@LaunchedEffect }
+        vm.setTyping(userId, true)
+        while (true) { kotlinx.coroutines.delay(4_000); vm.setTyping(userId, true) }
+    }
+    androidx.compose.runtime.DisposableEffect(userId) { onDispose { vm.setTyping(userId, false) } }
     val blocked = state.isBlocked(userId)
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     val cutter = com.mariomanhique.drip.ui.LocalSubjectCutter.current
@@ -389,7 +395,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     if (other != null) Avatar(other, 36.dp)
                     Column {
                         Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        PresenceLine(state.presence[userId], state.activityHidden)
+                        PresenceLine(state.presence[userId], state.activityHidden, state.typingAt[userId])
                     }
                 }
                 Box {
@@ -618,10 +624,17 @@ private val CHAT_WALLPAPERS: List<androidx.compose.ui.graphics.Brush?> = listOf(
 )
 
 @Composable
-internal fun PresenceLine(seenAt: Long?, hidden: Boolean) {
+internal fun PresenceLine(seenAt: Long?, hidden: Boolean, typingAt: Long? = null) {
     if (seenAt == null || hidden) return
     var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
+    if (typingAt != null) {
+        LaunchedEffect(typingAt) { while (true) { kotlinx.coroutines.delay(1_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
+        if (kotlin.math.abs(now - typingAt) < 7_000) {
+            Text(stringResource(Res.string.chat_typing), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            return
+        }
+    }
     val mins = ((now - seenAt) / 60_000).coerceAtLeast(0)
     Text(
         when {

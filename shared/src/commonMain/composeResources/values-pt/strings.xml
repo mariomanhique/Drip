@@ -317,6 +317,7 @@
     <string name="message_send">Enviar</string>
     <string name="message_blocked">Não podes enviar mensagem a este utilizador.</string>
     <string name="chat_empty">Diz olá 👋</string>
+    <string name="chat_typing">a escrever…</string>
     <string name="duel_challenge">Desafiar para um duelo</string>
     <string name="duel_pick_title">Escolhe o teu look para o duelo</string>
     <string name="duel_no_outfits">Não tens looks livres. Publica um novo primeiro.</string>

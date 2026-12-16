@@ -56,6 +56,7 @@ class MessagesViewModel(
     fun deleteForMe(userId: String, ids: List<String>) = chatActions.deleteForMe(userId, ids)
     fun deleteForEveryone(userId: String, ids: List<String>) = chatActions.deleteForEveryone(userId, ids)
     fun forward(toUserIds: List<String>, ids: List<String>) = chatActions.forward(toUserIds, ids)
+    fun setTyping(userId: String, typing: Boolean) = chatActions.typing(userId, typing)
     fun clearChat(userId: String) = chatActions.clear(userId)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = chatActions.translate(text, target, onDone)
 }
