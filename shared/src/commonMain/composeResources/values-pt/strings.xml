@@ -440,4 +440,9 @@
     <string name="chat_edited">editada</string>
     <string name="chat_yesterday">Ontem</string>
     <string name="closet_avatar">Mostrar avatar</string>
+    <string name="closet_add_photo">Adicionar a tua foto</string>
+    <string name="closet_try_on">Experimentar</string>
+    <string name="closet_generating">A gerar… pode demorar até 30s</string>
+    <string name="closet_change_photo">Mudar foto</string>
+    <string name="closet_hint2">Toca nas peças e depois em Experimentar. Funciona melhor com foto de corpo inteiro.</string>
 </resources>

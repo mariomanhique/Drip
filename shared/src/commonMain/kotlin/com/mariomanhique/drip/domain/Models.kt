@@ -209,6 +209,7 @@ data class DripState(
     val chat: List<Message> = emptyList(),
     val stickers: List<Sticker> = emptyList(),
     val closet: List<Garment> = emptyList(),
+    val modelPhoto: String? = null,
     val activityHidden: Boolean = false,
     /** When each chat participant last read the open chat, by user id. */
     val chatReads: Map<String, Long> = emptyMap(),

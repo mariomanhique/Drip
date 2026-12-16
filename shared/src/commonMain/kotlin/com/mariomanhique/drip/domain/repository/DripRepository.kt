@@ -71,6 +71,10 @@ interface DripRepository {
     /** Uploads a cut-out garment photo into the closet under [slot]. */
     fun addGarment(source: String, slot: String, onDone: () -> Unit)
     fun removeGarment(garmentId: String)
+    /** Stores the user's own full-body photo used for AI try-on. */
+    fun setModelPhoto(source: String, onDone: () -> Unit)
+    /** Generates an image of the user wearing [garmentIds]; returns (url, error). */
+    fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

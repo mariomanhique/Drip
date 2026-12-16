@@ -442,4 +442,9 @@
     <string name="chat_edited">edited</string>
     <string name="chat_yesterday">Yesterday</string>
     <string name="closet_avatar">Show avatar</string>
+    <string name="closet_add_photo">Add your photo</string>
+    <string name="closet_try_on">Try on</string>
+    <string name="closet_generating">Generating… this can take up to 30s</string>
+    <string name="closet_change_photo">Change photo</string>
+    <string name="closet_hint2">Tap garments, then Try on. Your full-body photo works best.</string>
 </resources>

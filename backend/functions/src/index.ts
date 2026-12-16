@@ -7,6 +7,8 @@ import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebas
 import { getStorage } from "firebase-admin/storage";
 import { getAuth } from "firebase-admin/auth";
 import { v2 } from "@google-cloud/translate";
+import { GoogleAuth } from "google-auth-library";
+import { randomUUID } from "crypto";
 import * as rules from "./rules";
 import { R, DAY } from "./rules";
 
@@ -894,4 +896,56 @@ export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messa
       !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
         ? devices.docs[i].ref.delete() : null));
   }
+});
+
+/* ---------- Virtual try-on (Gemini image model on Vertex AI) ---------- */
+
+const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
+const TRYON_MODEL = "gemini-2.5-flash-image";
+const SLOT_WORDS: Record<string, string> = { outer: "jacket/outerwear", top: "top", bottom: "bottoms", shoes: "shoes" };
+
+export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, async (req) => {
+  const uid = uidOf(req);
+  const ids = req.data?.garmentIds;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 4) throw new HttpsError("invalid-argument", "Pick 1-4 garments");
+  const bucket = getStorage().bucket();
+  const read = async (path: string) => (await bucket.file(path).download())[0].toString("base64");
+  const person = await read(`closet/${uid}/model`).catch(() => { throw new HttpsError("failed-precondition", "Add your photo first"); });
+  const parts: unknown[] = [];
+  const names: string[] = [];
+  for (const raw of ids) {
+    const id = str(raw, "garmentId", 80);
+    const snap = await db.doc(`users/${uid}/closet/${id}`).get();
+    if (!snap.exists) throw new HttpsError("not-found", "Garment not found");
+    parts.push({ inlineData: { mimeType: "image/png", data: await read(`closet/${uid}/${id}`) } });
+    names.push(SLOT_WORDS[snap.get("slot") as string] ?? "garment");
+  }
+  const prompt = `The first image is a photo of a person. The next ${names.length} image(s) are clothing items (${names.join(", ")}). ` +
+    "Generate a photorealistic full-length photo of the same person (same face, hair, body, pose and background) wearing all of these exact clothing items, " +
+    "replacing what they currently wear in those areas. Keep the garments' real colors, textures, logos and details. Natural fit, folds and lighting. Output only the image.";
+  const body = {
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: person } }, ...parts, { text: prompt }] }],
+    generationConfig: { responseModalities: ["IMAGE"] },
+  };
+  const project = process.env.GCLOUD_PROJECT ?? "drip-ae9a5";
+  const url = `https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${TRYON_MODEL}:generateContent`;
+  const client = await auth.getClient();
+  let data: any;
+  try {
+    data = (await client.request({ url, method: "POST", data: body, timeout: 150000 })).data;
+  } catch (e) {
+    console.error("tryOn failed", e);
+    throw new HttpsError("internal", "Try-on is unavailable right now");
+  }
+  const img = data?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData?.data)?.inlineData;
+  if (!img) throw new HttpsError("internal", "The model returned no image");
+  const path = `closet/${uid}/tryon_${Date.now()}`;
+  const token = randomUUID();
+  await bucket.file(path).save(Buffer.from(img.data, "base64"), {
+    contentType: img.mimeType ?? "image/png",
+    metadata: { metadata: { firebaseStorageDownloadTokens: token } },
+  });
+  const old = await bucket.getFiles({ prefix: `closet/${uid}/tryon_` });
+  await Promise.all(old[0].filter((f) => f.name !== path).map((f) => f.delete().catch(() => undefined)));
+  return { url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}` };
 });

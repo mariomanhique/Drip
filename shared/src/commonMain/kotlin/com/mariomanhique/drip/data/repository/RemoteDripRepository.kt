@@ -448,7 +448,7 @@ class RemoteDripRepository(
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
-            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
+            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().filter { it.id != "model" }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -859,6 +859,23 @@ class RemoteDripRepository(
             if (url == null) fail(error ?: "Garment upload failed")
             else write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", slot); put("at", nowMs()) })
             onDone()
+        }
+    }
+
+    override fun setModelPhoto(source: String, onDone: () -> Unit) {
+        val uid = me ?: run { onDone(); return }
+        backend.upload("closet/$uid/model", source) { url, error ->
+            if (url == null) fail(error ?: "Photo upload failed")
+            else write("users/$uid/closet/model", buildJsonObject { put("url", url); put("slot", "model"); put("at", nowMs()) })
+            onDone()
+        }
+    }
+
+    override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) {
+        val payload = buildJsonObject { put("garmentIds", kotlinx.serialization.json.JsonArray(garmentIds.map { JsonPrimitive(it) })) }.toString()
+        backend.call("tryOn", payload) { result, error ->
+            val url = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("url") as? JsonPrimitive)?.content }.getOrNull() }
+            onDone(url, if (url == null) (error ?: "Try-on failed") else null)
         }
     }
 
