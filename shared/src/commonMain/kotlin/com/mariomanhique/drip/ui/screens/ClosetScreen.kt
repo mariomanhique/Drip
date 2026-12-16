@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.domain.GARMENT_SLOTS
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
+import com.mariomanhique.drip.ui.Avatar3D
 import com.mariomanhique.drip.ui.LocalBottomBarInset
 import com.mariomanhique.drip.ui.LocalPhotoPicker
 import com.mariomanhique.drip.ui.LocalSubjectCutter
@@ -79,8 +80,6 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val scope = rememberCoroutineScope()
     var slot by remember { mutableStateOf("top") }
     var busy by remember { mutableStateOf(false) }
-    var yaw by remember { mutableStateOf(0f) }
-    var pitch by remember { mutableStateOf(0f) }
     var showAvatar by remember { mutableStateOf(false) }
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
@@ -93,33 +92,8 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
         ) {
             SectionTitle(stringResource(Res.string.closet_title))
 
-            Box(
-                Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .pointerInput(Unit) {
-                        detectDragGestures { _, d ->
-                            yaw = (yaw + d.x * 0.35f).coerceIn(-70f, 70f)
-                            pitch = (pitch - d.y * 0.1f).coerceIn(-12f, 12f)
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.fillMaxWidth().height(380.dp).graphicsLayer { rotationX = pitch; cameraDistance = 14f * density },
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    if (showAvatar) AvatarBody(yaw * 0.0174533f, Modifier.matchParentSize())
-                    // Painter's order: lowest layer first so the top hangs over the waistband and the jacket over the top.
-                    listOf(
-                        Triple("bottom", 150.dp, 195.dp),
-                        Triple("shoes", 322.dp, 56.dp),
-                        Triple("top", 54.dp, 170.dp),
-                        Triple("outer", 48.dp, 180.dp),
-                    ).forEach { (s, y, h) ->
-                        val url = wornUrls[s] ?: return@forEach
-                        InflatedGarment(url, yaw * 0.0174533f, Modifier.padding(top = y).height(h).fillMaxWidth(0.85f))
-                    }
-                }
+            Box(Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                Avatar3D(wornUrls, showAvatar, Modifier.fillMaxSize())
             }
             Text(stringResource(Res.string.closet_hint), style = MaterialTheme.typography.bodySmall)
 
