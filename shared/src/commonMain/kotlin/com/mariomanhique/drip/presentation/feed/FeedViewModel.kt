@@ -43,6 +43,7 @@ class FeedViewModel(
     private val markNotificationsRead: MarkNotificationsRead,
     private val voteBattle: com.mariomanhique.drip.domain.usecase.VoteBattle,
     private val getNowMs: com.mariomanhique.drip.domain.usecase.GetNowMs,
+    private val chatActions: com.mariomanhique.drip.domain.usecase.ChatActions,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
@@ -64,6 +65,7 @@ class FeedViewModel(
     fun editPhoto(outfitId: String, photoUri: String) = editPhoto.invoke(outfitId, photoUri)
 
     fun nowMs() = getNowMs()
+    fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = chatActions.translate(text, target, onDone)
     fun vote(battleId: String, outfitId: String) = notify(voteBattle(battleId, outfitId), "Vote locked in")
 
     fun startBattle(mine: String, sameCategory: Boolean = false) =

@@ -387,6 +387,8 @@
     <string name="chat_delete_me">Delete for me</string>
     <string name="chat_delete_all">Delete for everyone</string>
     <string name="chat_forward">Forward</string>
+    <string name="comment_copied">Copied</string>
+    <string name="comment_hide_translation">Hide translation</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_select">Select messages</string>
     <string name="chat_deleted">This message was deleted</string>

@@ -253,6 +253,21 @@ fun OutfitCard(state: DripState, outfit: Outfit, vm: FeedViewModel, onDeleted: (
                 },
                 Modifier.padding(horizontal = 12.dp),
             )
+            var captionTr by remember(outfit.id, outfit.caption) { mutableStateOf<String?>(null) }
+            val trFailed = stringResource(Res.string.chat_translate_failed)
+            val lang = androidx.compose.ui.text.intl.Locale.current.language.ifBlank { "en" }
+            captionTr?.let { Text(it, Modifier.padding(horizontal = 12.dp), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(
+                stringResource(if (captionTr != null) Res.string.comment_hide_translation else Res.string.chat_translate),
+                Modifier.padding(horizontal = 12.dp).clickable {
+                    if (captionTr != null) captionTr = null
+                    else {
+                        captionTr = "…"
+                        vm.translate(outfit.caption, lang) { out, _ -> captionTr = out ?: trFailed }
+                    }
+                },
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     if (showComments) CommentsSheet(state, outfit, vm) { showComments = false }
@@ -362,6 +377,12 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
     var menuFor by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
     var reportingId by remember { mutableStateOf<String?>(null) }
+    var translations by remember { mutableStateOf(mapOf<String, String>()) }
+    var copiedId by remember { mutableStateOf<String?>(null) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val translateFailed = stringResource(Res.string.chat_translate_failed)
+    val targetLang = androidx.compose.ui.text.intl.Locale.current.language.ifBlank { "en" }
+    androidx.compose.runtime.LaunchedEffect(copiedId) { if (copiedId != null) { delay(1500); copiedId = null } }
     val me = state.currentUserId?.let { state.user(it) }
     val meId = state.currentUserId
     val flameColor = androidx.compose.ui.graphics.Color(0xFFFF6B1A)
@@ -405,7 +426,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                         return@items
                     }
                     val author = state.user(c.authorId)
-                    Row(Modifier.fillMaxWidth().padding(start = if (depth > 0) 40.dp else 0.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = c.id }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = if (depth > 0) 40.dp else 0.dp).combinedClickable(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(c.text)); copiedId = c.id }, onLongClick = { menuFor = c.id }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         author?.let { Avatar(it, if (depth > 0) 28.dp else 36.dp) }
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -417,10 +438,23 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                                 Text("↩ @${parent?.let { state.user(it.authorId)?.handle } ?: unknown}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             Text(c.text)
+                            translations[c.id]?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (copiedId == c.id) Text(stringResource(Res.string.comment_copied) + " · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 if (c.edited) Text("edited · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (!outfit.commentsDisabled) Text(
                                     "Reply", Modifier.clickable { replyTo = c; editingId = null; expanded = expanded + rootOf(c) }.padding(top = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    stringResource(if (translations.containsKey(c.id)) Res.string.comment_hide_translation else Res.string.chat_translate),
+                                    Modifier.padding(start = 16.dp).clickable {
+                                        if (translations.containsKey(c.id)) translations = translations - c.id
+                                        else {
+                                            translations = translations + (c.id to "…")
+                                            vm.translate(c.text, targetLang) { out, _ -> translations = translations + (c.id to (out ?: translateFailed)) }
+                                        }
+                                    }.padding(top = 4.dp),
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 if (c.authorId == meId) Text(
@@ -438,6 +472,21 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                             if (c.likes.isNotEmpty()) { Spacer(Modifier.width(3.dp)); Text("${c.likes.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
                         Box {
                             androidx.compose.material3.DropdownMenu(menuFor == c.id, { menuFor = null }) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    { Text(stringResource(Res.string.chat_copy)) },
+                                    { menuFor = null; clipboard.setText(androidx.compose.ui.text.AnnotatedString(c.text)); copiedId = c.id },
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    { Text(stringResource(Res.string.chat_translate)) },
+                                    {
+                                        menuFor = null
+                                        if (translations.containsKey(c.id)) translations = translations - c.id
+                                        else {
+                                            translations = translations + (c.id to "…")
+                                            vm.translate(c.text, targetLang) { out, _ -> translations = translations + (c.id to (out ?: translateFailed)) }
+                                        }
+                                    },
+                                )
                                 if (c.authorId == meId || outfit.authorId == meId) androidx.compose.material3.DropdownMenuItem(
                                     { Text("Delete") },
                                     { menuFor = null; vm.deleteComment(outfit.id, c.id) },

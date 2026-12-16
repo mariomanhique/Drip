@@ -385,6 +385,8 @@
     <string name="chat_delete_me">Apagar para mim</string>
     <string name="chat_delete_all">Apagar para todos</string>
     <string name="chat_forward">Reencaminhar</string>
+    <string name="comment_copied">Copiado</string>
+    <string name="comment_hide_translation">Ocultar tradução</string>
     <string name="chat_copy">Copiar</string>
     <string name="chat_select">Selecionar mensagens</string>
     <string name="chat_deleted">Esta mensagem foi apagada</string>
