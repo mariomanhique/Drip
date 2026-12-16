@@ -143,10 +143,13 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val unread = state.conversations.firstOrNull { it.otherId == userId }?.unread ?: 0
     LaunchedEffect(unread) { if (unread > 0) vm.read(userId) }
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex) }
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex, Int.MAX_VALUE / 2) }
     LaunchedEffect(listState) {
         androidx.compose.runtime.snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { h ->
-            if (h > 0 && messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+            if (h > 0 && listState.layoutInfo.totalItemsCount > 0) {
+                kotlinx.coroutines.delay(60)
+                listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1, Int.MAX_VALUE / 2)
+            }
         }
     }
     var text by remember { mutableStateOf("") }
