@@ -61,3 +61,24 @@ fun InflatedGarment(url: String, yawRad: Float, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Neutral mannequin silhouette that the garments are worn on; narrows as it turns with [yawRad]. */
+@Composable
+fun AvatarBody(yawRad: Float, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val body = Color(0xFFD8D0C4)
+        val turn = maxOf(cos(yawRad), 0.35f)
+        withTransform({ scale(turn, 1f, Offset(cx, h / 2f)) }) {
+            drawCircle(body, radius = h * 0.058f, center = Offset(cx, h * 0.085f))
+            drawRoundRect(body, Offset(cx - w * 0.03f, h * 0.12f), Size(w * 0.06f, h * 0.05f), androidx.compose.ui.geometry.CornerRadius(w * 0.02f))
+            drawRoundRect(body, Offset(cx - w * 0.19f, h * 0.15f), Size(w * 0.38f, h * 0.34f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
+            drawRoundRect(body, Offset(cx - w * 0.29f, h * 0.17f), Size(w * 0.08f, h * 0.36f), androidx.compose.ui.geometry.CornerRadius(w * 0.04f))
+            drawRoundRect(body, Offset(cx + w * 0.21f, h * 0.17f), Size(w * 0.08f, h * 0.36f), androidx.compose.ui.geometry.CornerRadius(w * 0.04f))
+            drawRoundRect(body, Offset(cx - w * 0.18f, h * 0.44f), Size(w * 0.17f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.06f))
+            drawRoundRect(body, Offset(cx + w * 0.01f, h * 0.44f), Size(w * 0.17f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.06f))
+        }
+    }
+}

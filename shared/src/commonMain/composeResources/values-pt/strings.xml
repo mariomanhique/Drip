@@ -439,4 +439,5 @@
     <string name="chat_editing">A editar mensagem</string>
     <string name="chat_edited">editada</string>
     <string name="chat_yesterday">Ontem</string>
+    <string name="closet_avatar">Mostrar avatar</string>
 </resources>
