@@ -186,6 +186,11 @@ data class Message(val id: String, val senderId: String, val text: String, val a
 
 data class Sticker(val id: String, val url: String, val at: Long)
 
+/** A scanned garment cut-out in the user's closet; [slot] is one of [GARMENT_SLOTS]. */
+data class Garment(val id: String, val url: String, val slot: String, val at: Long)
+
+val GARMENT_SLOTS = listOf("outer", "top", "bottom", "shoes")
+
 data class DripState(
     val currentUserId: String? = null,
     val users: List<User> = emptyList(),
@@ -203,6 +208,7 @@ data class DripState(
     val conversations: List<Conversation> = emptyList(),
     val chat: List<Message> = emptyList(),
     val stickers: List<Sticker> = emptyList(),
+    val closet: List<Garment> = emptyList(),
     val activityHidden: Boolean = false,
     /** When each chat participant last read the open chat, by user id. */
     val chatReads: Map<String, Long> = emptyMap(),

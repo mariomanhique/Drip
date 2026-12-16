@@ -77,6 +77,8 @@ val useCaseModule = module {
     factoryOf(::ChatActions)
     factoryOf(::AddSticker)
     factoryOf(::RemoveSticker)
+    factoryOf(::AddGarment)
+    factoryOf(::RemoveGarment)
     factoryOf(::MarkConversationRead)
     factoryOf(::SetActivityHidden)
     factoryOf(::SetCommentsDisabled)

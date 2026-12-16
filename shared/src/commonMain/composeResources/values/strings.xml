@@ -396,6 +396,16 @@
     <string name="inbox_unfavorite">Remove from favorites</string>
     <string name="inbox_no_unread">No unread chats.</string>
     <string name="inbox_no_favorites">No favorite chats yet. Long-press a chat to add one.</string>
+    <string name="closet_title">My closet</string>
+    <string name="closet_add">Scan a garment</string>
+    <string name="closet_scanning">Cutting out the garment…</string>
+    <string name="closet_empty">Nothing here yet. Tap + and pick a photo of a garment.</string>
+    <string name="closet_outer">Outer</string>
+    <string name="closet_top">Top</string>
+    <string name="closet_bottom">Bottom</string>
+    <string name="closet_shoes">Shoes</string>
+    <string name="closet_hint">Drag the outfit to look around. Tap a piece to wear it, long-press to remove.</string>
+    <string name="closet_remove">Remove this garment?</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_select">Select messages</string>
     <string name="chat_deleted">This message was deleted</string>

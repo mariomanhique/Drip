@@ -16,11 +16,17 @@ class ProfileViewModel(
     private val toggleBlock: ToggleBlock,
     private val reportContent: ReportContent,
     private val updateProfile: UpdateProfile,
+    private val addGarmentUc: com.mariomanhique.drip.domain.usecase.AddGarment,
+    private val removeGarmentUc: com.mariomanhique.drip.domain.usecase.RemoveGarment,
     private val repo: com.mariomanhique.drip.domain.repository.DripRepository,
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
     fun watchPresence(userId: String?) = if (userId != null) repo.watchPresence(userId) else repo.unwatchPresence()
+
+    fun addGarment(source: String, slot: String, onDone: () -> Unit) = addGarmentUc(source, slot, onDone)
+
+    fun removeGarment(id: String) = removeGarmentUc(id)
 
     fun toggleFollow(userId: String) = toggleFollow.invoke(userId)
 

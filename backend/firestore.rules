@@ -210,6 +210,9 @@ service cloud.firestore {
     match /users/{uid}/devices/{token} {
       allow read, write: if signedIn() && uid == me();
     }
+    match /users/{uid}/closet/{gid} {
+      allow read, write: if signedIn() && uid == me();
+    }
     match /users/{uid}/stickers/{sid} {
       allow read, write: if signedIn() && uid == me();
     }

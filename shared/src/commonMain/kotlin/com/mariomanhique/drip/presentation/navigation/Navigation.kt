@@ -29,6 +29,7 @@ sealed interface Screen {
     data class Chat(val userId: String) : Screen
     data object Search : Screen
     data object Saved : Screen
+    data object Closet : Screen
     data object Rules : Screen
 }
 

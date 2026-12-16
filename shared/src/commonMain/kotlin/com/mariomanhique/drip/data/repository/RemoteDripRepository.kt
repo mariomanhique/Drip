@@ -13,6 +13,7 @@ import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Conversation
 import com.mariomanhique.drip.domain.Message
 import com.mariomanhique.drip.domain.Sticker
+import com.mariomanhique.drip.domain.Garment
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Rules
 import com.mariomanhique.drip.domain.Story
@@ -198,6 +199,7 @@ class RemoteDripRepository(
         listen("points", "pointEvents", field = "userId", value = uid)
         listen("saves", "users/$uid/saves")
         listen("stickers", "users/$uid/stickers")
+        listen("closet", "users/$uid/closet")
         listen("notifications", "users/$uid/notifications")
         listen("stories", "stories")
         listen("duelsOut", "duelRequests", field = "fromId", value = uid)
@@ -446,7 +448,7 @@ class RemoteDripRepository(
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
-            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
+            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -848,6 +850,21 @@ class RemoteDripRepository(
     override fun removeSticker(stickerId: String) {
         val uid = me ?: return
         backend.delete("users/$uid/stickers/$stickerId", ::fail)
+    }
+
+    override fun addGarment(source: String, slot: String, onDone: () -> Unit) {
+        val uid = me ?: run { onDone(); return }
+        val id = "g_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        backend.upload("closet/$uid/$id", source) { url, error ->
+            if (url == null) fail(error ?: "Garment upload failed")
+            else write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", slot); put("at", nowMs()) })
+            onDone()
+        }
+    }
+
+    override fun removeGarment(garmentId: String) {
+        val uid = me ?: return
+        backend.delete("users/$uid/closet/$garmentId", ::fail)
     }
 
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) {

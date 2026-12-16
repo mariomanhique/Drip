@@ -402,6 +402,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
             androidx.compose.material3.Switch(paused, { vm.setPaused(it) })
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
+        MenuRow(stringResource(Res.string.closet_title)) { vm.open(Screen.Closet) }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
         MenuRow(stringResource(Res.string.privacy_policy)) { uriHandler.openUri("https://drip-ae9a5.web.app/privacy") }

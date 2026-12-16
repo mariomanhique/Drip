@@ -68,6 +68,9 @@ interface DripRepository {
     /** Makes a favourite from a local photo (uploaded) or from an https URL (a received sticker). */
     fun addSticker(source: String, onDone: () -> Unit)
     fun removeSticker(stickerId: String)
+    /** Uploads a cut-out garment photo into the closet under [slot]. */
+    fun addGarment(source: String, slot: String, onDone: () -> Unit)
+    fun removeGarment(garmentId: String)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

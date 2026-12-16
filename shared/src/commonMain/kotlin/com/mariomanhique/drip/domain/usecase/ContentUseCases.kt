@@ -76,6 +76,8 @@ class ChatActions(private val repo: DripRepository) {
 class ReactToMessage(private val repo: DripRepository) { operator fun invoke(userId: String, messageId: String, emoji: String) = repo.reactToMessage(userId, messageId, emoji) }
 class SendSticker(private val repo: DripRepository) { operator fun invoke(userId: String, stickerUri: String) = repo.sendSticker(userId, stickerUri) }
 class AddSticker(private val repo: DripRepository) { operator fun invoke(source: String, onDone: () -> Unit) = repo.addSticker(source, onDone) }
+class AddGarment(private val repo: DripRepository) { operator fun invoke(source: String, slot: String, onDone: () -> Unit) = repo.addGarment(source, slot, onDone) }
+class RemoveGarment(private val repo: DripRepository) { operator fun invoke(id: String) = repo.removeGarment(id) }
 class RemoveSticker(private val repo: DripRepository) { operator fun invoke(id: String) = repo.removeSticker(id) }
 class SendMessage(private val repo: DripRepository) { operator fun invoke(userId: String, text: String, replyText: String? = null, replyFrom: String? = null) = repo.sendMessage(userId, text, replyText, replyFrom) }
 class SetActivityHidden(private val repo: DripRepository) { operator fun invoke(hidden: Boolean) = repo.setActivityHidden(hidden) }

@@ -232,6 +232,7 @@ private fun AppContent() {
                             Screen.Settings -> SettingsScreen()
                             Screen.Search -> com.mariomanhique.drip.ui.screens.SearchScreen(state)
             Screen.Saved -> SavedScreen(state)
+                            Screen.Closet -> com.mariomanhique.drip.ui.screens.ClosetScreen(state)
                             Screen.Inbox -> com.mariomanhique.drip.ui.screens.InboxScreen(state)
                             is Screen.Chat -> com.mariomanhique.drip.ui.screens.ChatScreen(state, screen.userId)
                             Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
