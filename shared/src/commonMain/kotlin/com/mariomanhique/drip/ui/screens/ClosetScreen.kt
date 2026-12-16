@@ -47,8 +47,11 @@ import com.mariomanhique.drip.ui.SectionTitle
 import com.mariomanhique.drip.resources.Res
 import com.mariomanhique.drip.resources.closet_add
 import com.mariomanhique.drip.resources.closet_bottom
-import com.mariomanhique.drip.resources.closet_avatar
-import com.mariomanhique.drip.resources.closet_hint
+import com.mariomanhique.drip.resources.closet_add_photo
+import com.mariomanhique.drip.resources.closet_change_photo
+import com.mariomanhique.drip.resources.closet_generating
+import com.mariomanhique.drip.resources.closet_hint2
+import com.mariomanhique.drip.resources.closet_try_on
 import com.mariomanhique.drip.resources.closet_empty
 import com.mariomanhique.drip.resources.closet_outer
 import com.mariomanhique.drip.resources.closet_scanning
@@ -78,7 +81,10 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val scope = rememberCoroutineScope()
     var slot by remember { mutableStateOf("top") }
     var busy by remember { mutableStateOf(false) }
-    var showAvatar by remember { mutableStateOf(true) }
+    var trying by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun pickModel() = picker.pick { uri -> if (uri != null) { result = null; vm.setModelPhoto(uri) {} } }
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
     val wornUrls = GARMENT_SLOTS.associateWith { sl -> state.closet.firstOrNull { it.id == worn[sl] }?.url }
@@ -90,11 +96,30 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
         ) {
             SectionTitle(stringResource(Res.string.closet_title))
 
-            Box(Modifier.fillMaxWidth().height(440.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 12.dp)) {
-                OutfitAvatar(wornUrls, showAvatar, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxWidth().height(460.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))) {
+                val shown = result ?: state.modelPhoto
+                if (shown != null) coil3.compose.AsyncImage(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else OutfitAvatar(wornUrls, true, Modifier.fillMaxSize().padding(vertical = 12.dp))
+                if (trying) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x88000000)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        androidx.compose.material3.CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
+                        Text(stringResource(Res.string.closet_generating), color = androidx.compose.ui.graphics.Color.White)
+                    }
+                }
             }
-            Text(stringResource(Res.string.closet_hint), style = MaterialTheme.typography.bodySmall)
-            FilterChip(selected = showAvatar, onClick = { showAvatar = !showAvatar }, label = { Text(stringResource(Res.string.closet_avatar)) }, shape = RoundedCornerShape(50), border = null)
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = false, onClick = { pickModel() }, label = { Text(stringResource(if (state.modelPhoto == null) Res.string.closet_add_photo else Res.string.closet_change_photo)) }, shape = RoundedCornerShape(50), border = null)
+                if (state.modelPhoto != null) FilterChip(
+                    selected = true, enabled = !trying && worn.isNotEmpty(),
+                    onClick = {
+                        trying = true; error = null
+                        vm.tryOn(worn.values.toList()) { url, err -> trying = false; if (url != null) result = url else error = err }
+                    },
+                    label = { Text(stringResource(Res.string.closet_try_on)) }, shape = RoundedCornerShape(50), border = null,
+                )
+            }
+            Text(stringResource(Res.string.closet_hint2), style = MaterialTheme.typography.bodySmall)
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 GARMENT_SLOTS.forEach { s ->
