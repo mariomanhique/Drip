@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +43,6 @@ import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.domain.GARMENT_SLOTS
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
 import com.mariomanhique.drip.ui.LocalBottomBarInset
-import com.mariomanhique.drip.ui.OutfitAvatar
 import com.mariomanhique.drip.ui.LocalPhotoPicker
 import com.mariomanhique.drip.ui.LocalSubjectCutter
 import com.mariomanhique.drip.ui.SectionTitle
@@ -57,6 +59,13 @@ import com.mariomanhique.drip.resources.closet_outer
 import com.mariomanhique.drip.resources.closet_scanning
 import com.mariomanhique.drip.resources.closet_shoes
 import com.mariomanhique.drip.resources.closet_title
+import com.mariomanhique.drip.resources.closet_tab_closet
+import com.mariomanhique.drip.resources.closet_tab_fits
+import com.mariomanhique.drip.resources.closet_save_fit
+import com.mariomanhique.drip.resources.closet_saved
+import com.mariomanhique.drip.resources.closet_back_collage
+import com.mariomanhique.drip.resources.closet_fits_empty
+import com.mariomanhique.drip.resources.closet_pick_hint
 import com.mariomanhique.drip.resources.closet_top
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -84,10 +93,12 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     var trying by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var tab by remember { mutableStateOf("closet") }
     fun pickModel() = picker.pick { uri -> if (uri != null) { result = null; vm.setModelPhoto(uri) {} } }
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
     val wornUrls = GARMENT_SLOTS.associateWith { sl -> state.closet.firstOrNull { it.id == worn[sl] }?.url }
+    val saved = result != null && state.fits.any { it.url == result }
 
     Box(Modifier.fillMaxWidth()) {
         Column(
@@ -97,9 +108,10 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
             SectionTitle(stringResource(Res.string.closet_title))
 
             Box(Modifier.fillMaxWidth().height(460.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))) {
-                val shown = result ?: state.modelPhoto
+                val shown = result
                 if (shown != null) coil3.compose.AsyncImage(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                else OutfitAvatar(wornUrls, true, Modifier.fillMaxSize().padding(vertical = 12.dp))
+                else if (wornUrls.values.all { it == null }) Text(stringResource(Res.string.closet_pick_hint), Modifier.align(Alignment.Center).padding(24.dp), style = MaterialTheme.typography.bodyMedium)
+                else OutfitCollage(wornUrls, Modifier.fillMaxSize().padding(8.dp))
                 if (trying) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x88000000)), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         androidx.compose.material3.CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
@@ -119,7 +131,32 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                     label = { Text(stringResource(Res.string.closet_try_on)) }, shape = RoundedCornerShape(50), border = null,
                 )
             }
+            if (result != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = saved, enabled = !saved, onClick = { vm.saveFit(result!!) }, label = { Text(stringResource(if (saved) Res.string.closet_saved else Res.string.closet_save_fit)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = false, onClick = { result = null }, label = { Text(stringResource(Res.string.closet_back_collage)) }, shape = RoundedCornerShape(50), border = null)
+            }
             Text(stringResource(Res.string.closet_hint2), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = tab == "closet", onClick = { tab = "closet" }, label = { Text(stringResource(Res.string.closet_tab_closet)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = tab == "fits", onClick = { tab = "fits" }, label = { Text(stringResource(Res.string.closet_tab_fits)) }, shape = RoundedCornerShape(50), border = null)
+            }
+            if (tab == "fits") {
+                if (state.fits.isEmpty()) Text(stringResource(Res.string.closet_fits_empty))
+                state.fits.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { f ->
+                            Box(
+                                Modifier.weight(1f).aspectRatio(0.7f).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))
+                                    .combinedClickable(
+                                        onClick = { result = f.url; scope.launch { pageScroll.animateScrollTo(0) } },
+                                        onLongClick = { if (result == f.url) result = null; vm.removeFit(f.id) },
+                                    ),
+                            ) { coil3.compose.AsyncImage(f.url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        }
+                        repeat(2 - row.size) { Box(Modifier.weight(1f)) }
+                    }
+                }
+            } else {
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 GARMENT_SLOTS.forEach { s ->
@@ -163,6 +200,7 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                     repeat(2 - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
+            }
             if (busy) Text(stringResource(Res.string.closet_scanning))
         }
         FloatingActionButton(
@@ -179,5 +217,32 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = LocalBottomBarInset.current),
         ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+/** Alta-style collage: the worn garment cut-outs scattered with a slight tilt and a soft shadow. */
+@Composable
+private fun OutfitCollage(urls: Map<String, String?>, modifier: Modifier = Modifier) {
+    // slot -> (x, y, width, height) as fractions of the canvas, plus tilt in degrees
+    val layout = mapOf(
+        "outer" to listOf(0.02f, 0.02f, 0.50f, 0.46f, -6f),
+        "top" to listOf(0.44f, 0.04f, 0.54f, 0.44f, 5f),
+        "bottom" to listOf(0.16f, 0.40f, 0.52f, 0.58f, -3f),
+        "shoes" to listOf(0.58f, 0.64f, 0.40f, 0.32f, 7f),
+    )
+    BoxWithConstraints(modifier) {
+        GARMENT_SLOTS.forEach { sl ->
+            val url = urls[sl] ?: return@forEach
+            val l = layout.getValue(sl)
+            Box(Modifier.offset(maxWidth * l[0], maxHeight * l[1]).size(maxWidth * l[2], maxHeight * l[3]).rotate(l[4])) {
+                coil3.compose.AsyncImage(
+                    url, null,
+                    Modifier.fillMaxSize().offset(y = 6.dp).blur(8.dp).graphicsLayer { alpha = 0.25f },
+                    contentScale = ContentScale.Fit,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.Black),
+                )
+                coil3.compose.AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
+        }
     }
 }

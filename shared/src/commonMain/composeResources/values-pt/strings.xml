@@ -445,4 +445,11 @@
     <string name="closet_generating">A gerar… pode demorar até 30s</string>
     <string name="closet_change_photo">Mudar foto</string>
     <string name="closet_hint2">Toca nas peças e depois em Experimentar. Funciona melhor com foto de corpo inteiro.</string>
+    <string name="closet_tab_closet">Armário</string>
+    <string name="closet_tab_fits">Fits</string>
+    <string name="closet_save_fit">Guardar fit</string>
+    <string name="closet_saved">Guardado</string>
+    <string name="closet_back_collage">Voltar à colagem</string>
+    <string name="closet_fits_empty">Ainda sem fits guardados. Experimenta um look e toca em Guardar fit.</string>
+    <string name="closet_pick_hint">Escolhe peças abaixo para montar a colagem.</string>
 </resources>

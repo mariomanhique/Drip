@@ -447,4 +447,11 @@
     <string name="closet_generating">Generating… this can take up to 30s</string>
     <string name="closet_change_photo">Change photo</string>
     <string name="closet_hint2">Tap garments, then Try on. Your full-body photo works best.</string>
+    <string name="closet_tab_closet">Closet</string>
+    <string name="closet_tab_fits">Fits</string>
+    <string name="closet_save_fit">Save fit</string>
+    <string name="closet_saved">Saved</string>
+    <string name="closet_back_collage">Back to collage</string>
+    <string name="closet_fits_empty">No saved fits yet. Try an outfit on and tap Save fit.</string>
+    <string name="closet_pick_hint">Pick garments below to build your collage.</string>
 </resources>

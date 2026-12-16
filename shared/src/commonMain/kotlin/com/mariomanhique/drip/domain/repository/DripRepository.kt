@@ -75,6 +75,8 @@ interface DripRepository {
     fun setModelPhoto(source: String, onDone: () -> Unit)
     /** Generates an image of the user wearing [garmentIds]; returns (url, error). */
     fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit)
+    /** Persists a generated try-on result into the user's saved fits. */
+    fun saveFit(url: String)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

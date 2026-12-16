@@ -212,6 +212,7 @@ class InMemoryDripRepository(
     override fun removeSticker(stickerId: String) = Unit
     override fun addGarment(source: String, slot: String, onDone: () -> Unit) = onDone()
     override fun removeGarment(garmentId: String) = Unit
+    override fun saveFit(url: String) = Unit
     override fun setModelPhoto(source: String, onDone: () -> Unit) = onDone()
     override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) = onDone(null, "Unavailable")
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = onDone()

@@ -13,6 +13,7 @@ import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Conversation
 import com.mariomanhique.drip.domain.Message
 import com.mariomanhique.drip.domain.Sticker
+import com.mariomanhique.drip.domain.Fit
 import com.mariomanhique.drip.domain.Garment
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Rules
@@ -448,7 +449,7 @@ class RemoteDripRepository(
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
-            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().filter { it.id != "model" }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
+            presence = (raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, fits = raw["closet"].orEmpty().filter { it.id.startsWith("tryon_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, closet = raw["closet"].orEmpty().filter { it.id != "model" && !it.id.startsWith("tryon_") }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
         )
     }
 
@@ -877,6 +878,12 @@ class RemoteDripRepository(
             val url = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("url") as? JsonPrimitive)?.content }.getOrNull() }
             onDone(url, if (url == null) (error ?: "Try-on failed") else null)
         }
+    }
+
+    override fun saveFit(url: String) {
+        val uid = me ?: return
+        val id = Regex("tryon_\\d+").find(url)?.value ?: return
+        write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "fit"); put("at", nowMs()) })
     }
 
     override fun removeGarment(garmentId: String) {

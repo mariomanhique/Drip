@@ -30,6 +30,8 @@ class ProfileViewModel(
 
     fun setModelPhoto(source: String, onDone: () -> Unit) = repo.setModelPhoto(source, onDone)
 
+    fun saveFit(url: String) = repo.saveFit(url)
+    fun removeFit(id: String) = removeGarmentUc(id)
     fun tryOn(ids: List<String>, onDone: (String?, String?) -> Unit) = repo.tryOn(ids, onDone)
 
     fun toggleFollow(userId: String) = toggleFollow.invoke(userId)
