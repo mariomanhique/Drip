@@ -866,7 +866,7 @@ class RemoteDripRepository(
         val uid = me ?: run { onDone(); return }
         backend.upload("closet/$uid/model", source) { url, error ->
             if (url == null) fail(error ?: "Photo upload failed")
-            else write("users/$uid/closet/model", buildJsonObject { put("url", url); put("slot", "model"); put("at", nowMs()) })
+            else write("users/$uid/closet/model", buildJsonObject { put("url", url + (if ('?' in url) "&" else "?") + "v=${nowMs()}"); put("slot", "model"); put("at", nowMs()) })
             onDone()
         }
     }
