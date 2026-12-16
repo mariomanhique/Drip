@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -93,27 +93,25 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .pointerInput(Unit) {
                         detectDragGestures { _, d ->
-                            yaw = (yaw + d.x * 0.1f).coerceIn(-18f, 18f)
+                            yaw = (yaw + d.x * 0.35f).coerceIn(-70f, 70f)
                             pitch = (pitch - d.y * 0.1f).coerceIn(-12f, 12f)
                         }
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    Modifier.graphicsLayer { rotationY = yaw; rotationX = pitch; cameraDistance = 14f * density },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
+                    Modifier.fillMaxWidth().height(380.dp).graphicsLayer { rotationX = pitch; cameraDistance = 14f * density },
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    listOf("outer" to 120.dp, "top" to 120.dp, "bottom" to 120.dp, "shoes" to 60.dp).forEachIndexed { i, (s, h) ->
-                        val url = wornUrls[s]
-                        if (url != null && !(s == "top" && wornUrls["outer"] != null)) {
-                            coil3.compose.AsyncImage(
-                                url, null,
-                                Modifier.height(h).fillMaxWidth(0.7f).padding(top = if (i == 0) 0.dp else 0.dp)
-                                    .graphicsLayer { translationX = yaw * (i + 1) * 0.6f; translationY = -pitch * (i + 1) * 0.6f }
-                                    .shadow(10.dp, RoundedCornerShape(8.dp), clip = false, ambientColor = androidx.compose.ui.graphics.Color.Black, spotColor = androidx.compose.ui.graphics.Color.Black),
-                                contentScale = ContentScale.Fit,
-                            )
-                        }
+                    // Painter's order: lowest layer first so the top hangs over the waistband and the jacket over the top.
+                    listOf(
+                        Triple("bottom", 150.dp, 205.dp),
+                        Triple("shoes", 318.dp, 60.dp),
+                        Triple("top", 14.dp, 190.dp),
+                        Triple("outer", 8.dp, 200.dp),
+                    ).forEach { (s, y, h) ->
+                        val url = wornUrls[s] ?: return@forEach
+                        InflatedGarment(url, yaw * 0.0174533f, Modifier.padding(top = y).height(h).fillMaxWidth(0.85f))
                     }
                 }
             }
