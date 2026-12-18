@@ -48,6 +48,7 @@ class SettingsViewModel(
     }
 
     fun logout() {
+        viewModelScope.launch { settings.resetLocker() }
         signOut()
         logoutUser()
         navigator.reset()

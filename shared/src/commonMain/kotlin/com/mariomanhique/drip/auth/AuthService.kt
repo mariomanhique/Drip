@@ -20,6 +20,8 @@ interface AuthService {
     fun sendPhoneCode(phone: String, onResult: (String?) -> Unit)
     /** Completes the sign-in started by [sendPhoneCode]. Android may also finish it automatically via SMS retrieval. */
     fun verifyPhoneCode(code: String, onResult: (AuthResult) -> Unit)
+    /** Attaches email and password to the signed-in (phone) account so it can also log in with them. */
+    fun linkEmailPassword(email: String, password: String, onResult: (String?) -> Unit)
     fun signOut()
 }
 
@@ -35,5 +37,6 @@ object NoAuthService : AuthService {
     override fun signInWithApple(onResult: (AuthResult) -> Unit) = onResult(AuthResult(null, "Sign-in unavailable"))
     override fun sendPhoneCode(phone: String, onResult: (String?) -> Unit) = onResult("Sign-in unavailable")
     override fun verifyPhoneCode(code: String, onResult: (AuthResult) -> Unit) = onResult(AuthResult(null, "Sign-in unavailable"))
+    override fun linkEmailPassword(email: String, password: String, onResult: (String?) -> Unit) = onResult("Sign-in unavailable")
     override fun signOut() {}
 }

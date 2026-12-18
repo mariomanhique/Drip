@@ -3,6 +3,7 @@ package com.mariomanhique.drip.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mariomanhique.drip.domain.usecase.GetCurrentAuthUser
+import com.mariomanhique.drip.domain.usecase.CompleteProfile
 import com.mariomanhique.drip.domain.usecase.LinkAccount
 import com.mariomanhique.drip.domain.usecase.LogoutUser
 import com.mariomanhique.drip.domain.usecase.ObserveDripState
@@ -18,6 +19,7 @@ class AppViewModel(
     observeMessages: ObserveMessages,
     getCurrentAuthUser: GetCurrentAuthUser,
     linkAccount: LinkAccount,
+    private val completeProfile: CompleteProfile,
     private val logoutUser: LogoutUser,
     private val signOut: SignOut,
     private val navigator: Navigator,
@@ -36,6 +38,9 @@ class AppViewModel(
     fun selectTab(tab: Tab) = navigator.selectTab(tab)
     fun back() = navigator.goBack()
     fun consumeMessage() = messenger.consume()
+
+    fun finishProfile(name: String, handle: String, email: String, password: String, onDone: (String?) -> Unit) =
+        completeProfile(name, handle, email, password, onDone)
 
     fun logout() {
         signOut()

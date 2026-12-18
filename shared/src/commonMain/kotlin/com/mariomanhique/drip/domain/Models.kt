@@ -203,10 +203,11 @@ data class Garment(val id: String, val url: String, val slot: String, val at: Lo
 data class Avatar(val id: String, val url: String, val at: Long)
 data class Fit(val id: String, val url: String, val at: Long)
 
-val GARMENT_SLOTS = listOf("outer", "top", "bottom", "shoes")
+val GARMENT_SLOTS = listOf("outer", "top", "bottom", "shoes", "accessory")
 
 data class DripState(
     val currentUserId: String? = null,
+    val needsProfileSetup: Boolean = false,
     val users: List<User> = emptyList(),
     val outfits: List<Outfit> = emptyList(),
     val challenges: List<Challenge> = emptyList(),
@@ -225,6 +226,7 @@ data class DripState(
     val closet: List<Garment> = emptyList(),
     val modelPhoto: String? = null,
     val fits: List<Fit> = emptyList(),
+    val boards: List<Fit> = emptyList(),
     val avatars: List<Avatar> = emptyList(),
     val activityHidden: Boolean = false,
     /** When each chat participant last read the open chat, by user id. */

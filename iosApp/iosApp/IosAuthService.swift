@@ -153,6 +153,16 @@ final class IosAuthService: NSObject, AuthService, ASAuthorizationControllerDele
         }
     }
 
+    func linkEmailPassword(email: String, password: String, onResult: @escaping (String?) -> Void) {
+        guard let user = Auth.auth().currentUser else {
+            onResult("Not signed in")
+            return
+        }
+        user.link(with: EmailAuthProvider.credential(withEmail: email, password: password)) { _, error in
+            onResult(error == nil ? nil : Self.message(error))
+        }
+    }
+
     func signOut() {
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()

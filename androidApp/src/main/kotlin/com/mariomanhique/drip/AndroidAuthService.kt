@@ -80,6 +80,22 @@ class AndroidAuthService(private val appContext: Context) : AuthService {
     override fun signIn(email: String, password: String, onResult: (AuthResult) -> Unit) =
         run(onResult) { auth.signInWithEmailAndPassword(email, password).await().user }
 
+    override fun linkEmailPassword(email: String, password: String, onResult: (String?) -> Unit) {
+        val user = auth.currentUser ?: return onResult("Not signed in")
+        scope.launch {
+            onResult(
+                try {
+                    user.linkWithCredential(com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)).await()
+                    null
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    friendly(e)
+                },
+            )
+        }
+    }
+
     override fun supportsApple() = false
 
     override fun signInWithApple(onResult: (AuthResult) -> Unit) =

@@ -105,6 +105,7 @@ val useCaseModule = module {
     factoryOf(::SignInWithGoogle)
     factoryOf(::SignInWithApple)
     factoryOf(::SendPhoneCode)
+    factoryOf(::CompleteProfile)
     factoryOf(::VerifyPhoneCode)
     factoryOf(::SupportsApple)
     factoryOf(::GetCurrentAuthUser)

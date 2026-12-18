@@ -96,6 +96,8 @@ class InMemoryDripRepository(
         s.copy(users = s.users + user, currentUserId = uid).ok()
     }
 
+    override fun completeProfile(displayName: String, handle: String, onDone: (String?) -> Unit) = onDone(null)
+
     override fun logout() = _state.update { it.copy(currentUserId = null) }
 
     override fun updateProfile(displayName: String, bio: String, interests: Set<Category>, photoUri: String?): String? = mutate { s ->
@@ -213,6 +215,7 @@ class InMemoryDripRepository(
     override fun addGarment(source: String, slot: String, onDone: () -> Unit) = onDone()
     override fun removeGarment(garmentId: String) = Unit
     override fun saveFit(url: String) = Unit
+    override fun saveBoard(uri: String) = Unit
     override fun addAvatar(source: String, face: com.mariomanhique.drip.domain.HeadBox?, onDone: () -> Unit) = onDone()
     override fun selectAvatar(avatar: com.mariomanhique.drip.domain.Avatar) {}
     override fun removeAvatar(avatarId: String, wasActive: Boolean) {}

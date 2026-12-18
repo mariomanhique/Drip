@@ -24,7 +24,7 @@
 - [ ] Release builds: Android signing and ProGuard, iOS archive and bundle ID.
 - [ ] Back up the Firestore data and keep the rollback plan for rules and functions.
 
-### 4. Closed beta (~1-2 weeks)
+### 4. Closed beta (~1-2 weeks) 
 - [ ] TestFlight and Play internal testing with 20-50 people.
 - [ ] Seed challenges and content so the app is not empty on day one.
 - [ ] Fix the top issues found, then submit for review.

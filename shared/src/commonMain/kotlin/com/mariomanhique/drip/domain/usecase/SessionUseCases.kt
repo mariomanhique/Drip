@@ -33,6 +33,19 @@ class LinkAccount(private val repo: DripRepository) {
         repo.linkAccount(uid, email, displayName)
 }
 
+class CompleteProfile(private val repo: DripRepository, private val auth: com.mariomanhique.drip.auth.AuthService) {
+    operator fun invoke(name: String, handle: String, email: String, password: String, onDone: (String?) -> Unit) {
+        if (email.isBlank() && password.isEmpty()) return repo.completeProfile(name, handle, onDone)
+        when {
+            !Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email.trim()) -> return onDone("That email address looks invalid")
+            password.length < 6 -> return onDone("Password must be at least 6 characters")
+        }
+        auth.linkEmailPassword(email.trim(), password) { error ->
+            if (error != null) onDone(error) else repo.completeProfile(name, handle, onDone)
+        }
+    }
+}
+
 class LogoutUser(private val repo: DripRepository) {
     operator fun invoke() = repo.logout()
 }

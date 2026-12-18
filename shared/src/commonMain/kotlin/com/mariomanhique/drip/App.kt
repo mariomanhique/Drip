@@ -123,6 +123,12 @@ private fun AppContent() {
             AuthHost()
             return@DripTheme
         }
+        if (state.needsProfileSetup) {
+            androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                com.mariomanhique.drip.ui.screens.ProfileSetupScreen(vm::finishProfile)
+            }
+            return@DripTheme
+        }
         val badge = state.unreadMessages + state.unreadNotifications
         LaunchedEffect(badge) { com.mariomanhique.drip.ui.setAppBadge(badge) }
         val pendingChat by com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.collectAsStateWithLifecycle()
@@ -228,7 +234,7 @@ private fun AppContent() {
                             is Screen.OutfitDetail -> OutfitDetailScreen(state, screen.outfitId)
                             is Screen.ChallengeDetail -> ChallengeDetailScreen(state, screen.challengeId)
                             is Screen.UserProfile -> ProfileScreen(state, screen.userId)
-                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, screen.duelTargetId)
+                            is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, screen.duelTargetId, screen.photoUri)
                             Screen.EditProfile -> EditProfileScreen(state)
                             is Screen.EditPost -> com.mariomanhique.drip.ui.screens.EditPostScreen(state, screen.outfitId)
                             Screen.Settings -> SettingsScreen()

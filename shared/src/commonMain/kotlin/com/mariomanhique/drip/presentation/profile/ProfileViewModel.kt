@@ -33,6 +33,7 @@ class ProfileViewModel(
     fun removeAvatar(id: String, wasActive: Boolean) = repo.removeAvatar(id, wasActive)
 
     fun saveFit(url: String) = repo.saveFit(url)
+    fun saveBoard(uri: String) = repo.saveBoard(uri)
     fun removeFit(id: String) = removeGarmentUc(id)
     fun tryOn(ids: List<String>, onDone: (String?, String?) -> Unit) = repo.tryOn(ids, onDone)
 

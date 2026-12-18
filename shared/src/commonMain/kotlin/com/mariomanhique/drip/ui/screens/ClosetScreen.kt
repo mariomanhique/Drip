@@ -1,5 +1,13 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.mariomanhique.drip.ui.saveBoardImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
@@ -47,6 +55,12 @@ import com.mariomanhique.drip.ui.LocalPhotoPicker
 import com.mariomanhique.drip.ui.LocalSubjectCutter
 import com.mariomanhique.drip.ui.SectionTitle
 import com.mariomanhique.drip.resources.Res
+import com.mariomanhique.drip.resources.closet_share_board
+import com.mariomanhique.drip.resources.closet_accessory
+import com.mariomanhique.drip.resources.closet_tab_tryons
+import com.mariomanhique.drip.resources.closet_boards_empty
+import com.mariomanhique.drip.resources.closet_save_board
+import com.mariomanhique.drip.resources.closet_reset_layout
 import com.mariomanhique.drip.resources.closet_add
 import com.mariomanhique.drip.resources.closet_bottom
 import com.mariomanhique.drip.resources.closet_add_photo
@@ -77,6 +91,7 @@ private fun slotLabel(slot: String) = stringResource(
         "outer" -> Res.string.closet_outer
         "bottom" -> Res.string.closet_bottom
         "shoes" -> Res.string.closet_shoes
+        "accessory" -> Res.string.closet_accessory
         else -> Res.string.closet_top
     },
 )
@@ -97,6 +112,9 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
     val wornUrls = GARMENT_SLOTS.associateWith { sl -> state.closet.firstOrNull { it.id == worn[sl] }?.url }
+    val poses = remember { mutableStateMapOf<String, BoardPose>() }
+    val boardLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var front by remember { mutableStateOf<String?>(null) }
     val saved = result != null && state.fits.any { it.url == result }
 
     Box(Modifier.fillMaxWidth()) {
@@ -106,11 +124,14 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
         ) {
             SectionTitle(stringResource(Res.string.closet_title))
 
-            Box(Modifier.fillMaxWidth().height(460.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))) {
+            Box(
+                Modifier.fillMaxWidth().height(460.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))
+                    .drawWithContent { boardLayer.record { this@drawWithContent.drawContent() }; drawLayer(boardLayer) },
+            ) {
                 val shown = result
                 if (shown != null) coil3.compose.AsyncImage(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else if (wornUrls.values.all { it == null }) Text(stringResource(Res.string.closet_pick_hint), Modifier.align(Alignment.Center).padding(24.dp), style = MaterialTheme.typography.bodyMedium)
-                else OutfitCollage(wornUrls, Modifier.fillMaxSize().padding(8.dp))
+                else OutfitCollage(wornUrls, poses, front, { front = it }, Modifier.fillMaxSize().padding(8.dp))
                 if (trying) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x88000000)), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         androidx.compose.material3.CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
@@ -122,13 +143,28 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = false, onClick = { result = null; vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Avatars) }, label = { Text(stringResource(if (state.modelPhoto == null) Res.string.closet_add_photo else Res.string.closet_avatars)) }, shape = RoundedCornerShape(50), border = null)
                 if (state.modelPhoto != null) FilterChip(
-                    selected = true, enabled = !trying && worn.isNotEmpty(),
+                    selected = true, enabled = !trying && worn.keys.any { it != "accessory" },
                     onClick = {
                         trying = true; error = null
-                        vm.tryOn(worn.values.toList()) { url, err -> trying = false; if (url != null) result = url else error = err }
+                        vm.tryOn(worn.filterKeys { it != "accessory" }.values.toList()) { url, err -> trying = false; if (url != null) result = url else error = err }
                     },
                     label = { Text(stringResource(Res.string.closet_try_on)) }, shape = RoundedCornerShape(50), border = null,
                 )
+            }
+            if (result == null && wornUrls.values.any { it != null }) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = false, onClick = {
+                    scope.launch {
+                        val uri = saveBoardImage(boardLayer.toImageBitmap())
+                        if (uri != null) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Create(photoUri = uri)) else error = "Could not export board"
+                    }
+                }, label = { Text(stringResource(Res.string.closet_share_board)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = false, onClick = {
+                    scope.launch {
+                        val uri = saveBoardImage(boardLayer.toImageBitmap())
+                        if (uri != null) { vm.saveBoard(uri); tab = "fits" } else error = "Could not export board"
+                    }
+                }, label = { Text(stringResource(Res.string.closet_save_board)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = false, onClick = { poses.clear() }, label = { Text(stringResource(Res.string.closet_reset_layout)) }, shape = RoundedCornerShape(50), border = null)
             }
             if (result != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = saved, enabled = !saved, onClick = { vm.saveFit(result!!) }, label = { Text(stringResource(if (saved) Res.string.closet_saved else Res.string.closet_save_fit)) }, shape = RoundedCornerShape(50), border = null)
@@ -138,16 +174,18 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = tab == "closet", onClick = { tab = "closet" }, label = { Text(stringResource(Res.string.closet_tab_closet)) }, shape = RoundedCornerShape(50), border = null)
                 FilterChip(selected = tab == "fits", onClick = { tab = "fits" }, label = { Text(stringResource(Res.string.closet_tab_fits)) }, shape = RoundedCornerShape(50), border = null)
+                FilterChip(selected = tab == "tryons", onClick = { tab = "tryons" }, label = { Text(stringResource(Res.string.closet_tab_tryons)) }, shape = RoundedCornerShape(50), border = null)
             }
-            if (tab == "fits") {
-                if (state.fits.isEmpty()) Text(stringResource(Res.string.closet_fits_empty))
-                state.fits.chunked(2).forEach { row ->
+            if (tab == "fits" || tab == "tryons") {
+                val list = if (tab == "fits") state.boards else state.fits
+                if (list.isEmpty()) Text(stringResource(if (tab == "fits") Res.string.closet_boards_empty else Res.string.closet_fits_empty))
+                list.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { f ->
                             Box(
                                 Modifier.weight(1f).aspectRatio(0.7f).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))
                                     .combinedClickable(
-                                        onClick = { result = f.url; scope.launch { pageScroll.animateScrollTo(0) } },
+                                        onClick = { if (tab == "tryons") { result = f.url; scope.launch { pageScroll.animateScrollTo(0) } } },
                                         onLongClick = { if (result == f.url) result = null; vm.removeFit(f.id) },
                                     ),
                             ) { coil3.compose.AsyncImage(f.url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -219,21 +257,44 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     }
 }
 
-/** Alta-style collage: the worn garment cut-outs scattered with a slight tilt and a soft shadow. */
+class BoardPose(offX: Float = 0f, offY: Float = 0f, scale: Float = 1f, rot: Float = 0f) {
+    var offX by mutableStateOf(offX)
+    var offY by mutableStateOf(offY)
+    var scale by mutableStateOf(scale)
+    var rot by mutableStateOf(rot)
+}
+
+/** Alta-style collage: garments start scattered with a slight tilt; drag, pinch and rotate to rearrange. */
 @Composable
-private fun OutfitCollage(urls: Map<String, String?>, modifier: Modifier = Modifier) {
-    // slot -> (x, y, width, height) as fractions of the canvas, plus tilt in degrees
+private fun OutfitCollage(urls: Map<String, String?>, poses: MutableMap<String, BoardPose>, front: String?, onFront: (String) -> Unit, modifier: Modifier = Modifier) {
+    // slot -> (x, y, width, height) as fractions of the canvas, plus tilt in degrees.
+    // Top and bottom share one centre axis so they line up like a flat-lay; outer goes beside them.
+    val hasOuter = urls["outer"] != null
+    val cx = if (hasOuter) 0.60f else 0.38f
     val layout = mapOf(
-        "outer" to listOf(0.02f, 0.02f, 0.50f, 0.46f, -6f),
-        "top" to listOf(0.44f, 0.04f, 0.54f, 0.44f, 5f),
-        "bottom" to listOf(0.16f, 0.40f, 0.52f, 0.58f, -3f),
-        "shoes" to listOf(0.58f, 0.64f, 0.40f, 0.32f, 7f),
+        "outer" to listOf(0.02f, 0.04f, 0.38f, 0.50f, -4f),
+        "top" to listOf(cx - 0.25f, 0.02f, 0.50f, 0.44f, 0f),
+        "bottom" to listOf(cx - 0.20f, 0.46f, 0.40f, 0.52f, 0f),
+        "shoes" to listOf(0.62f, 0.66f, 0.36f, 0.30f, 6f),
+        "accessory" to listOf(0.02f, 0.70f, 0.26f, 0.24f, -5f),
     )
     BoxWithConstraints(modifier) {
-        GARMENT_SLOTS.forEach { sl ->
+        (GARMENT_SLOTS.filter { it != front } + listOfNotNull(front)).forEach { sl ->
             val url = urls[sl] ?: return@forEach
             val l = layout.getValue(sl)
-            Box(Modifier.offset(maxWidth * l[0], maxHeight * l[1]).size(maxWidth * l[2], maxHeight * l[3]).rotate(l[4])) {
+            val pose = poses.getOrPut(sl) { BoardPose(rot = l[4]) }
+            Box(
+                Modifier.offset(maxWidth * l[0], maxHeight * l[1]).size(maxWidth * l[2], maxHeight * l[3])
+                    .graphicsLayer { translationX = pose.offX; translationY = pose.offY; scaleX = pose.scale; scaleY = pose.scale; rotationZ = pose.rot }
+                    .pointerInput(sl) {
+                        detectTransformGestures { _, pan, zoom, rotation ->
+                            onFront(sl)
+                            pose.offX += pan.x * pose.scale; pose.offY += pan.y * pose.scale
+                            pose.scale = (pose.scale * zoom).coerceIn(0.3f, 3f)
+                            pose.rot += rotation
+                        }
+                    },
+            ) {
                 coil3.compose.AsyncImage(
                     url, null,
                     Modifier.fillMaxSize().offset(y = 6.dp).blur(8.dp).graphicsLayer { alpha = 0.25f },

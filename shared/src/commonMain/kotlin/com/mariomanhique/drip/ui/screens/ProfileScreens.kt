@@ -264,13 +264,13 @@ private val palettes = listOf(
 private val emojis = listOf("🧥", "👟", "👗", "🕶️", "👔", "🧢", "👜", "⌚", "🧣", "👖", "👕", "🩳", "🏋️", "💼")
 
 @Composable
-fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: String? = null, vm: CreateOutfitViewModel = koinViewModel()) {
+fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: String? = null, initialPhoto: String? = null, vm: CreateOutfitViewModel = koinViewModel()) {
     var caption by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(state.challenges.firstOrNull { it.id == challengeId }?.category ?: Category.STREETWEAR) }
     val palette = palettes.first()
     var emoji by remember { mutableStateOf(emojis.first()) }
     val challenge = state.challenges.firstOrNull { it.id == challengeId }
-    var originalUri by remember { mutableStateOf<String?>(null) }
+    var originalUri by remember { mutableStateOf(initialPhoto) }
     var blurred by remember { mutableStateOf<com.mariomanhique.drip.ui.BlurResult?>(null) }
     var hideFace by remember { mutableStateOf(true) }
     var blurring by remember { mutableStateOf(false) }

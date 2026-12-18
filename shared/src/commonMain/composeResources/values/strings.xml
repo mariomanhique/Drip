@@ -502,4 +502,15 @@
     <string name="auth_verify">Verify</string>
     <string name="auth_change_number">Change number</string>
     <string name="auth_other_methods">Other sign-in options</string>
+    <string name="setup_title">Set up your profile</string>
+    <string name="setup_sub">Pick how people find you. You can add an email and password now or later.</string>
+    <string name="setup_handle">Handle</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_optional">optional</string>
+    <string name="closet_share_board">Share as post</string>
+    <string name="closet_reset_layout">Reset layout</string>
+    <string name="closet_tab_tryons">Try-ons</string>
+    <string name="closet_boards_empty">No saved boards yet. Arrange your clothes and tap Save board.</string>
+    <string name="closet_save_board">Save board</string>
+    <string name="closet_accessory">Accessories</string>
 </resources>

@@ -82,6 +82,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it[intPreferencesKey("locker_limit_min")] = minutes }
     }
 
+    suspend fun resetLocker() {
+        store.edit {
+            it.remove(intPreferencesKey("locker_limit_min"))
+            it.remove(stringPreferencesKey("locker_day"))
+            it.remove(longPreferencesKey("locker_used_ms"))
+            it.remove(intPreferencesKey("locker_extensions"))
+        }
+    }
+
     val lockerUsage: Flow<LockerUsage> = store.data.map {
         LockerUsage(
             day = it[stringPreferencesKey("locker_day")].orEmpty(),

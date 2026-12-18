@@ -23,6 +23,7 @@ interface DripRepository {
     fun login(handle: String, password: String): String?
     fun linkAccount(uid: String, email: String, displayName: String): String?
     fun logout()
+    fun completeProfile(displayName: String, handle: String, onDone: (String?) -> Unit)
     fun updateProfile(displayName: String, bio: String, interests: Set<Category>, photoUri: String? = null): String?
 
     fun toggleFollow(userId: String)
@@ -80,6 +81,8 @@ interface DripRepository {
     fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit)
     /** Persists a generated try-on result into the user's saved fits. */
     fun saveFit(url: String)
+    /** Uploads a closet board image (local [uri]) into the user's saved fits. */
+    fun saveBoard(uri: String)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

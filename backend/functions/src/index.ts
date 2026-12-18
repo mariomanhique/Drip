@@ -917,11 +917,13 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   // Cut-out avatars are transparent PNGs; the model needs an opaque neutral background.
   const person = (await sharp(raw0).flatten({ background: "#f2f2f2" }).jpeg({ quality: 92 }).toBuffer()).toString("base64");
   const ORDER = ["bottom", "top", "outer", "shoes"];
+  const TRYON_SLOTS = new Set(ORDER);
   const items: { slot: string; data: string }[] = [];
   for (const raw of ids) {
     const id = str(raw, "garmentId", 80);
     const snap = await db.doc(`users/${uid}/closet/${id}`).get();
     if (!snap.exists) throw new HttpsError("not-found", "Garment not found");
+    if (!TRYON_SLOTS.has(snap.get("slot") as string)) continue;
     items.push({ slot: snap.get("slot") as string, data: await read(`closet/${uid}/${id}`) });
   }
   items.sort((x, y) => ORDER.indexOf(x.slot) - ORDER.indexOf(y.slot));

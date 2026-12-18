@@ -155,7 +155,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Avatar(u, 48.dp)
+                    OnlineAvatar(u, 48.dp, state.presence[u.id], state.activityHidden)
                     Column(Modifier.weight(1f)) {
                         Text(u.displayName.ifBlank { u.handle }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                         Text("@" + u.handle, maxLines = 1, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -187,7 +187,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Avatar(other, 48.dp)
+                OnlineAvatar(other, 48.dp, state.presence[c.otherId], state.activityHidden)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text((if (c.otherId in favorites) "★ " else "") + other.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
@@ -487,7 +487,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     Modifier.weight(1f).clickable { vm.openProfile(userId) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (other != null) Avatar(other, 36.dp)
+                    if (other != null) OnlineAvatar(other, 36.dp, state.presence[userId], state.activityHidden)
                     Column {
                         Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         PresenceLine(state.presence[userId], state.activityHidden, state.typingAt[userId])
@@ -741,6 +741,23 @@ private val CHAT_WALLPAPERS: List<androidx.compose.ui.graphics.Brush?> = listOf(
     wallpaper(0xFF0F2027, 0xFF2C5364),
     wallpaper(0xFF232526, 0xFF414345),
 )
+
+/** Avatar with a green dot when the person was seen in the last 2 minutes (hidden if I hide my own activity). */
+@Composable
+internal fun OnlineAvatar(user: com.mariomanhique.drip.domain.User, size: androidx.compose.ui.unit.Dp, seenAt: Long?, hidden: Boolean) {
+    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
+    val online = !hidden && seenAt != null && now - seenAt < 120_000
+    Box {
+        Avatar(user, size)
+        if (online) Box(
+            Modifier.align(Alignment.BottomEnd).size(size * 0.28f)
+                .background(MaterialTheme.colorScheme.background, androidx.compose.foundation.shape.CircleShape)
+                .padding(size * 0.04f)
+                .background(androidx.compose.ui.graphics.Color(0xFF34C759), androidx.compose.foundation.shape.CircleShape),
+        )
+    }
+}
 
 @Composable
 internal fun PresenceLine(seenAt: Long?, hidden: Boolean, typingAt: Long? = null) {

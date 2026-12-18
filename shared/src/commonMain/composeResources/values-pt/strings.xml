@@ -500,4 +500,15 @@
     <string name="auth_verify">Verificar</string>
     <string name="auth_change_number">Mudar número</string>
     <string name="auth_other_methods">Outras opções de início de sessão</string>
+    <string name="setup_title">Configura o teu perfil</string>
+    <string name="setup_sub">Escolhe como te encontram. Podes juntar email e palavra-passe agora ou mais tarde.</string>
+    <string name="setup_handle">Utilizador</string>
+    <string name="setup_continue">Continuar</string>
+    <string name="setup_optional">opcional</string>
+    <string name="closet_share_board">Partilhar como post</string>
+    <string name="closet_reset_layout">Repor disposição</string>
+    <string name="closet_tab_tryons">Experimentar</string>
+    <string name="closet_boards_empty">Ainda sem boards guardados. Organiza a roupa e toca em Guardar board.</string>
+    <string name="closet_save_board">Guardar board</string>
+    <string name="closet_accessory">Acessórios</string>
 </resources>
