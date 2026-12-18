@@ -47,6 +47,23 @@ class SignInWithApple(private val auth: AuthService) {
     }
 }
 
+class SendPhoneCode(private val auth: AuthService) {
+    operator fun invoke(phone: String, onResult: (String?) -> Unit): String? {
+        val p = phone.filter { it.isDigit() || it == '+' }
+        if (!p.startsWith("+") || p.count { it.isDigit() } < 8) return "Enter your number with country code, e.g. +351912345678"
+        auth.sendPhoneCode(p, onResult)
+        return null
+    }
+}
+
+class VerifyPhoneCode(private val auth: AuthService) {
+    operator fun invoke(code: String, onResult: (AuthResult) -> Unit): String? {
+        if (code.trim().length < 6) return "Enter the 6-digit code"
+        auth.verifyPhoneCode(code.trim(), onResult)
+        return null
+    }
+}
+
 class SupportsApple(private val auth: AuthService) {
     operator fun invoke(): Boolean = auth.supportsApple()
 }

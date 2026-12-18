@@ -219,7 +219,7 @@ class InMemoryDripRepository(
     override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) = onDone(null, "Unavailable")
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = onDone()
     override fun markConversationRead(userId: String) = Unit
-    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) = Unit
+    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: com.mariomanhique.drip.domain.StoryAudience) = Unit
     override fun markStoryViewed(storyId: String) = Unit
     override fun deleteStory(storyId: String) = Unit
 

@@ -125,6 +125,34 @@ final class IosAuthService: NSObject, AuthService, ASAuthorizationControllerDele
         }
     }
 
+    private var verificationID: String?
+
+    func sendPhoneCode(phone: String, onResult: @escaping (String?) -> Void) {
+        PhoneAuthProvider.provider().verifyPhoneNumber(phone, uiDelegate: nil) { id, error in
+            if let id {
+                self.verificationID = id
+                onResult(nil)
+            } else {
+                onResult(Self.message(error))
+            }
+        }
+    }
+
+    func verifyPhoneCode(code: String, onResult: @escaping (AuthResult) -> Void) {
+        guard let id = verificationID else {
+            onResult(AuthResult(user: nil, error: "Request a new code"))
+            return
+        }
+        let credential = PhoneAuthProvider.provider().credential(withVerificationID: id, verificationCode: code)
+        Auth.auth().signIn(with: credential) { result, error in
+            if let user = result?.user {
+                onResult(AuthResult(user: Self.map(user), error: nil))
+            } else {
+                onResult(AuthResult(user: nil, error: Self.message(error)))
+            }
+        }
+    }
+
     func signOut() {
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
@@ -142,6 +170,9 @@ final class IosAuthService: NSObject, AuthService, ASAuthorizationControllerDele
         case .weakPassword: return "Password is too weak (min 6 characters)"
         case .wrongPassword, .invalidCredential, .userNotFound: return "Wrong email or password"
         case .networkError: return "No connection, try again"
+        case .invalidPhoneNumber: return "That phone number looks invalid"
+        case .invalidVerificationCode, .sessionExpired: return "Wrong or expired code"
+        case .quotaExceeded: return "SMS limit reached, try later"
         case .tooManyRequests: return "Too many attempts, try later"
         default: return error.localizedDescription
         }

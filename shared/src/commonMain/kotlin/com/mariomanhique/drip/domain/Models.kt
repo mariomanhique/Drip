@@ -171,7 +171,17 @@ data class Story(
     val durationMs: Long = 0,
     val thumbUri: String? = null,
     val caption: String = "",
+    val audience: String = AUDIENCE_EVERYONE,
+    val allowedIds: List<String> = emptyList(),
 )
+
+const val AUDIENCE_EVERYONE = "everyone"
+const val AUDIENCE_FOLLOWERS = "followers"
+const val AUDIENCE_MUTUAL = "mutual"
+const val AUDIENCE_CUSTOM = "custom"
+
+/** Who may see a story being posted; [picked] is only used for [AUDIENCE_CUSTOM]. */
+data class StoryAudience(val mode: String = AUDIENCE_EVERYONE, val picked: Set<String> = emptySet())
 
 data class Conversation(
     val otherId: String,
@@ -234,12 +244,17 @@ data class DripState(
     /** Active stories grouped per author: own first, then people I follow with unseen ones first. */
     fun storyGroups(now: Long): List<Pair<String, List<Story>>> {
         val me = currentUserId ?: return emptyList()
-        val groups = stories.filter { it.expiresAt > now && !isBlocked(it.authorId) && (it.authorId == me || isFollowing(it.authorId)) }
+        val groups = stories.filter { it.expiresAt > now && !isBlocked(it.authorId) && (it.authorId == me || canSeeStory(it, me)) }
             .groupBy { it.authorId }.mapValues { (_, l) -> l.sortedBy { it.createdAt } }
         return groups.toList().sortedWith(
             compareBy<Pair<String, List<Story>>> { it.first != me }.thenBy { it.second.all { s -> s.seen } }
                 .thenByDescending { it.second.last().createdAt },
         )
+    }
+
+    private fun canSeeStory(s: Story, me: String): Boolean = when (s.audience) {
+        AUDIENCE_MUTUAL, AUDIENCE_CUSTOM -> me in s.allowedIds
+        else -> isFollowing(s.authorId)
     }
 
     fun outfit(id: String): Outfit? = outfits.firstOrNull { it.id == id }

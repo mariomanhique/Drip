@@ -16,6 +16,10 @@ interface AuthService {
     fun signInWithGoogle(onResult: (AuthResult) -> Unit)
     fun supportsApple(): Boolean
     fun signInWithApple(onResult: (AuthResult) -> Unit)
+    /** Texts an SMS code to [phone] (E.164). [onResult] gets null once sent, or an error. */
+    fun sendPhoneCode(phone: String, onResult: (String?) -> Unit)
+    /** Completes the sign-in started by [sendPhoneCode]. Android may also finish it automatically via SMS retrieval. */
+    fun verifyPhoneCode(code: String, onResult: (AuthResult) -> Unit)
     fun signOut()
 }
 
@@ -29,5 +33,7 @@ object NoAuthService : AuthService {
     override fun signInWithGoogle(onResult: (AuthResult) -> Unit) = onResult(AuthResult(null, "Sign-in unavailable"))
     override fun supportsApple() = false
     override fun signInWithApple(onResult: (AuthResult) -> Unit) = onResult(AuthResult(null, "Sign-in unavailable"))
+    override fun sendPhoneCode(phone: String, onResult: (String?) -> Unit) = onResult("Sign-in unavailable")
+    override fun verifyPhoneCode(code: String, onResult: (AuthResult) -> Unit) = onResult(AuthResult(null, "Sign-in unavailable"))
     override fun signOut() {}
 }

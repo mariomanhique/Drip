@@ -7,6 +7,8 @@ import com.mariomanhique.drip.auth.AuthResult
 import com.mariomanhique.drip.domain.usecase.LinkAccount
 import com.mariomanhique.drip.domain.usecase.LoginUser
 import com.mariomanhique.drip.domain.usecase.RegisterUser
+import com.mariomanhique.drip.domain.usecase.SendPhoneCode
+import com.mariomanhique.drip.domain.usecase.VerifyPhoneCode
 import com.mariomanhique.drip.domain.usecase.SignInWithApple
 import com.mariomanhique.drip.domain.usecase.SignInWithEmail
 import com.mariomanhique.drip.domain.usecase.SignInWithGoogle
@@ -21,6 +23,8 @@ class AuthViewModel(
     private val signInWithEmail: SignInWithEmail,
     private val signInWithGoogle: SignInWithGoogle,
     private val signInWithApple: SignInWithApple,
+    private val sendPhoneCode: SendPhoneCode,
+    private val verifyPhoneCode: VerifyPhoneCode,
     private val linkAccount: LinkAccount,
     private val registerUser: RegisterUser,
     private val loginUser: LoginUser,
@@ -66,6 +70,27 @@ class AuthViewModel(
         val error = signInWithApple(registering, ageConfirmed, ::onAuth)
         if (error != null) { busy = false; toast(error) }
     }
+
+    var codeSent by mutableStateOf(false)
+        private set
+
+    fun sendCode(phone: String, registering: Boolean, ageConfirmed: Boolean) {
+        if (registering && !ageConfirmed) { toast("You must be 13 or older to use Drip"); return }
+        busy = true
+        val error = sendPhoneCode(phone) { err ->
+            busy = false
+            if (err == null) codeSent = true else toast(err)
+        }
+        if (error != null) { busy = false; toast(error) }
+    }
+
+    fun verifyCode(code: String) {
+        busy = true
+        val error = verifyPhoneCode(code, ::onAuth)
+        if (error != null) { busy = false; toast(error) }
+    }
+
+    fun changeNumber() { codeSent = false }
 
     fun register(name: String, handle: String, password: String, ageConfirmed: Boolean) =
         notify(registerUser(name, handle, password, ageConfirmed))

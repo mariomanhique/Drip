@@ -18,7 +18,11 @@ import com.mariomanhique.drip.domain.Fit
 import com.mariomanhique.drip.domain.Garment
 import com.mariomanhique.drip.domain.Battle
 import com.mariomanhique.drip.domain.Rules
+import com.mariomanhique.drip.domain.AUDIENCE_CUSTOM
+import com.mariomanhique.drip.domain.AUDIENCE_EVERYONE
+import com.mariomanhique.drip.domain.AUDIENCE_MUTUAL
 import com.mariomanhique.drip.domain.Story
+import com.mariomanhique.drip.domain.StoryAudience
 import com.mariomanhique.drip.domain.BattleStatus
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.Challenge
@@ -438,6 +442,7 @@ class RemoteDripRepository(
                 d.id, d.data.str("authorId").orEmpty(), url, d.data.long("createdAt") ?: nowMs(), d.data.long("expiresAt") ?: 0,
                 viewers[d.id].orEmpty().filter { it != uid }, d.id in seenIds,
                 d.data.str("mediaType") == "video", d.data.long("durationMs") ?: 0, d.data.str("thumbUrl"), d.data.str("caption").orEmpty(),
+                d.data.str("audience") ?: AUDIENCE_EVERYONE, d.data.strings("allowedIds"),
             )
         }
 
@@ -617,15 +622,25 @@ class RemoteDripRepository(
         }, merge = true)
     }
 
-    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) {
+    override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: StoryAudience) {
         val uid = me ?: return
         val id = "s_${uid}_${nowMs()}"
+        val follows = state.value.follows
+        val allowed = when (audience.mode) {
+            AUDIENCE_MUTUAL -> follows.filter { it.second == uid && (uid to it.first) in follows }.map { it.first }
+            AUDIENCE_CUSTOM -> audience.picked.toList()
+            else -> emptyList()
+        }
         val publish = { url: String, thumbUrl: String? ->
             write("stories/$id", buildJsonObject {
                 put("authorId", uid)
                 put("photoUrl", url)
                 if (thumbUrl != null) put("thumbUrl", thumbUrl)
                 put("mediaType", if (isVideo) "video" else "image")
+                put("audience", audience.mode)
+                if (audience.mode == AUDIENCE_CUSTOM || audience.mode == AUDIENCE_MUTUAL) {
+                    putJsonArray("allowedIds") { allowed.forEach { add(JsonPrimitive(it)) } }
+                }
                 put("durationMs", durationMs)
                 if (caption.isNotBlank()) put("caption", caption.trim().take(200))
                 put("createdAt", SERVER_TIME)

@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,27 +85,48 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     var pendingTrim by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var trimming by remember { mutableStateOf(false) }
     var pendingPost by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
+    val audience = remember { mutableStateOf(com.mariomanhique.drip.domain.StoryAudience()) }
+    val storiesEnabled by org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>().storiesEnabled.collectAsState(true)
+    if (!storiesEnabled) return
+    val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
+    val cropScope = androidx.compose.runtime.rememberCoroutineScope()
+    var cropping by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     val onPicked: (com.mariomanhique.drip.ui.PickedMedia) -> Unit = { m ->
-        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m else pendingPost = m
+        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m
+        else if (!m.isVideo && blurrer != null) cropping = m
+        else pendingPost = m
+    }
+    cropping?.let { m ->
+        com.mariomanhique.drip.ui.CropDialog(m.uri, { cropping = null }) { l, t, r, b ->
+            cropping = null
+            cropScope.launch {
+                val out = blurrer?.crop(m.uri, l, t, r, b)
+                pendingPost = if (out != null) m.copy(uri = out, thumbUri = null) else m
+            }
+        }
     }
     pendingPost?.let { media ->
         CaptionDialog(
             media = media,
             onCancel = { pendingPost = null },
-            onConfirm = { caption -> pendingPost = null; vm.post(media, caption) },
+            onConfirm = { caption -> pendingPost = null; vm.post(media, caption, audience.value) },
+            state = state,
+            audience = audience,
         )
     }
     pendingTrim?.let { media ->
         TrimDialog(
             media = media,
             busy = trimming,
+            state = state,
+            audience = audience,
             onCancel = { if (!trimming) pendingTrim = null },
             onConfirm = { start, end, caption ->
                 trimming = true
                 picker.trimVideo(media, start, end) { result ->
                     trimming = false
                     pendingTrim = null
-                    if (result != null) vm.post(result, caption)
+                    if (result != null) vm.post(result, caption, audience.value)
                 }
             },
         )
@@ -305,6 +328,8 @@ private fun TrimDialog(
     busy: Boolean,
     onCancel: () -> Unit,
     onConfirm: (startMs: Long, endMs: Long, caption: String) -> Unit,
+    state: DripState,
+    audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>,
 ) {
     val picker = LocalPhotoPicker.current
     val total = media.durationMs.coerceAtLeast(1L)
@@ -395,6 +420,7 @@ private fun TrimDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(Res.string.trim_hint, fmt(total)), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
+            AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -428,6 +454,8 @@ internal fun CaptionDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     onCancel: () -> Unit,
     onConfirm: (String) -> Unit,
+    state: DripState? = null,
+    audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>? = null,
 ) {
     var text by remember { mutableStateOf("") }
     com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
@@ -440,6 +468,7 @@ internal fun CaptionDialog(
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            if (state != null && audience != null) AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

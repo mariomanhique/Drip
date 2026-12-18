@@ -49,7 +49,7 @@ class SetCommentsDisabled(private val repo: DripRepository) {
 }
 
 class PostStory(private val repo: DripRepository) {
-    operator fun invoke(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String) = repo.postStory(mediaUri, isVideo, durationMs, thumbUri, caption)
+    operator fun invoke(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: com.mariomanhique.drip.domain.StoryAudience = com.mariomanhique.drip.domain.StoryAudience()) = repo.postStory(mediaUri, isVideo, durationMs, thumbUri, caption, audience)
 }
 
 class MarkStoryViewed(private val repo: DripRepository) {

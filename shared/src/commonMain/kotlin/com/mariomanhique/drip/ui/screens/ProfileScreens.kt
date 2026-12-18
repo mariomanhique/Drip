@@ -366,7 +366,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var deleteFailed by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 8.dp + com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
         MenuRow(stringResource(Res.string.language), trailing = if (langOpen) "▴" else "▾") { langOpen = !langOpen }
         if (langOpen) FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.mariomanhique.drip.data.local.AppLanguage.entries.forEach { option ->
@@ -392,6 +392,28 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                 Text(stringResource(Res.string.hide_activity_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             androidx.compose.material3.Switch(hidden, { vm.setActivityHidden(it) })
+        }
+        val storiesOn by vm.storiesEnabled.collectAsStateWithLifecycle()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.stories_show), fontSize = 16.sp)
+                Text(stringResource(Res.string.stories_show_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.Switch(storiesOn, { vm.setStoriesEnabled(it) })
+        }
+        val lockerLimit by vm.lockerLimit.collectAsStateWithLifecycle()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(stringResource(Res.string.locker_setting), fontSize = 16.sp)
+            Text(stringResource(Res.string.locker_setting_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 15, 30, 60, 120).forEach { m ->
+                    androidx.compose.material3.FilterChip(
+                        selected = lockerLimit == m,
+                        onClick = { vm.setLockerLimit(m) },
+                        label = { Text(if (m == 0) stringResource(Res.string.locker_off) else "${m}m") },
+                    )
+                }
+            }
         }
         val paused by vm.paused.collectAsStateWithLifecycle()
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

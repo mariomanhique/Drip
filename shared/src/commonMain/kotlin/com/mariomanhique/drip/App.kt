@@ -253,6 +253,7 @@ private fun AppContent() {
                 }
             }
             com.mariomanhique.drip.ui.FullscreenOverlayHost()
+            if (state.currentUserId != null) com.mariomanhique.drip.ui.DripLocker(org.koin.compose.koinInject())
         }
     }
 }

@@ -31,6 +31,12 @@ class SettingsViewModel(
     val paused = repo.state.map { it.currentUser?.paused == true }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     fun setPaused(paused: Boolean) = repo.setPaused(paused)
 
+    val storiesEnabled = settings.storiesEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    fun setStoriesEnabled(on: Boolean) { viewModelScope.launch { settings.setStoriesEnabled(on) } }
+
+    val lockerLimit = settings.lockerLimitMin.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    fun setLockerLimit(min: Int) { viewModelScope.launch { settings.setLockerLimit(min) } }
+
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { settings.setLanguage(language) }
     }

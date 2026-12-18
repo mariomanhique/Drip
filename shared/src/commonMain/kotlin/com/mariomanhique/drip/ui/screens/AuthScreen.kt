@@ -41,6 +41,9 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var phoneMode by rememberSaveable { mutableStateOf(false) }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("") }
     val ageOk = true
     val busy = vm.busy
 
@@ -53,6 +56,35 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
             stringResource(Res.string.auth_tagline),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (phoneMode) {
+            if (!vm.codeSent) {
+                OutlinedTextField(
+                    phone, { phone = it }, label = { Text(stringResource(Res.string.auth_phone)) },
+                    placeholder = { Text("+351 912 345 678") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Text(stringResource(Res.string.auth_code_sent, phone), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(Res.string.auth_code)) },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            vm.message?.let { Text(localizeMessage(it), color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+            Button(
+                enabled = !busy,
+                onClick = {
+                    vm.consumeMessage()
+                    if (vm.codeSent) vm.verifyCode(code) else vm.sendCode(phone, registering, ageOk)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(if (busy) Res.string.auth_wait else if (vm.codeSent) Res.string.auth_verify else Res.string.auth_send_code)) }
+            if (vm.codeSent) TextButton({ vm.consumeMessage(); code = ""; vm.changeNumber() }) { Text(stringResource(Res.string.auth_change_number)) }
+            TextButton({ vm.consumeMessage(); vm.changeNumber(); phoneMode = false }) { Text(stringResource(Res.string.auth_other_methods)) }
+            return@Column
+        }
         if (registering) {
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.auth_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
@@ -86,6 +118,11 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
             onClick = { vm.consumeMessage(); vm.signInGoogle(registering, ageOk) },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(Res.string.auth_google)) }
+        OutlinedButton(
+            enabled = !busy,
+            onClick = { vm.consumeMessage(); phoneMode = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(Res.string.auth_phone_continue)) }
         if (vm.appleSupported) {
             OutlinedButton(
                 enabled = !busy,

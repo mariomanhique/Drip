@@ -101,6 +101,63 @@ class AndroidAuthService(private val appContext: Context) : AuthService {
         auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
     }
 
+    private var verificationId: String? = null
+    private var resendToken: com.google.firebase.auth.PhoneAuthProvider.ForceResendingToken? = null
+
+    override fun sendPhoneCode(phone: String, onResult: (String?) -> Unit) {
+        val host = activity.get() ?: return onResult("Screen not ready, try again")
+        val callbacks = object : com.google.firebase.auth.PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
+                // Instant verification or SMS auto-retrieval: used when the user confirms.
+                autoCredential = credential
+            }
+            override fun onVerificationFailed(e: com.google.firebase.FirebaseException) {
+                onResult(phoneError(e))
+            }
+            override fun onCodeSent(id: String, token: com.google.firebase.auth.PhoneAuthProvider.ForceResendingToken) {
+                verificationId = id
+                resendToken = token
+                onResult(null)
+            }
+        }
+        val options = com.google.firebase.auth.PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(phone)
+            .setTimeout(60L, java.util.concurrent.TimeUnit.SECONDS)
+            .setActivity(host)
+            .setCallbacks(callbacks)
+            .build()
+        com.google.firebase.auth.PhoneAuthProvider.verifyPhoneNumber(options)
+    }
+
+    private var autoCredential: com.google.firebase.auth.PhoneAuthCredential? = null
+
+    private fun phoneError(e: Exception): String = when (e) {
+        is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+            if (e.errorCode == "ERROR_INVALID_PHONE_NUMBER") "That phone number looks invalid" else "Wrong or expired code"
+        is com.google.firebase.FirebaseTooManyRequestsException -> "Too many attempts, try later"
+        else -> e.message ?: "Phone sign-in failed"
+    }
+
+    private fun signInPhone(credential: com.google.firebase.auth.PhoneAuthCredential, onResult: (AuthResult) -> Unit) {
+        scope.launch {
+            onResult(
+                try {
+                    AuthResult(auth.signInWithCredential(credential).await().user?.toAuthUser(), null)
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AuthResult(null, phoneError(e))
+                },
+            )
+        }
+    }
+
+    override fun verifyPhoneCode(code: String, onResult: (AuthResult) -> Unit) {
+        val id = verificationId ?: return onResult(AuthResult(null, "Request a new code"))
+        val auto = autoCredential?.takeIf { it.smsCode == null || it.smsCode == code }
+        signInPhone(auto ?: com.google.firebase.auth.PhoneAuthProvider.getCredential(id, code), onResult)
+    }
+
     override fun signOut() {
         auth.signOut()
         scope.launch { runCatching { CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest()) } }

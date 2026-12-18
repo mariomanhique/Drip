@@ -3,6 +3,8 @@ package com.mariomanhique.drip.data.local
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -23,6 +25,11 @@ expect fun platformSettingsPath(scope: Scope): String
 
 /** Applies the language to the platform locale so resources resolve in it. */
 expect fun applyPlatformLanguage(tag: String?)
+
+data class LockerUsage(val day: String = "", val usedMs: Long = 0, val extensions: Int = 0)
+
+const val LOCKER_EXTENSION_MIN = 10
+const val LOCKER_MAX_EXTENSIONS = 3
 
 class SettingsStore(private val store: DataStore<Preferences>) {
     private val languageKey = stringPreferencesKey("language")
@@ -58,6 +65,51 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { prefs ->
             val cur = prefs[stringPreferencesKey("favorite_chats")]?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
             prefs[stringPreferencesKey("favorite_chats")] = (if (id in cur) cur - id else cur + id).joinToString(",")
+        }
+    }
+
+    /** When false the Stories row is hidden, so nobody's stories are shown. */
+    val storiesEnabled: Flow<Boolean> = store.data.map { it[booleanPreferencesKey("stories_enabled")] ?: true }
+
+    suspend fun setStoriesEnabled(enabled: Boolean) {
+        store.edit { it[booleanPreferencesKey("stories_enabled")] = enabled }
+    }
+
+    /** Daily screen-time limit in minutes; 0 means the locker is off. */
+    val lockerLimitMin: Flow<Int> = store.data.map { it[intPreferencesKey("locker_limit_min")] ?: 0 }
+
+    suspend fun setLockerLimit(minutes: Int) {
+        store.edit { it[intPreferencesKey("locker_limit_min")] = minutes }
+    }
+
+    val lockerUsage: Flow<LockerUsage> = store.data.map {
+        LockerUsage(
+            day = it[stringPreferencesKey("locker_day")].orEmpty(),
+            usedMs = it[longPreferencesKey("locker_used_ms")] ?: 0L,
+            extensions = it[intPreferencesKey("locker_extensions")] ?: 0,
+        )
+    }
+
+    /** Adds foreground time to [day]; a new day starts from zero with no extensions. */
+    suspend fun addLockerUsage(day: String, deltaMs: Long) {
+        store.edit { prefs ->
+            if (prefs[stringPreferencesKey("locker_day")] != day) {
+                prefs[stringPreferencesKey("locker_day")] = day
+                prefs[longPreferencesKey("locker_used_ms")] = 0L
+                prefs[intPreferencesKey("locker_extensions")] = 0
+            }
+            prefs[longPreferencesKey("locker_used_ms")] = (prefs[longPreferencesKey("locker_used_ms")] ?: 0L) + deltaMs
+        }
+    }
+
+    suspend fun addLockerExtension(day: String) {
+        store.edit { prefs ->
+            if (prefs[stringPreferencesKey("locker_day")] != day) {
+                prefs[stringPreferencesKey("locker_day")] = day
+                prefs[longPreferencesKey("locker_used_ms")] = 0L
+                prefs[intPreferencesKey("locker_extensions")] = 0
+            }
+            prefs[intPreferencesKey("locker_extensions")] = (prefs[intPreferencesKey("locker_extensions")] ?: 0) + 1
         }
     }
 

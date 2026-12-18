@@ -85,7 +85,7 @@ interface DripRepository {
     fun setActivityHidden(hidden: Boolean)
     fun setPaused(paused: Boolean)
     fun refresh()
-    fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String)
+    fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: com.mariomanhique.drip.domain.StoryAudience = com.mariomanhique.drip.domain.StoryAudience())
     fun markStoryViewed(storyId: String)
     fun deleteStory(storyId: String)
     fun editCaption(outfitId: String, caption: String)
