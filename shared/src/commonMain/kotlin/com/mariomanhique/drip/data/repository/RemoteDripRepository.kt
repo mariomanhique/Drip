@@ -867,13 +867,16 @@ class RemoteDripRepository(
         }
     }
 
-    override fun addAvatar(source: String, onDone: () -> Unit) {
+    override fun addAvatar(source: String, face: com.mariomanhique.drip.domain.HeadBox?, onDone: () -> Unit) {
         val uid = me ?: run { onDone(); return }
         val id = "a_${nowMs()}_${Random.nextInt(1000, 9999)}"
         backend.upload("closet/$uid/$id", source) { url, error ->
             if (url == null) fail(error ?: "Photo upload failed")
             else {
-                write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "avatar"); put("at", nowMs()) })
+                write("users/$uid/closet/$id", buildJsonObject {
+                    put("url", url); put("slot", "avatar"); put("at", nowMs())
+                    if (face != null) put("face", buildJsonObject { put("l", face.left); put("t", face.top); put("r", face.right); put("b", face.bottom) })
+                })
                 // The first avatar becomes the active one.
                 if (_state.value.modelPhoto == null) selectAvatar(Avatar(id, url, nowMs()))
             }

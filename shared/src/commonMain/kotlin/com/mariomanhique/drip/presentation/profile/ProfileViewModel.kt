@@ -28,7 +28,7 @@ class ProfileViewModel(
 
     fun removeGarment(id: String) = removeGarmentUc(id)
 
-    fun addAvatar(source: String, onDone: () -> Unit) = repo.addAvatar(source, onDone)
+    fun addAvatar(source: String, face: com.mariomanhique.drip.domain.HeadBox?, onDone: () -> Unit) = repo.addAvatar(source, face, onDone)
     fun selectAvatar(avatar: com.mariomanhique.drip.domain.Avatar) = repo.selectAvatar(avatar)
     fun removeAvatar(id: String, wasActive: Boolean) = repo.removeAvatar(id, wasActive)
 

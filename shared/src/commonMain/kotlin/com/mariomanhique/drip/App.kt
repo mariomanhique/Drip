@@ -81,6 +81,7 @@ fun App(
     photoPicker: PhotoPicker = PhotoPicker { it(null) },
     faceBlurrer: com.mariomanhique.drip.ui.FaceBlurrer? = null,
     subjectCutter: com.mariomanhique.drip.ui.SubjectCutter? = null,
+    avatarChecker: com.mariomanhique.drip.ui.AvatarChecker? = null,
     voiceTools: com.mariomanhique.drip.ui.VoiceTools = object : com.mariomanhique.drip.ui.VoiceTools {},
     iosStyle: Boolean = false,
     nativeTabBar: NativeTabBar? = null,
@@ -91,6 +92,7 @@ fun App(
         com.mariomanhique.drip.ui.LocalVoiceTools provides voiceTools,
         com.mariomanhique.drip.ui.LocalFaceBlurrer provides faceBlurrer,
         com.mariomanhique.drip.ui.LocalSubjectCutter provides subjectCutter,
+        com.mariomanhique.drip.ui.LocalAvatarChecker provides avatarChecker,
         com.mariomanhique.drip.ui.LocalIosStyle provides iosStyle,
         com.mariomanhique.drip.ui.LocalNativeTabBar provides nativeTabBar,
     ) {
