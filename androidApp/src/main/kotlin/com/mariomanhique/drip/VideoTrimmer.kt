@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 object VideoTrimmer {
     /** Trim + re-encode to 720p H.264 for clips too big to upload as-is. Must be called on the main thread. */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun transcode(context: android.content.Context, dir: File, source: String, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) {
+    fun transcode(context: android.content.Context, dir: File, source: String, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, onDone: (PickedMedia?) -> Unit) {
         val out = File(dir, "story_${System.currentTimeMillis()}.mp4")
         val item = androidx.media3.common.MediaItem.Builder()
             .setUri(source)
@@ -23,8 +23,12 @@ object VideoTrimmer {
                 androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionMs(startMs).setEndPositionMs(endMs).build(),
             ).build()
+        val videoEffects = buildList<androidx.media3.common.Effect> {
+            if (crop != null) add(androidx.media3.effect.Crop(crop.l * 2 - 1, crop.r * 2 - 1, 1 - crop.b * 2, 1 - crop.t * 2))
+            add(androidx.media3.effect.Presentation.createForHeight(720))
+        }
         val edited = androidx.media3.transformer.EditedMediaItem.Builder(item)
-            .setEffects(androidx.media3.transformer.Effects(emptyList(), listOf(androidx.media3.effect.Presentation.createForHeight(720))))
+            .setEffects(androidx.media3.transformer.Effects(emptyList(), videoEffects))
             .build()
         val transformer = androidx.media3.transformer.Transformer.Builder(context)
             .setVideoMimeType(androidx.media3.common.MimeTypes.VIDEO_H264)

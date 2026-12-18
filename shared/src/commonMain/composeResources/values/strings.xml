@@ -349,6 +349,8 @@
     <string name="start">Start</string>
     <string name="showdown_confirm">Start a showdown with a random opponent? Your outfit joins the matchmaking queue, the photo gets locked, and each outfit can only have one showdown.</string>
     <string name="reactors_title">Gave Fire</string>
+    <string name="crop_use_video">Use crop</string>
+    <string name="video_crop">Crop</string>
     <string name="crop_free">Free</string>
     <string name="crop_use">Use photo</string>
     <string name="challenge_ends_in">⏳ Ends in %1$s</string>

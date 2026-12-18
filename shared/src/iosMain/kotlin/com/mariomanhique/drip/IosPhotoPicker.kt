@@ -3,6 +3,22 @@ package com.mariomanhique.drip
 import com.mariomanhique.drip.ui.PhotoPicker
 import com.mariomanhique.drip.ui.PickedMedia
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVAssetExportPresetHighestQuality
+import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.AVMutableVideoComposition
+import platform.AVFoundation.AVMutableVideoCompositionInstruction
+import platform.AVFoundation.AVMutableVideoCompositionLayerInstruction
+import platform.AVFoundation.tracksWithMediaType
+import platform.AVFoundation.videoComposition
+import platform.AVFoundation.preferredTransform
+import platform.AVFoundation.naturalSize
+import platform.CoreGraphics.CGAffineTransformConcat
+import platform.CoreGraphics.CGAffineTransformMakeTranslation
+import platform.CoreGraphics.CGRectApplyAffineTransform
+import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
+import kotlinx.cinterop.useContents
 import platform.AVFoundation.AVAssetExportSession
 import platform.AVFoundation.AVAssetExportPresetPassthrough
 import platform.AVFoundation.AVAssetExportPreset1280x720
@@ -158,7 +174,7 @@ object IosPhotoPicker : PhotoPicker {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) {
+    override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, onDone: (PickedMedia?) -> Unit) {
         val src = NSURL.URLWithString(media.uri)
         val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String)
         if (src == null || dir == null) return onDone(null)
@@ -166,9 +182,15 @@ object IosPhotoPicker : PhotoPicker {
         val path = "$dir/story_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.${if (mov) "mov" else "mp4"}"
         val dest = NSURL.fileURLWithPath(path)
         val estimated = media.sizeBytes * (endMs - startMs) / media.durationMs.coerceAtLeast(1L)
-        val preset = if (estimated > 35L * 1024 * 1024) AVAssetExportPreset1280x720 else AVAssetExportPresetPassthrough
-        val session = AVAssetExportSession.exportSessionWithAsset(AVURLAsset.URLAssetWithURL(src, null), preset)
+        val preset = when {
+            estimated > 35L * 1024 * 1024 -> AVAssetExportPreset1280x720
+            crop != null -> AVAssetExportPresetHighestQuality
+            else -> AVAssetExportPresetPassthrough
+        }
+        val srcAsset = AVURLAsset.URLAssetWithURL(src, null)
+        val session = AVAssetExportSession.exportSessionWithAsset(srcAsset, preset)
         if (session == null) return onDone(null)
+        if (crop != null) cropComposition(srcAsset, crop)?.let { session.videoComposition = it }
         session.outputURL = dest
         session.outputFileType = if (mov) AVFileTypeQuickTimeMovie else AVFileTypeMPEG4
         session.timeRange = CMTimeRangeMake(CMTimeMake(startMs, 1000), CMTimeMake(endMs - startMs, 1000))
@@ -186,6 +208,28 @@ object IosPhotoPicker : PhotoPicker {
                 PickedMedia(dest.absoluteString ?: path, true, (seconds * 1000).toLong(), size, thumb)
             } else null
             dispatch_async(dispatch_get_main_queue()) { onDone(result) }
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun cropComposition(asset: AVURLAsset, crop: com.mariomanhique.drip.ui.VideoCrop): AVMutableVideoComposition? {
+        val track = asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: return null
+        val pt = track.preferredTransform
+        val shown = CGRectApplyAffineTransform(CGRectMake(0.0, 0.0, track.naturalSize.useContents { width }, track.naturalSize.useContents { height }), pt)
+        val w = shown.useContents { kotlin.math.abs(size.width) }
+        val h = shown.useContents { kotlin.math.abs(size.height) }
+        val cw = (((crop.r - crop.l) * w).toInt() / 2 * 2).coerceAtLeast(2).toDouble()
+        val ch = (((crop.b - crop.t) * h).toInt() / 2 * 2).coerceAtLeast(2).toDouble()
+        val layer = AVMutableVideoCompositionLayerInstruction.videoCompositionLayerInstructionWithAssetTrack(track)
+        layer.setTransform(CGAffineTransformConcat(pt, CGAffineTransformMakeTranslation((-crop.l * w), (-crop.t * h))), atTime = CMTimeMake(0, 600))
+        val instruction = AVMutableVideoCompositionInstruction().apply {
+            setTimeRange(CMTimeRangeMake(CMTimeMake(0, 600), asset.duration))
+            setLayerInstructions(listOf(layer))
+        }
+        return AVMutableVideoComposition().apply {
+            setRenderSize(CGSizeMake(cw, ch))
+            setFrameDuration(CMTimeMake(1, 30))
+            setInstructions(listOf(instruction))
         }
     }
 

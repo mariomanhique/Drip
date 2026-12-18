@@ -13,13 +13,16 @@ interface PhotoPicker {
     fun pickMedia(onPicked: (PickedMedia?) -> Unit) = pick { onPicked(it?.let { uri -> PickedMedia(uri, false) }) }
 
     /** Cuts [startMs, endMs) out of a picked video into a new file; null when unsupported or failed. */
-    fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, onDone: (PickedMedia?) -> Unit) = onDone(null)
+    fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, crop: VideoCrop? = null, onDone: (PickedMedia?) -> Unit) = onDone(null)
 
     /** [count] evenly spaced thumbnails across the video, for the trim timeline. */
     fun videoFrames(media: PickedMedia, count: Int, onDone: (List<String>) -> Unit) = onDone(emptyList())
 }
 
 data class PickedMedia(val uri: String, val isVideo: Boolean, val durationMs: Long = 0, val sizeBytes: Long = 0, val thumbUri: String? = null)
+
+/** Frame crop as fractions (0..1) of the displayed video. */
+data class VideoCrop(val l: Float, val t: Float, val r: Float, val b: Float)
 
 const val MAX_VIDEO_MS = 30_000L
 const val MAX_VIDEO_BYTES = 50L * 1024 * 1024

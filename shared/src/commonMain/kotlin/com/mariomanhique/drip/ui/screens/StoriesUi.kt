@@ -92,7 +92,7 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     val cropScope = androidx.compose.runtime.rememberCoroutineScope()
     var cropping by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     val onPicked: (com.mariomanhique.drip.ui.PickedMedia) -> Unit = { m ->
-        if (m.isVideo && m.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS) pendingTrim = m
+        if (m.isVideo) pendingTrim = m
         else if (!m.isVideo && blurrer != null) cropping = m
         else pendingPost = m
     }
@@ -121,9 +121,9 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
             state = state,
             audience = audience,
             onCancel = { if (!trimming) pendingTrim = null },
-            onConfirm = { start, end, caption ->
+            onConfirm = { start, end, crop, caption ->
                 trimming = true
-                picker.trimVideo(media, start, end) { result ->
+                picker.trimVideo(media, start, end, crop) { result ->
                     trimming = false
                     pendingTrim = null
                     if (result != null) vm.post(result, caption, audience.value)
@@ -327,7 +327,7 @@ private fun TrimDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     busy: Boolean,
     onCancel: () -> Unit,
-    onConfirm: (startMs: Long, endMs: Long, caption: String) -> Unit,
+    onConfirm: (startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, caption: String) -> Unit,
     state: DripState,
     audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>,
 ) {
@@ -338,12 +338,20 @@ private fun TrimDialog(
     var endMs by remember { mutableStateOf(minOf(maxMs, total)) }
     var caption by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf(true) }
+    var crop by remember { mutableStateOf<com.mariomanhique.drip.ui.VideoCrop?>(null) }
+    var showCrop by remember { mutableStateOf(false) }
     var frames by remember { mutableStateOf<List<String>>(emptyList()) }
     var barWidth by remember { mutableStateOf(1f) }
     LaunchedEffect(media.uri) { picker.videoFrames(media, 10) { frames = it } }
     fun fmt(ms: Long): String { val s = ms / 1000; return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }
     val handle = 18.dp
 
+    if (showCrop) media.thumbUri?.let { frame ->
+        com.mariomanhique.drip.ui.CropDialog(frame, { showCrop = false }, videoFrame = true) { l, t, r, b ->
+            showCrop = false
+            crop = if (l <= 0.001f && t <= 0.001f && r >= 0.999f && b >= 0.999f) null else com.mariomanhique.drip.ui.VideoCrop(l, t, r, b)
+        }
+    }
     com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
@@ -359,6 +367,14 @@ private fun TrimDialog(
                         androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.weight(1f))
+                    Text(
+                        stringResource(Res.string.video_crop) + if (crop != null) " ✓" else "",
+                        color = if (crop != null) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (crop != null) DripLime else Color.Black.copy(alpha = 0.5f))
+                            .clickable(enabled = !busy && media.thumbUri != null) { playing = false; showCrop = true }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         "${fmt(endMs - startMs)} · ${fmt(startMs)} – ${fmt(endMs)}",
                         color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
@@ -439,7 +455,7 @@ private fun TrimDialog(
                 )
                 Box(
                     Modifier.clip(RoundedCornerShape(50)).background(DripLime)
-                        .clickable(enabled = !busy) { onConfirm(startMs, endMs, caption) }
+                        .clickable(enabled = !busy) { onConfirm(startMs, endMs, crop, caption) }
                         .padding(horizontal = 22.dp, vertical = 14.dp),
                 ) {
                     Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)

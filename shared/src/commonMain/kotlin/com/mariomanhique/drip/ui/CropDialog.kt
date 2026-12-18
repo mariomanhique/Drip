@@ -35,15 +35,16 @@ import com.mariomanhique.drip.resources.Res
 import com.mariomanhique.drip.resources.cancel
 import com.mariomanhique.drip.resources.crop_free
 import com.mariomanhique.drip.resources.crop_use
+import com.mariomanhique.drip.resources.crop_use_video
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
 
 /** Full-screen crop editor; [onCrop] receives fractions (0..1) of the image. */
 @Composable
-fun CropDialog(uri: String, onCancel: () -> Unit, onCrop: (Float, Float, Float, Float) -> Unit) {
+fun CropDialog(uri: String, onCancel: () -> Unit, videoFrame: Boolean = false, onCrop: (Float, Float, Float, Float) -> Unit) {
     var imgSize by remember { mutableStateOf<Size?>(null) }
-    var aspect by remember { mutableStateOf<Float?>(4f / 5f) }
+    var aspect by remember { mutableStateOf<Float?>(if (videoFrame) 9f / 16f else 4f / 5f) }
     // Crop rect as fractions of the image, in normalized units.
     var l by remember { mutableStateOf(0f) }
     var t by remember { mutableStateOf(0f) }
@@ -145,13 +146,14 @@ fun CropDialog(uri: String, onCancel: () -> Unit, onCrop: (Float, Float, Float, 
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (videoFrame) FilterChip(aspect == 9f / 16f, { applyAspect(9f / 16f) }, { Text("9:16") })
                 FilterChip(aspect == 4f / 5f, { applyAspect(4f / 5f) }, { Text("4:5") })
                 FilterChip(aspect == 1f, { applyAspect(1f) }, { Text("1:1") })
                 FilterChip(aspect == null, { applyAspect(null) }, { Text(stringResource(Res.string.crop_free)) })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onCancel) { Text(stringResource(Res.string.cancel), color = Color.White) }
-                Button({ onCrop(l, t, r, b) }, enabled = imgSize != null) { Text(stringResource(Res.string.crop_use)) }
+                Button({ onCrop(l, t, r, b) }, enabled = imgSize != null) { Text(stringResource(if (videoFrame) Res.string.crop_use_video else Res.string.crop_use)) }
             }
         }
     }
