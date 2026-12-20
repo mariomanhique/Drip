@@ -1,6 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Close
 import kotlinx.coroutines.launch
@@ -80,10 +81,17 @@ import com.mariomanhique.drip.ui.reportReasonLabel
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.delay
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState(), refreshTick: Int = 0) {
     var category by vm.feedCategory
     var followingOnly by vm.feedFollowingOnly
+    var showFilter by remember { mutableStateOf(false) }
+    if (showFilter) androidx.compose.material3.ModalBottomSheet({ showFilter = false }) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
+            CategoryChips(category, { category = it; showFilter = false })
+        }
+    }
     val outfits = state.visibleOutfits()
         .filter { category == null || it.category == category }
         .filter { !followingOnly || state.isFollowing(it.authorId) }
@@ -121,8 +129,12 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!followingOnly, { followingOnly = false }, { Text(stringResource(Res.string.feed_for_you)) })
                     FilterChip(followingOnly, { followingOnly = true }, { Text(stringResource(Res.string.feed_following)) })
+                    FilterChip(
+                        category != null, { showFilter = true },
+                        { Text(category?.let { "${it.emoji} ${it.localizedLabel()}" } ?: stringResource(Res.string.feed_filter)) },
+                        leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.FilterList, null, Modifier.size(18.dp)) },
+                    )
                 }
-                CategoryChips(category, { category = it })
             }
         }
         if (outfits.isEmpty()) item { EmptyState(stringResource(if (followingOnly) Res.string.feed_empty_following else Res.string.feed_empty)) }

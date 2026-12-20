@@ -28,6 +28,7 @@
     <string name="hidden_pending_review">Oculto a aguardar revisão</string>
     <string name="all">Todos</string>
 
+    <string name="feed_filter">Filtrar</string>
     <string name="feed_for_you">Para ti</string>
     <string name="feed_following">A seguir</string>
     <string name="feed_empty_following">Segue pessoas para encher este feed</string>

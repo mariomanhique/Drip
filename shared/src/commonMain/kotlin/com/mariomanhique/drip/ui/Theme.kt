@@ -59,6 +59,7 @@ private val darkScheme: ColorScheme = darkColorScheme(
     surfaceVariant = Color(0xFF33282A),
     onSurfaceVariant = Color(0xFFB8A09C),
     outline = Color(0xFF4A3B3C),
+    outlineVariant = Color(0xFF4A3B3C),
     error = Color(0xFFE5384F),
 )
 
@@ -76,6 +77,7 @@ private val lightScheme: ColorScheme = lightColorScheme(
     surfaceVariant = Color(0xFFF3E6E3),
     onSurfaceVariant = Color(0xFF7A6663),
     outline = Color(0xFFE8D5D1),
+    outlineVariant = Color(0xFFE8D5D1),
     error = Color(0xFFE5384F),
 )
 
@@ -84,7 +86,7 @@ fun DripTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkScheme else lightScheme,
         shapes = androidx.compose.material3.Shapes(
-            extraSmall = RoundedCornerShape(0.dp), small = RoundedCornerShape(0.dp),
+            extraSmall = RoundedCornerShape(0.dp), small = RoundedCornerShape(50),
             medium = RoundedCornerShape(0.dp), large = RoundedCornerShape(0.dp), extraLarge = RoundedCornerShape(0.dp),
         ),
         content = content,

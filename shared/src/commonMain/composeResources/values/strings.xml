@@ -28,6 +28,7 @@
     <string name="hidden_pending_review">Hidden pending review</string>
     <string name="all">All</string>
 
+    <string name="feed_filter">Filter</string>
     <string name="feed_for_you">For you</string>
     <string name="feed_following">Following</string>
     <string name="feed_empty_following">Follow people to fill this feed</string>
