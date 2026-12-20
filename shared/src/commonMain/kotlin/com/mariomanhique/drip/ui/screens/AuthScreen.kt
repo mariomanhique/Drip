@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedButton
 import com.mariomanhique.drip.data.repository.Seed
-import com.mariomanhique.drip.ui.DripLime
+import com.mariomanhique.drip.ui.DripCoral
 import com.mariomanhique.drip.presentation.auth.AuthViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.resources.*

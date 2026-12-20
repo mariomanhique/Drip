@@ -65,7 +65,7 @@ import com.mariomanhique.drip.domain.Outfit
 import com.mariomanhique.drip.domain.ReportTarget
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.CategoryChips
-import com.mariomanhique.drip.ui.DripLime
+import com.mariomanhique.drip.ui.DripCoral
 import com.mariomanhique.drip.presentation.feed.FeedViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState

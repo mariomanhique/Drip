@@ -40,36 +40,43 @@ import com.mariomanhique.drip.domain.User
 import com.mariomanhique.drip.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-val DripViolet = Color(0xFF8B5CF6)
-val DripLime = Color(0xFFA6FF00)
-val DripPink = Color(0xFFE91EAD)
+val DripCoral = Color(0xFFFF7A6B)
+val DripCoralDark = Color(0xFFF0505F)
+val DripCoralLight = Color(0xFFFFA397)
+private val DripInk = Color(0xFF2B1D1B)
 
 private val darkScheme: ColorScheme = darkColorScheme(
-    primary = DripLime,
-    onPrimary = Color.Black,
-    secondary = DripLime,
-    onSecondary = Color.Black,
-    background = Color(0xFF0A0A0D),
-    onBackground = Color(0xFFF4F4F5),
-    surface = Color(0xFF111116),
-    onSurface = Color(0xFFF4F4F5),
-    surfaceVariant = Color(0xFF1F1F29),
-    onSurfaceVariant = Color(0xFFA1A1AA),
-    error = Color(0xFFFB7185),
+    primary = DripCoral,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF3A1F1C),
+    onPrimaryContainer = DripCoralLight,
+    secondary = DripCoral,
+    onSecondary = Color.White,
+    background = Color(0xFF1A1213),
+    onBackground = Color(0xFFFBEDEA),
+    surface = Color(0xFF251A1B),
+    onSurface = Color(0xFFFBEDEA),
+    surfaceVariant = Color(0xFF33282A),
+    onSurfaceVariant = Color(0xFFB8A09C),
+    outline = Color(0xFF4A3B3C),
+    error = Color(0xFFE5384F),
 )
 
 private val lightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF4D7C0F),
+    primary = DripCoral,
     onPrimary = Color.White,
-    secondary = Color(0xFF4D7C0F),
+    primaryContainer = Color(0xFFFFE4E0),
+    onPrimaryContainer = DripInk,
+    secondary = DripCoral,
     onSecondary = Color.White,
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF0A0A0D),
-    surface = Color(0xFFFAFAFA),
-    onSurface = Color(0xFF0A0A0D),
-    surfaceVariant = Color(0xFFEFEFF2),
-    onSurfaceVariant = Color(0xFF52525B),
-    error = Color(0xFFBE123C),
+    background = Color(0xFFFFF8F6),
+    onBackground = DripInk,
+    surface = Color(0xFFFFFFFF),
+    onSurface = DripInk,
+    surfaceVariant = Color(0xFFF3E6E3),
+    onSurfaceVariant = Color(0xFF7A6663),
+    outline = Color(0xFFE8D5D1),
+    error = Color(0xFFE5384F),
 )
 
 @Composable
@@ -115,7 +122,7 @@ fun OutfitArt(
 @Composable
 fun Avatar(user: User, size: Dp = 36.dp) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(DripViolet, DripLime))),
+        Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(DripCoralDark, DripCoral))),
         contentAlignment = Alignment.Center,
     ) {
         if (user.photoUri != null) {

@@ -46,7 +46,7 @@ import com.mariomanhique.drip.domain.rankChallenge
 import com.mariomanhique.drip.domain.Challenge
 import com.mariomanhique.drip.domain.statsFor
 import com.mariomanhique.drip.ui.Avatar
-import com.mariomanhique.drip.ui.DripLime
+import com.mariomanhique.drip.ui.DripCoral
 import com.mariomanhique.drip.presentation.challenges.ChallengesViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.ui.EmptyState

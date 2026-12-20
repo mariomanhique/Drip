@@ -56,7 +56,7 @@ import com.mariomanhique.drip.domain.statsFor
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.BadgeChip
 import com.mariomanhique.drip.ui.CategoryChips
-import com.mariomanhique.drip.ui.DripLime
+import com.mariomanhique.drip.ui.DripCoral
 import com.mariomanhique.drip.presentation.create.CreateOutfitViewModel
 import com.mariomanhique.drip.presentation.profile.ProfileViewModel
 import com.mariomanhique.drip.presentation.profile.SettingsViewModel
@@ -386,7 +386,7 @@ private fun FlowRow2(items: List<String>, selected: String, onSelect: (String) -
             Box(
                 Modifier.size(48.dp).clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(if (it == selected) 2.dp else 0.dp, DripLime, CircleShape)
+                    .border(if (it == selected) 2.dp else 0.dp, DripCoral, CircleShape)
                     .clickable { onSelect(it) },
                 Alignment.Center,
             ) { Text(it, fontSize = 24.sp) }

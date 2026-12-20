@@ -75,7 +75,7 @@ fun DripLocker(settings: SettingsStore) {
             Spacer(Modifier.height(12.dp))
             val canExtend = current.extensions < LOCKER_MAX_EXTENSIONS
             if (canExtend) {
-                LockerButton(stringResource(Res.string.locker_add, LOCKER_EXTENSION_MIN), DripLime, Color.Black) {
+                LockerButton(stringResource(Res.string.locker_add, LOCKER_EXTENSION_MIN), DripCoral, Color.Black) {
                     scope.launch { settings.addLockerExtension(today()) }
                 }
                 Text(

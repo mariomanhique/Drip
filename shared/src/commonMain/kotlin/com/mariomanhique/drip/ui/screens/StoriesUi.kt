@@ -65,8 +65,8 @@ import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.resources.*
 import com.mariomanhique.drip.presentation.feed.StoriesViewModel
 import com.mariomanhique.drip.ui.Avatar
-import com.mariomanhique.drip.ui.DripLime
-import com.mariomanhique.drip.ui.DripViolet
+import com.mariomanhique.drip.ui.DripCoral
+import com.mariomanhique.drip.ui.DripCoralDark
 import com.mariomanhique.drip.ui.LocalPhotoPicker
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
@@ -175,13 +175,13 @@ private fun StoryTile(
     Column(Modifier.width(68.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             val ringMod = when (ring) {
-                RingState.UNSEEN -> Modifier.border(2.5.dp, Brush.linearGradient(listOf(DripViolet, DripLime)), CircleShape)
+                RingState.UNSEEN -> Modifier.border(2.5.dp, Brush.linearGradient(listOf(DripCoralDark, DripCoral)), CircleShape)
                 RingState.SEEN -> Modifier.border(2.dp, Color.Gray.copy(alpha = 0.5f), CircleShape)
                 RingState.NONE -> Modifier
             }
             Box(ringMod.padding(4.dp)) { Avatar(user, 56.dp) }
             if (showPlus) Box(
-                Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(DripLime).clickable(onClick = onPlus),
+                Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(DripCoral).clickable(onClick = onPlus),
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Filled.Add, null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
         }
@@ -370,7 +370,7 @@ private fun TrimDialog(
                     Text(
                         stringResource(Res.string.video_crop) + if (crop != null) " ✓" else "",
                         color = if (crop != null) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (crop != null) DripLime else Color.Black.copy(alpha = 0.5f))
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (crop != null) DripCoral else Color.Black.copy(alpha = 0.5f))
                             .clickable(enabled = !busy && media.thumbUri != null) { playing = false; showCrop = true }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
@@ -454,7 +454,7 @@ private fun TrimDialog(
                     },
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(DripLime)
+                    Modifier.clip(RoundedCornerShape(50)).background(DripCoral)
                         .clickable(enabled = !busy) { onConfirm(startMs, endMs, crop, caption) }
                         .padding(horizontal = 22.dp, vertical = 14.dp),
                 ) {
@@ -502,7 +502,7 @@ internal fun CaptionDialog(
                     },
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(DripLime).clickable { onConfirm(text) }.padding(horizontal = 22.dp, vertical = 14.dp),
+                    Modifier.clip(RoundedCornerShape(50)).background(DripCoral).clickable { onConfirm(text) }.padding(horizontal = 22.dp, vertical = 14.dp),
                 ) { Text(stringResource(Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold) }
             }
         }

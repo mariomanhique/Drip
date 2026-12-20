@@ -45,7 +45,7 @@ fun MonoLabel(text: String, modifier: Modifier = Modifier, color: Color = Color.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Ticker() {
-    Box(Modifier.fillMaxWidth().background(DripLime).statusBarsPadding().padding(vertical = 8.dp)) {
+    Box(Modifier.fillMaxWidth().background(DripCoral).statusBarsPadding().padding(vertical = 8.dp)) {
         MonoLabel(
             stringResource(Res.string.ticker),
             Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
@@ -60,20 +60,20 @@ fun HeroBlock(onDrop: () -> Unit) {
         Modifier.fillMaxWidth().border(1.dp, Color(0xFF26262E)).background(Color(0xFF0D0D11)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        //MonoLabel("Vol. 01 — Daily Ensemble", color = DripLime, size = 13, spacing = 5f)
+        //MonoLabel("Vol. 01 — Daily Ensemble", color = DripCoral, size = 13, spacing = 5f)
         val big = TextStyle(fontSize = 60.sp, lineHeight = 56.sp, fontWeight = FontWeight.Black, letterSpacing = (-3).sp)
         Column {
             Text(stringResource(Res.string.hero_drop_the), style = big, color = Color(0xFFF4F1E8))
-            Text(stringResource(Res.string.hero_fit), style = big, color = DripLime)
+            Text(stringResource(Res.string.hero_fit), style = big, color = DripCoral)
             Text(stringResource(Res.string.hero_cop_the), style = big.copy(drawStyle = Stroke(width = 3f)), color = Color(0xFFF4F1E8))
-            Text(stringResource(Res.string.hero_crown), style = big, color = DripPink)
+            Text(stringResource(Res.string.hero_crown), style = big, color = DripCoralLight)
         }
         //Text(
           //  "Drop today's fit. Bank style points on every prop. Climb the ranks and unlock fashion icon badges. The drip community is watching.",
          //   color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp, lineHeight = 29.sp,
         //)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.background(DripLime).clickable(onClick = onDrop).padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Box(Modifier.background(DripCoral).clickable(onClick = onDrop).padding(horizontal = 20.dp, vertical = 18.dp)) {
                 MonoLabel(stringResource(Res.string.hero_drop_a_fit), color = Color.Black, size = 14, spacing = 2f)
             }
         }
