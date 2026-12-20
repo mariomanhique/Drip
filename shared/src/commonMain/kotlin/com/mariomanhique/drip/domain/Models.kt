@@ -12,6 +12,8 @@ enum class Category(val label: String, val emoji: String) {
     WORK("Work", "💼"),
 }
 
+data class ProfileView(val viewerId: String, val at: Long)
+
 data class User(
     val id: String,
     val handle: String,
@@ -33,6 +35,8 @@ data class User(
     val photoUri: String? = null,
     val pointsTotal: Int? = null,
     val paused: Boolean = false,
+    val premium: Boolean = false,
+    val profileViewCount: Int = 0,
 ) {
     /** Drip Score stays hidden until enough rated battles make it meaningful. */
     val dripScore: Int? get() = if (ratedBattles >= Rules.MIN_RATED_BATTLES_FOR_SCORE) rating else null
@@ -201,7 +205,7 @@ data class Garment(val id: String, val url: String, val slot: String, val at: Lo
 
 /** A saved try-on result; [id] is the storage file name (tryon_<ts>). */
 data class Avatar(val id: String, val url: String, val at: Long)
-data class Fit(val id: String, val url: String, val at: Long)
+data class Fit(val id: String, val url: String, val at: Long, val layout: String? = null)
 
 val GARMENT_SLOTS = listOf("outer", "top", "bottom", "shoes", "accessory")
 
@@ -218,6 +222,7 @@ data class DripState(
     val reports: List<Report> = emptyList(),
     val ledger: List<PointEvent> = emptyList(),
     val notifications: List<AppNotification> = emptyList(),
+    val profileViews: List<ProfileView> = emptyList(),
     val stories: List<Story> = emptyList(),
     val duels: List<DuelRequest> = emptyList(),
     val conversations: List<Conversation> = emptyList(),

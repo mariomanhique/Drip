@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mariomanhique.drip.domain.repository.DripRepository
 import com.mariomanhique.drip.domain.Conversation
+import com.mariomanhique.drip.domain.ProfileView
 import com.mariomanhique.drip.domain.Message
 import com.mariomanhique.drip.domain.Sticker
 import com.mariomanhique.drip.domain.Avatar
@@ -106,6 +107,7 @@ class RemoteDripRepository(
         if (me == uid) return null
         stopAll()
         me = uid
+        com.mariomanhique.drip.billing.Subscriptions.logIn(uid)
         emailHint = email
         nameHint = displayName
         needsSetup = false
@@ -122,6 +124,7 @@ class RemoteDripRepository(
         stopAll()
         me?.let { uid -> scope.launch { cache.clear(uid) } }
         me = null
+        com.mariomanhique.drip.billing.Subscriptions.logOut()
         raw = emptyMap()
         _state.value = DripState()
     }
@@ -335,6 +338,8 @@ class RemoteDripRepository(
                 showdownsStarted = s?.int("showdownsStarted") ?: 0,
                 pointsTotal = s?.int("points") ?: 0,
                 paused = d.data.bool("paused") ?: false,
+                premium = s?.bool("premium") ?: false,
+                profileViewCount = s?.int("profileViewCount") ?: 0,
             )
         }
 
@@ -431,6 +436,9 @@ class RemoteDripRepository(
             PointEvent(uid, it.data.int("points") ?: 0, it.data.str("reason").orEmpty(), it.data.long("at") ?: 0)
         }.sortedByDescending { it.at }
 
+        val profileViews = raw["profileViews"].orEmpty().map { ProfileView(it.data.str("viewerId") ?: it.id, it.data.long("at") ?: 0) }.sortedByDescending { it.at }
+        if (users.firstOrNull { it.id == uid }?.premium == true && "profileViews" !in listening) listen("profileViews", "users/$uid/profileViews")
+
         val notifications = raw["notifications"].orEmpty().mapNotNull { d ->
             val type = NotificationType.entries.firstOrNull { it.name == d.data.str("type") } ?: return@mapNotNull null
             AppNotification(
@@ -481,11 +489,11 @@ class RemoteDripRepository(
         val visibleOutfits = outfits.filter { it.challengeId == null || it.challengeId in visibleChallenges }
         _state.value = DripState(
             currentUserId = uid, needsProfileSetup = needsSetup, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
-            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, stories = stories, duels = duels, conversations = conversations, chat = chat,
+            challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, profileViews = profileViews, stories = stories, duels = duels, conversations = conversations, chat = chat,
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,
             chatReads = raw["chatReads"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.id to it } }.toMap(),
-            presence = (raw["presenceAll"].orEmpty() + raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, fits = raw["closet"].orEmpty().filter { it.id.startsWith("tryon_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, boards = raw["closet"].orEmpty().filter { it.id.startsWith("board_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, avatars = raw["closet"].orEmpty().filter { it.id.startsWith("a_") }.map { Avatar(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }.let { list ->
+            presence = (raw["presenceAll"].orEmpty() + raw["presenceOther"].orEmpty() + raw["presenceProfile"].orEmpty()).mapNotNull { d -> d.data.long("lastSeen")?.let { d.data.str("uid").orEmpty() to it } }.toMap(), modelPhoto = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url"), stickers = raw["stickers"].orEmpty().map { Sticker(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, fits = raw["closet"].orEmpty().filter { it.id.startsWith("tryon_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }, boards = raw["closet"].orEmpty().filter { it.id.startsWith("board_") }.map { Fit(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0, it.data.str("layout")) }.sortedByDescending { it.at }, avatars = raw["closet"].orEmpty().filter { it.id.startsWith("a_") }.map { Avatar(it.id, it.data.str("url").orEmpty(), it.data.long("at") ?: 0) }.sortedByDescending { it.at }.let { list ->
                 val active = raw["closet"].orEmpty().firstOrNull { it.id == "model" }?.data?.str("url")
                 if (active != null && list.none { it.url == active }) list + Avatar("model", active, 0) else list
             }, closet = raw["closet"].orEmpty().filter { it.id != "model" && !it.id.startsWith("tryon_") && !it.id.startsWith("a_") }.map { Garment(it.id, it.data.str("url").orEmpty(), it.data.str("slot") ?: "top", it.data.long("at") ?: 0) }.sortedByDescending { it.at }, entryStats = entryStats,
@@ -806,6 +814,11 @@ class RemoteDripRepository(
         }, { })
     }
 
+    override fun viewProfile(userId: String) {
+        if (userId == me) return
+        call("recordProfileView", buildJsonObject { put("userId", userId) })
+    }
+
     override fun watchPresence(userId: String) {
         unwatchPresence()
         listening += "presenceProfile"
@@ -955,12 +968,12 @@ class RemoteDripRepository(
         write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "fit"); put("at", nowMs()) })
     }
 
-    override fun saveBoard(uri: String) {
+    override fun saveBoard(uri: String, layout: String) {
         val uid = me ?: return
         val id = "board_${nowMs()}"
         backend.upload("closet/$uid/$id", uri) { url, error ->
             if (url == null) fail(error ?: "Upload failed")
-            else write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "board"); put("at", nowMs()) })
+            else write("users/$uid/closet/$id", buildJsonObject { put("url", url); put("slot", "board"); put("layout", layout); put("at", nowMs()) })
         }
     }
 

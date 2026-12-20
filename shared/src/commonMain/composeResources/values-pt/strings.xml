@@ -513,4 +513,20 @@
     <string name="closet_boards_empty">Ainda sem boards guardados. Organiza a roupa e toca em Guardar board.</string>
     <string name="closet_save_board">Guardar board</string>
     <string name="closet_accessory">Acessórios</string>
+    <string name="own_photo_confirm">Tirei esta foto ou tenho o direito de a publicar. Publicar fotos de outras pessoas sem permissão leva ao banimento da conta.</string>
+    <string name="profile_viewers">Quem viu o perfil</string>
+    <string name="no_profile_views">Ainda sem visitas.</string>
+    <string name="profile_views_count">%1$d visitas ao perfil</string>
+    <string name="see_who_viewed">Toque para ver quem te viu</string>
+    <string name="premium_see_who">Premium: vê quem visitou o teu perfil</string>
+    <string name="plus_title">Drippin Plus</string>
+    <string name="plus_subtitle">Tira mais partido do teu closet</string>
+    <string name="plus_b1">50 provas com IA por mês (grátis: 3)</string>
+    <string name="plus_b2">Vê quem viu o teu perfil</string>
+    <string name="plus_b3">Selo de verificado no perfil</string>
+    <string name="plus_b4">Boards guardados ilimitados</string>
+    <string name="plus_monthly">€3,99 / mês</string>
+    <string name="plus_yearly">€29,99 / ano (poupa 37%)</string>
+    <string name="plus_soon">As compras chegam em breve!</string>
+    <string name="manage_subscription">Gerir subscrição</string>
 </resources>

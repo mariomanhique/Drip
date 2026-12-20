@@ -92,6 +92,8 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
     var showLedger by remember { mutableStateOf(false) }
     var showAllBadges by remember { mutableStateOf(false) }
     val mutual = !isMe && state.isFollowing(userId) && state.currentUserId?.let { (userId to it) in state.follows } == true
+    var showViewers by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(userId) { if (!isMe) vm.viewProfile(userId) }
     androidx.compose.runtime.DisposableEffect(userId, mutual) {
         vm.watchPresence(if (mutual) userId else null)
         onDispose { vm.watchPresence(null) }
@@ -101,7 +103,10 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Avatar(user, 72.dp)
             Column(Modifier.weight(1f)) {
-                Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                    if (user.premium) PremiumBadge()
+                }
                 Text("@${user.handle}${if (user.country.isNotBlank()) " · ${user.country}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mutual) PresenceLine(state.presence[userId], state.activityHidden)
             }
@@ -127,8 +132,10 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             Stat(stats.dripScore?.toString() ?: "–", stringResource(Res.string.stat_score))
         }
         if (isMe) {
+            ProfileViewsCard(user.profileViewCount, user.premium) { if (user.premium) showViewers = true else vm.open(Screen.Paywall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ vm.open(Screen.Create()) }) { Text(stringResource(Res.string.drop_a_fit)) }
+                OutlinedButton({ vm.open(Screen.Closet) }) { Text(stringResource(Res.string.closet_title)) }
                 OutlinedButton({ vm.open(Screen.EditProfile) }) { Text(stringResource(Res.string.edit)) }
             }
         } else {
@@ -137,6 +144,27 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
                 if (!state.isBlocked(userId)) OutlinedButton({ vm.open(Screen.Chat(userId)) }) { Text(stringResource(Res.string.message)) }
             }
         }
+
+        if (showViewers) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showViewers = false },
+            title = { Text(stringResource(Res.string.profile_viewers)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (state.profileViews.isEmpty()) Text(stringResource(Res.string.no_profile_views))
+                    state.profileViews.take(50).forEach { v ->
+                        val u = state.user(v.viewerId) ?: return@forEach
+                        Row(Modifier.fillMaxWidth().clickable { showViewers = false; vm.open(Screen.UserProfile(u.id)) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Avatar(u, 36.dp)
+                            Column {
+                                Text(u.displayName, fontWeight = FontWeight.SemiBold)
+                                Text("@${u.handle}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ showViewers = false }) { Text(stringResource(Res.string.done)) } },
+        )
 
         SectionTitle(stringResource(Res.string.badges))
         FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -337,7 +365,14 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                 Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri, duelTargetId) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk)) {
+        var ownsOk by remember { mutableStateOf(false) }
+        if (photoUri != null) {
+            Row(Modifier.clickable { ownsOk = !ownsOk }, verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(ownsOk, { ownsOk = it })
+                Text(stringResource(Res.string.own_photo_confirm), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri, duelTargetId) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk) && (photoUri == null || ownsOk)) {
             Text(stringResource(Res.string.drop_it))
         }
     }
@@ -425,6 +460,10 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.closet_title)) { vm.open(Screen.Closet) }
+        val isPro by com.mariomanhique.drip.billing.Subscriptions.isPro.collectAsStateWithLifecycle()
+        MenuRow(stringResource(if (isPro) Res.string.manage_subscription else Res.string.plus_title)) {
+            vm.open(if (isPro) Screen.CustomerCenter else Screen.Paywall)
+        }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
         MenuRow(stringResource(Res.string.privacy_policy)) { uriHandler.openUri("https://drip-ae9a5.web.app/privacy") }
@@ -492,4 +531,65 @@ private fun MenuRow(title: String, trailing: String = "›", destructive: Boolea
         Text(title, Modifier.weight(1f), fontSize = 16.sp, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground)
         Text(trailing, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+fun PremiumBadge(size: androidx.compose.ui.unit.Dp = 18.dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF1D9BF0)),
+        contentAlignment = Alignment.Center,
+    ) { Text("✓", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall) }
+}
+
+@Composable
+private fun ProfileViewsCard(count: Int, premium: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("👀", style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.profile_views_count, count), fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(if (premium) Res.string.see_who_viewed else Res.string.premium_see_who),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!premium) Text("🔒")
+    }
+}
+
+@Composable
+fun PaywallScreen() {
+    val navigator: com.mariomanhique.drip.presentation.navigation.Navigator = org.koin.compose.koinInject()
+    val options = remember {
+        com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallOptions(dismissRequest = { navigator.goBack() }) {
+            shouldDisplayDismissButton = true
+            listener = object : com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener {
+                override fun onPurchaseCompleted(
+                    customerInfo: com.revenuecat.purchases.kmp.models.CustomerInfo,
+                    storeTransaction: com.revenuecat.purchases.kmp.models.StoreTransaction,
+                ) {
+                    com.mariomanhique.drip.billing.Subscriptions.apply(customerInfo)
+                    navigator.goBack()
+                }
+
+                override fun onRestoreCompleted(customerInfo: com.revenuecat.purchases.kmp.models.CustomerInfo) {
+                    com.mariomanhique.drip.billing.Subscriptions.apply(customerInfo)
+                    if (com.mariomanhique.drip.billing.Subscriptions.isPro.value) navigator.goBack()
+                }
+            }
+        }
+    }
+    com.revenuecat.purchases.kmp.ui.revenuecatui.Paywall(options)
+}
+
+@Composable
+fun CustomerCenterScreen() {
+    val navigator: com.mariomanhique.drip.presentation.navigation.Navigator = org.koin.compose.koinInject()
+    com.revenuecat.purchases.kmp.ui.revenuecatui.CustomerCenter(onDismiss = {
+        com.mariomanhique.drip.billing.Subscriptions.refresh()
+        navigator.goBack()
+    })
 }

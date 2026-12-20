@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, Firestore, getFirestore, Transaction } from "firebase-admin/firestore";
-import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { onCall, onRequest, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
 import { getMessaging } from "firebase-admin/messaging";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -195,6 +196,20 @@ async function outfitInBattle(outfitId: string): Promise<boolean> {
   ]);
   return a.exists || !b.empty;
 }
+
+export const recordProfileView = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const target = str(req.data?.userId, "userId");
+  if (target === uid) return { ok: true };
+  const ref = db.doc(`users/${target}/profileViews/${uid}`);
+  const prev = await ref.get();
+  const now = Date.now();
+  const fresh = !prev.exists || now - (prev.get("at") as number) > 6 * 3600 * 1000;
+  if (!fresh) return { ok: true };
+  await ref.set({ viewerId: uid, at: now });
+  if (!prev.exists) await db.doc(`userStats/${target}`).set({ profileViewCount: FieldValue.increment(1) }, { merge: true });
+  return { ok: true };
+});
 
 export const sendDuel = onCall(opts, async (req) => {
   const uid = uidOf(req);
@@ -704,6 +719,44 @@ export const onReportCreated = onDocumentCreated({ document: "reports/{id}", reg
   if (reporters.size >= R.REPORTS_TO_AUTO_HIDE) await db.doc(`outfits/${outfitId}`).update({ hidden: true });
 });
 
+/* ---------- Duplicate-photo detection (perceptual dHash) ---------- */
+
+async function dHash(buf: Buffer): Promise<string> {
+  const px = await sharp(buf).rotate().grayscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+  let bits = "";
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += px[y * 9 + x] > px[y * 9 + x + 1] ? "1" : "0";
+  let hex = "";
+  for (let i = 0; i < 64; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+  return hex;
+}
+const hamming = (a: string, b: string): number => {
+  let d = 0;
+  for (let i = 0; i < a.length; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } }
+  return d;
+};
+
+export const onOutfitPhotoHash = onDocumentCreated({ document: "outfits/{oid}", region: REGION, memory: "512MiB" }, async (event) => {
+  const url = event.data?.get("photoUrl") as string | undefined;
+  const authorId = event.data?.get("authorId") as string | undefined;
+  if (!url || !authorId) return;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const hash = await dHash(Buffer.from(await res.arrayBuffer()));
+    const others = await db.collection("imageHashes").orderBy("at", "desc").limit(5000).get();
+    const match = others.docs.find((d) => d.get("authorId") !== authorId && hamming(hash, d.get("hash") as string) <= 5);
+    await db.doc(`imageHashes/${event.params.oid}`).set({ hash, authorId, at: Date.now() });
+    if (match) {
+      await db.doc(`outfits/${event.params.oid}`).update({ hidden: true, duplicateOf: match.id });
+      await db.doc(`reports/${event.params.oid}_system`).set({
+        reporterId: "system", outfitId: event.params.oid, reason: `Possible duplicate of ${match.id}`, status: "OPEN", createdAt: Date.now(),
+      });
+    }
+  } catch (e) {
+    console.error("photo hash failed", e);
+  }
+});
+
 /* ---------- Follow counters (kept on userStats so follow edges stay private) ---------- */
 export const onFollowWritten = onDocumentWritten({ document: "follows/{pair}", region: REGION }, async (event) => {
   const before = event.data?.before.data();
@@ -909,6 +962,14 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   const uid = uidOf(req);
   const ids = req.data?.garmentIds;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 4) throw new HttpsError("invalid-argument", "Pick 1-4 garments");
+  const premium = (await db.doc(`userStats/${uid}`).get()).get("premium") === true;
+  const limit = premium ? 50 : 3;
+  const qref = db.doc(`users/${uid}/quota/${new Date().toISOString().slice(0, 7)}`);
+  await db.runTransaction(async (t) => {
+    const used = (await t.get(qref)).get("tryOns") ?? 0;
+    if (used >= limit) throw new HttpsError("resource-exhausted", "Monthly try-on limit reached");
+    t.set(qref, { tryOns: used + 1 }, { merge: true });
+  });
   const bucket = getStorage().bucket();
   const read = async (path: string) => (await bucket.file(path).download())[0].toString("base64");
   const active = (await db.doc(`users/${uid}/closet/model`).get()).get("avatarId");
@@ -963,4 +1024,26 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   const old = await bucket.getFiles({ prefix: `closet/${uid}/tryon_` });
   await Promise.all(old[0].filter((f) => f.name !== path && !saved.has(f.name.split("/").pop() ?? "")).map((f) => f.delete().catch(() => undefined)));
   return { url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}` };
+});
+
+
+const rcWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET");
+
+/** RevenueCat -> Firestore: keeps userStats/{uid}.premium in sync with the drippin_pro entitlement. */
+export const revenueCatWebhook = onRequest({ region: "europe-west1", secrets: [rcWebhookSecret] }, async (req, res) => {
+  if (req.get("Authorization") !== `Bearer ${rcWebhookSecret.value()}`) {
+    res.status(401).send("unauthorized");
+    return;
+  }
+  const ev = req.body?.event;
+  const uid: string | undefined = ev?.app_user_id;
+  if (!ev || !uid || uid.startsWith("$RCAnonymousID")) {
+    res.status(200).send("ignored");
+    return;
+  }
+  const on = ["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION", "NON_RENEWING_PURCHASE"];
+  const off = ["EXPIRATION"];
+  if (on.includes(ev.type)) await db.doc(`userStats/${uid}`).set({ premium: true }, { merge: true });
+  else if (off.includes(ev.type)) await db.doc(`userStats/${uid}`).set({ premium: false }, { merge: true });
+  res.status(200).send("ok");
 });

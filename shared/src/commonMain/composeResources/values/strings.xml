@@ -515,4 +515,20 @@
     <string name="closet_boards_empty">No saved boards yet. Arrange your clothes and tap Save board.</string>
     <string name="closet_save_board">Save board</string>
     <string name="closet_accessory">Accessories</string>
+    <string name="own_photo_confirm">I took this photo, or I have the right to post it. Posting photos of others without permission gets accounts banned.</string>
+    <string name="profile_viewers">Profile viewers</string>
+    <string name="no_profile_views">No views yet.</string>
+    <string name="profile_views_count">%1$d profile views</string>
+    <string name="see_who_viewed">Tap to see who viewed you</string>
+    <string name="premium_see_who">Premium: see who viewed your profile</string>
+    <string name="plus_title">Drippin Plus</string>
+    <string name="plus_subtitle">Get more out of your closet</string>
+    <string name="plus_b1">50 AI try-ons a month (free: 3)</string>
+    <string name="plus_b2">See who viewed your profile</string>
+    <string name="plus_b3">Verified badge on your profile</string>
+    <string name="plus_b4">Unlimited saved boards</string>
+    <string name="plus_monthly">€3.99 / month</string>
+    <string name="plus_yearly">€29.99 / year (save 37%)</string>
+    <string name="plus_soon">Purchases are coming soon!</string>
+    <string name="manage_subscription">Manage subscription</string>
 </resources>

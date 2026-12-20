@@ -32,6 +32,8 @@ sealed interface Screen {
     data object Closet : Screen
     data object Avatars : Screen
     data object Rules : Screen
+    data object Paywall : Screen
+    data object CustomerCenter : Screen
 }
 
 /**

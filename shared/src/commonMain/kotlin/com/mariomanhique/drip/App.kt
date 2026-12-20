@@ -163,7 +163,8 @@ private fun AppContent() {
         val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
         val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
         val inChat = screen is Screen.Chat
-        val barInset = if (inChat) androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val hideBar = inChat || screen == Screen.Paywall || screen == Screen.CustomerCenter
+        val barInset = if (hideBar) androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (floating) com.mariomanhique.drip.ui.FloatingBarHeight + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
         Box(Modifier.fillMaxSize()) {
@@ -197,7 +198,7 @@ private fun AppContent() {
                         }
                     },
                     bottomBar = {
-                        if (!floating && !inChat) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null, onTab)
+                        if (!floating && !hideBar) com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null, onTab)
                     },
                     snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barInset)) },
                 ) { padding ->
@@ -246,6 +247,8 @@ private fun AppContent() {
                             is Screen.Chat -> com.mariomanhique.drip.ui.screens.ChatScreen(state, screen.userId)
                             Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
                             Screen.Rules -> RulesScreen()
+                            Screen.Paywall -> com.mariomanhique.drip.ui.screens.PaywallScreen()
+                            Screen.CustomerCenter -> com.mariomanhique.drip.ui.screens.CustomerCenterScreen()
                         }
                         }
                     }
@@ -253,7 +256,7 @@ private fun AppContent() {
             }
             StoryViewerHost(state)
             val viewingStory = koinViewModel<com.mariomanhique.drip.presentation.feed.StoriesViewModel>().viewingAuthor.value != null
-            if (floating && !viewingStory && !inChat) {
+            if (floating && !viewingStory && !hideBar) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     com.mariomanhique.drip.ui.DripBottomBar(if (screen == null) vm.tab else null, onTab)
                 }

@@ -56,6 +56,8 @@ kotlin {
         commonMain.dependencies {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
+            implementation(libs.purchases.core)
+            implementation(libs.purchases.ui)
             implementation(libs.coil.compose)
             implementation(libs.coil.network)
             implementation(libs.kotlinx.serialization.json)

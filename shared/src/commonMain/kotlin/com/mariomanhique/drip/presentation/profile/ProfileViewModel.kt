@@ -22,6 +22,7 @@ class ProfileViewModel(
     navigator: Navigator,
     messenger: Messenger,
 ) : ScreenViewModel(navigator, messenger) {
+    fun viewProfile(userId: String) = repo.viewProfile(userId)
     fun watchPresence(userId: String?) = if (userId != null) repo.watchPresence(userId) else repo.unwatchPresence()
 
     fun addGarment(source: String, slot: String, onDone: () -> Unit) = addGarmentUc(source, slot, onDone)
@@ -33,7 +34,7 @@ class ProfileViewModel(
     fun removeAvatar(id: String, wasActive: Boolean) = repo.removeAvatar(id, wasActive)
 
     fun saveFit(url: String) = repo.saveFit(url)
-    fun saveBoard(uri: String) = repo.saveBoard(uri)
+    fun saveBoard(uri: String, layout: String) = repo.saveBoard(uri, layout)
     fun removeFit(id: String) = removeGarmentUc(id)
     fun tryOn(ids: List<String>, onDone: (String?, String?) -> Unit) = repo.tryOn(ids, onDone)
 

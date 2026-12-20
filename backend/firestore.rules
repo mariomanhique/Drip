@@ -193,6 +193,12 @@ service cloud.firestore {
       );
       allow delete: if false;
     }
+    // Viewers list: premium owners only; written by the server.
+    match /users/{uid}/profileViews/{vid} {
+      allow read: if signedIn() && request.auth.uid == uid
+        && get(/databases/$(database)/documents/userStats/$(uid)).data.get('premium', false) == true;
+      allow write: if false;
+    }
     match /users/{uid}/conversations/{otherId} {
       allow read: if signedIn() && uid == me();
       allow update: if signedIn() && uid == me() && (

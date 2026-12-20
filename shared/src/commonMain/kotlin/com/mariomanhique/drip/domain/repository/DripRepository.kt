@@ -51,6 +51,7 @@ interface DripRepository {
     fun setCommentsDisabled(outfitId: String, disabled: Boolean)
     fun markNotificationsRead()
     fun openChat(userId: String)
+    fun viewProfile(userId: String)
     fun watchPresence(userId: String)
     fun unwatchPresence()
     fun closeChat()
@@ -82,7 +83,7 @@ interface DripRepository {
     /** Persists a generated try-on result into the user's saved fits. */
     fun saveFit(url: String)
     /** Uploads a closet board image (local [uri]) into the user's saved fits. */
-    fun saveBoard(uri: String)
+    fun saveBoard(uri: String, layout: String)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

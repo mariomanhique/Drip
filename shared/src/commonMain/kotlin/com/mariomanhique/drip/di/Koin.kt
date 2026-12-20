@@ -134,6 +134,7 @@ val appModules = listOf(dataModule, useCaseModule, presentationModule)
 
 /** [auth] is the platform AuthService; Android registers its own via [config]. */
 fun initKoin(auth: AuthService? = null, backend: Backend? = null, config: KoinAppDeclaration? = null): KoinApplication = startKoin {
+    com.mariomanhique.drip.billing.Subscriptions.configure()
     config?.invoke(this)
     if (auth != null) modules(module { single<AuthService> { auth } })
     if (backend != null) modules(module { single<Backend> { backend } })

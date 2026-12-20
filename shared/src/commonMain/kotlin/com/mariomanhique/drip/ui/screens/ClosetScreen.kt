@@ -146,7 +146,7 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                     selected = true, enabled = !trying && worn.keys.any { it != "accessory" },
                     onClick = {
                         trying = true; error = null
-                        vm.tryOn(worn.filterKeys { it != "accessory" }.values.toList()) { url, err -> trying = false; if (url != null) result = url else error = err }
+                        vm.tryOn(worn.filterKeys { it != "accessory" }.values.toList()) { url, err -> trying = false; if (url != null) result = url else if (err?.contains("limit reached", true) == true) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Paywall) else error = err }
                     },
                     label = { Text(stringResource(Res.string.closet_try_on)) }, shape = RoundedCornerShape(50), border = null,
                 )
@@ -161,13 +161,13 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                 FilterChip(selected = false, onClick = {
                     scope.launch {
                         val uri = saveBoardImage(boardLayer.toImageBitmap())
-                        if (uri != null) { vm.saveBoard(uri); tab = "fits" } else error = "Could not export board"
+                        if (uri != null) { vm.saveBoard(uri, encodeLayout(worn, poses)); tab = "fits" } else error = "Could not export board"
                     }
                 }, label = { Text(stringResource(Res.string.closet_save_board)) }, shape = RoundedCornerShape(50), border = null)
                 FilterChip(selected = false, onClick = { poses.clear() }, label = { Text(stringResource(Res.string.closet_reset_layout)) }, shape = RoundedCornerShape(50), border = null)
             }
             if (result != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = saved, enabled = !saved, onClick = { vm.saveFit(result!!) }, label = { Text(stringResource(if (saved) Res.string.closet_saved else Res.string.closet_save_fit)) }, shape = RoundedCornerShape(50), border = null)
+                if (state.boards.none { it.url == result }) FilterChip(selected = saved, enabled = !saved, onClick = { vm.saveFit(result!!) }, label = { Text(stringResource(if (saved) Res.string.closet_saved else Res.string.closet_save_fit)) }, shape = RoundedCornerShape(50), border = null)
                 FilterChip(selected = false, onClick = { result = null }, label = { Text(stringResource(Res.string.closet_back_collage)) }, shape = RoundedCornerShape(50), border = null)
             }
             Text(stringResource(Res.string.closet_hint2), style = MaterialTheme.typography.bodySmall)
@@ -185,7 +185,15 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                             Box(
                                 Modifier.weight(1f).aspectRatio(0.7f).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))
                                     .combinedClickable(
-                                        onClick = { if (tab == "tryons") { result = f.url; scope.launch { pageScroll.animateScrollTo(0) } } },
+                                        onClick = {
+                                            val restored = if (tab == "fits") decodeLayout(f.layout) else null
+                                            if (restored != null) {
+                                                worn.clear(); poses.clear()
+                                                restored.forEach { (sl, e) -> worn[sl] = e.first; poses[sl] = e.second }
+                                                result = null
+                                            } else result = f.url
+                                            scope.launch { pageScroll.animateScrollTo(0) }
+                                        },
                                         onLongClick = { if (result == f.url) result = null; vm.removeFit(f.id) },
                                     ),
                             ) { coil3.compose.AsyncImage(f.url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -256,6 +264,25 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
         ) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
 }
+
+private fun encodeLayout(worn: Map<String, String>, poses: Map<String, BoardPose>): String = kotlinx.serialization.json.buildJsonObject {
+    worn.forEach { (sl, id) ->
+        val p = poses[sl] ?: BoardPose()
+        put(sl, kotlinx.serialization.json.buildJsonObject {
+            put("g", kotlinx.serialization.json.JsonPrimitive(id)); put("x", kotlinx.serialization.json.JsonPrimitive(p.offX)); put("y", kotlinx.serialization.json.JsonPrimitive(p.offY))
+            put("s", kotlinx.serialization.json.JsonPrimitive(p.scale)); put("r", kotlinx.serialization.json.JsonPrimitive(p.rot))
+        })
+    }
+}.toString()
+
+private fun decodeLayout(raw: String?): Map<String, Pair<String, BoardPose>>? = runCatching {
+    val o = kotlinx.serialization.json.Json.parseToJsonElement(raw ?: return null) as kotlinx.serialization.json.JsonObject
+    o.mapValues { (_, v) ->
+        val e = v as kotlinx.serialization.json.JsonObject
+        fun f(k: String) = (e[k] as kotlinx.serialization.json.JsonPrimitive).content.toFloat()
+        (e["g"] as kotlinx.serialization.json.JsonPrimitive).content to BoardPose(f("x"), f("y"), f("s"), f("r"))
+    }
+}.getOrNull()?.takeIf { it.isNotEmpty() }
 
 class BoardPose(offX: Float = 0f, offY: Float = 0f, scale: Float = 1f, rot: Float = 0f) {
     var offX by mutableStateOf(offX)
