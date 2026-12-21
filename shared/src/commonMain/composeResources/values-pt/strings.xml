@@ -549,4 +549,5 @@
     <string name="group_pick_members">Escolhe pelo menos 2 pessoas</string>
     <string name="group_rename">Guardar nome</string>
     <string name="group_members_title">Membros</string>
+    <string name="video_too_long">Demasiado longo ou grande (máx. 30s / 50 MB)</string>
 </resources>

@@ -20,6 +20,8 @@ import platform.CoreMedia.CMTimeGetSeconds
 import kotlinx.coroutines.delay
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.pause
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.seekToTime
 import platform.AVFoundation.play
 import platform.Foundation.NSURL
 import kotlinx.cinterop.readValue
@@ -37,7 +39,7 @@ internal class PlayerHost : UIView(frame = platform.CoreGraphics.CGRectZero.read
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, modifier: Modifier) {
+actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, modifier: Modifier, seekMs: Long, onProgress: (Long) -> Unit) {
     val player = remember(url) { AVPlayer(uRL = NSURL.URLWithString(url)!!) }
     DisposableEffect(player) { onDispose { player.pause() } }
     val playerLayer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
@@ -50,6 +52,8 @@ actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, m
         val secs = player.currentItem?.duration?.let { CMTimeGetSeconds(it) } ?: 0.0
         onReady(if (secs.isNaN() || secs < 0) 0L else (secs * 1000).toLong())
     }
+    LaunchedEffect(seekMs) { if (seekMs >= 0) player.seekToTime(platform.CoreMedia.CMTimeMake(seekMs, 1000)) }
+    LaunchedEffect(player) { while (true) { onProgress((CMTimeGetSeconds(player.currentTime()) * 1000).toLong().coerceAtLeast(0)); delay(200) } }
     LaunchedEffect(playing) { if (playing) player.play() else player.pause() }
     UIKitView(
         factory = {

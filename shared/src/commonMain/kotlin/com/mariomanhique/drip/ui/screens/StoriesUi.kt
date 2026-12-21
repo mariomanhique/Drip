@@ -2,6 +2,7 @@ package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -107,9 +108,9 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     }
     pendingPost?.let { media ->
         CaptionDialog(
-            media = media,
+            initial = media,
             onCancel = { pendingPost = null },
-            onConfirm = { caption -> pendingPost = null; vm.post(media, caption, audience.value) },
+            onConfirm = { caption, m -> pendingPost = null; vm.post(m, caption, audience.value) },
             state = state,
             audience = audience,
         )
@@ -467,23 +468,50 @@ private fun TrimDialog(
 
 @Composable
 internal fun CaptionDialog(
-    media: com.mariomanhique.drip.ui.PickedMedia,
+    initial: com.mariomanhique.drip.ui.PickedMedia,
     onCancel: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String, com.mariomanhique.drip.ui.PickedMedia) -> Unit,
     state: DripState? = null,
     audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>? = null,
 ) {
     var text by remember { mutableStateOf("") }
+    var playing by remember { mutableStateOf(true) }
+    var media by remember { mutableStateOf(initial) }
+    var cropping by remember { mutableStateOf(false) }
+    val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val tooBig = media.isVideo && (media.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS || media.sizeBytes > com.mariomanhique.drip.ui.MAX_VIDEO_BYTES)
     com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
-            if (media.isVideo) com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), true, Modifier.fillMaxSize())
-            else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (media.isVideo) {
+                Box(Modifier.fillMaxSize().clickable { playing = !playing }) {
+                    com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), playing, Modifier.fillMaxSize())
+                    if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
+                    }
+                }
+                val secs = media.durationMs / 1000
+                Text(
+                    "${secs / 60}:${(secs % 60).toString().padStart(2, '0')} · ${(media.sizeBytes / 1024 / 102.4).toLong() / 10.0} MB" + if (tooBig) " — " + stringResource(Res.string.video_too_long) else "",
+                    color = if (tooBig) Color(0xFFFF6B6B) else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 20.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            } else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            if (!media.isVideo && blurrer != null) Box(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 16.dp, end = if (audience != null) 150.dp else 16.dp).size(40.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f)).clickable { cropping = true },
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(Icons.Filled.Crop, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            if (cropping) com.mariomanhique.drip.ui.CropDialog(media.uri, { cropping = false }) { l, t, r, b ->
+                cropping = false
+                scope.launch { blurrer?.crop(media.uri, l, t, r, b)?.let { media = media.copy(uri = it, thumbUri = null) } }
+            }
             if (state != null && audience != null) AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
@@ -502,7 +530,7 @@ internal fun CaptionDialog(
                     },
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(DripCoral).clickable { onConfirm(text) }.padding(horizontal = 22.dp, vertical = 14.dp),
+                    Modifier.clip(RoundedCornerShape(50)).background(if (tooBig) Color.Gray else DripCoral).clickable(enabled = !tooBig) { onConfirm(text, media) }.padding(horizontal = 22.dp, vertical = 14.dp),
                 ) { Text(stringResource(Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold) }
             }
         }

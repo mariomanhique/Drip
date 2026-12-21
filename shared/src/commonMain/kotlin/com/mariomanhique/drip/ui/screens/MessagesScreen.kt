@@ -2,6 +2,7 @@ package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.focus.focusRequester
@@ -39,6 +40,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -448,13 +451,46 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     }
     viewingVideo?.let { url ->
         com.mariomanhique.drip.ui.FullscreenOverlay(onDismiss = { viewingVideo = null }) {
-            Box(Modifier.fillMaxSize().background(Color.Black).clickable { viewingVideo = null }) {
-                com.mariomanhique.drip.ui.VideoPlayer(url, true, {}, Modifier.fillMaxSize())
+            var playing by remember { mutableStateOf(true) }
+            var total by remember { mutableStateOf(0L) }
+            var pos by remember { mutableStateOf(0L) }
+            var seek by remember { mutableStateOf(-1L) }
+            var scrubbing by remember { mutableStateOf(false) }
+            var scrubPos by remember { mutableStateOf(0f) }
+            fun fmt(ms: Long): String { val t = ms / 1000; return "${t / 60}:${(t % 60).toString().padStart(2, '0')}" }
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                com.mariomanhique.drip.ui.VideoPlayer(url, playing, { total = it }, Modifier.fillMaxSize().clickable { playing = !playing }, seek) { if (!scrubbing) pos = it }
+                if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).clickable { playing = true }, contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
+                }
+                Box(
+                    Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f)).clickable { viewingVideo = null },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(
+                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, tint = Color.White,
+                        modifier = Modifier.size(32.dp).clip(CircleShape).clickable { playing = !playing },
+                    )
+                    Text(fmt(if (scrubbing) scrubPos.toLong() else pos), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                    androidx.compose.material3.Slider(
+                        value = (if (scrubbing) scrubPos else pos.toFloat()).coerceIn(0f, total.coerceAtLeast(1L).toFloat()),
+                        onValueChange = { scrubbing = true; scrubPos = it; seek = it.toLong() },
+                        onValueChangeFinished = { scrubbing = false },
+                        valueRange = 0f..total.coerceAtLeast(1L).toFloat(),
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    )
+                    Text(fmt(total), color = Color.White, fontSize = 12.sp)
+                }
             }
         }
     }
     pendingPhoto?.let { media ->
-        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption -> pendingPhoto = null; if (media.isVideo) {
+        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption, media -> pendingPhoto = null; if (media.isVideo) {
                 if (media.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS || media.sizeBytes > com.mariomanhique.drip.ui.MAX_VIDEO_BYTES) return@CaptionDialog
                 if (media.thumbUri != null) vm.sendVideo(userId, media, caption)
                 else picker.videoFrames(media, 1) { f -> f.firstOrNull()?.let { vm.sendVideo(userId, media.copy(thumbUri = it), caption) } }

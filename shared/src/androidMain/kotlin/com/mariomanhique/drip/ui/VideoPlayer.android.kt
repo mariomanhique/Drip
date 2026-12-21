@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 @Composable
-actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, modifier: Modifier) {
+actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, modifier: Modifier, seekMs: Long, onProgress: (Long) -> Unit) {
     val context = LocalContext.current
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -30,6 +30,8 @@ actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, m
         onDispose { player.removeListener(l); player.release() }
     }
     LaunchedEffect(playing) { player.playWhenReady = playing }
+    LaunchedEffect(seekMs) { if (seekMs >= 0) player.seekTo(seekMs) }
+    LaunchedEffect(player) { while (true) { onProgress(player.currentPosition); kotlinx.coroutines.delay(200) } }
     AndroidView(
         factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
         update = { it.player = player },
