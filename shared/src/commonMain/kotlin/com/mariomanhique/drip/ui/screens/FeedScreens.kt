@@ -112,11 +112,11 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
     var refreshing by remember { mutableStateOf(false) }
     val refreshScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(refreshTick) {
-        if (refreshTick > 0) { refreshing = true; repo.refresh(); delay(900); refreshing = false }
+        if (refreshTick > 0) { refreshing = true; try { repo.refresh(); delay(900) } finally { refreshing = false } }
     }
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         refreshing,
-        { refreshing = true; repo.refresh(); refreshScope.launch { delay(900); refreshing = false } },
+        { refreshing = true; repo.refresh(); refreshScope.launch { try { delay(900) } finally { refreshing = false } } },
         Modifier.fillMaxWidth().weight(1f),
     ) {
     LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
