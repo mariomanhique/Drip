@@ -11,7 +11,16 @@ fun interface FaceBlurrer {
 
     /** Crops to the given fractions (0..1) of the upright image and returns the new local file URI. */
     suspend fun crop(uri: String, left: Float, top: Float, right: Float, bottom: Float): String? = null
+
+    /** Bakes drawings and text into the upright image and returns the new local file URI. */
+    suspend fun annotate(uri: String, strokes: List<AnnoStroke>, texts: List<AnnoText>): String? = null
 }
+
+/** A freehand stroke; points are 0..1 fractions of the image and [width] is a fraction of the image height. */
+class AnnoStroke(val color: Int, val width: Float, val points: List<Pair<Float, Float>>)
+
+/** Centered text; [x]/[y] are 0..1 fractions of the image and [size] is a fraction of the image height. */
+class AnnoText(val id: Long, val text: String, val color: Int, val size: Float, val x: Float, val y: Float)
 
 /** Null on platforms without an implementation, which hides the "Hide my face" option. */
 val LocalFaceBlurrer = compositionLocalOf<FaceBlurrer?> { null }

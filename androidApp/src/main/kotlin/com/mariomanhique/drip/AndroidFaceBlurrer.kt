@@ -59,6 +59,38 @@ class AndroidFaceBlurrer(private val context: Context) : FaceBlurrer {
         }.getOrNull()
     }
 
+    override suspend fun annotate(uri: String, strokes: List<com.mariomanhique.drip.ui.AnnoStroke>, texts: List<com.mariomanhique.drip.ui.AnnoText>): String? = withContext(Dispatchers.Default) {
+        runCatching {
+            val src = loadUpright(Uri.parse(uri)) ?: return@runCatching null
+            val out = src.copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = Canvas(out)
+            val w = out.width.toFloat()
+            val h = out.height.toFloat()
+            strokes.forEach { s ->
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = s.color; style = android.graphics.Paint.Style.STROKE; strokeWidth = s.width * h
+                    strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+                }
+                val path = Path()
+                s.points.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.first * w, p.second * h) else path.lineTo(p.first * w, p.second * h) }
+                if (s.points.size == 1) path.lineTo(s.points[0].first * w + 0.1f, s.points[0].second * h)
+                canvas.drawPath(path, paint)
+            }
+            texts.forEach { t ->
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = t.color; textSize = t.size * h; textAlign = android.graphics.Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setShadowLayer(t.size * h * 0.08f, 0f, 0f, 0xCC000000.toInt())
+                }
+                val y = t.y * h - (paint.ascent() + paint.descent()) / 2
+                canvas.drawText(t.text, t.x * w, y, paint)
+            }
+            val file = File(context.filesDir, "outfit_edit_${System.currentTimeMillis()}.jpg")
+            file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            Uri.fromFile(file).toString()
+        }.getOrNull()
+    }
+
     private fun pixelate(source: Bitmap, canvas: Canvas, box: android.graphics.Rect) {
         val padX = box.width() * 0.25f
         val padY = box.height() * 0.25f

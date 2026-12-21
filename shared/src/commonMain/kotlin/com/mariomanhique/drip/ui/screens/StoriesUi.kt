@@ -1,6 +1,10 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.PlayArrow
@@ -324,13 +328,13 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
 private const val MIN_TRIM_MS = 1000L
 
 @Composable
-private fun TrimDialog(
+internal fun TrimDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     busy: Boolean,
     onCancel: () -> Unit,
     onConfirm: (startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, caption: String) -> Unit,
-    state: DripState,
-    audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>,
+    state: DripState? = null,
+    audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>? = null,
 ) {
     val picker = LocalPhotoPicker.current
     val total = media.durationMs.coerceAtLeast(1L)
@@ -437,7 +441,7 @@ private fun TrimDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(Res.string.trim_hint, fmt(total)), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
-            AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
+            if (state != null && audience != null) AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -478,6 +482,9 @@ internal fun CaptionDialog(
     var playing by remember { mutableStateOf(true) }
     var media by remember { mutableStateOf(initial) }
     var cropping by remember { mutableStateOf(false) }
+    val anno = remember { com.mariomanhique.drip.ui.AnnoState() }
+    var addingText by remember { mutableStateOf(false) }
+    var textDraft by remember { mutableStateOf("") }
     val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val tooBig = media.isVideo && (media.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS || media.sizeBytes > com.mariomanhique.drip.ui.MAX_VIDEO_BYTES)
@@ -497,20 +504,44 @@ internal fun CaptionDialog(
                     color = if (tooBig) Color(0xFFFF6B6B) else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 20.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 8.dp),
                 )
-            } else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else if (blurrer != null) com.mariomanhique.drip.ui.AnnotatedPhoto(media.uri, anno, Modifier.fillMaxSize())
+            else AsyncImage(media.thumbUri ?: media.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp).size(40.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f)).clickable { onCancel() },
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
-            if (!media.isVideo && blurrer != null) Box(
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 16.dp, end = if (audience != null) 150.dp else 16.dp).size(40.dp).clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f)).clickable { cropping = true },
-                contentAlignment = Alignment.Center,
-            ) { androidx.compose.material3.Icon(Icons.Filled.Crop, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            if (!media.isVideo && blurrer != null) Column(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = if (audience != null) 72.dp else 16.dp, end = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                @Composable
+                fun Tool(icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean = false, onClick: () -> Unit) = Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(if (active) DripCoral else Color.Black.copy(alpha = 0.5f)).clickable { onClick() },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(icon, null, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(20.dp)) }
+                Tool(Icons.Filled.Crop) {
+                    if (anno.isEmpty) cropping = true
+                    else scope.launch {
+                        blurrer.annotate(media.uri, anno.strokes.toList(), anno.texts.toList())?.let { media = media.copy(uri = it, thumbUri = null); anno.clear() }
+                        cropping = true
+                    }
+                }
+                Tool(Icons.Filled.Edit, anno.drawing) { anno.drawing = !anno.drawing }
+                Tool(Icons.Filled.TextFields) { textDraft = ""; addingText = true }
+                if (!anno.isEmpty) Tool(Icons.AutoMirrored.Filled.Undo) { anno.undo() }
+            }
+            if (!media.isVideo && blurrer != null && (anno.drawing || !anno.isEmpty)) Row(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                com.mariomanhique.drip.ui.AnnoColors.forEach { c ->
+                    Box(Modifier.size(if (anno.color == c) 28.dp else 22.dp).clip(CircleShape).background(c).clickable { anno.color = c })
+                }
+            }
             if (cropping) com.mariomanhique.drip.ui.CropDialog(media.uri, { cropping = false }) { l, t, r, b ->
                 cropping = false
-                scope.launch { blurrer?.crop(media.uri, l, t, r, b)?.let { media = media.copy(uri = it, thumbUri = null) } }
+                scope.launch { blurrer?.crop(media.uri, l, t, r, b)?.let { anno.clear(); media = media.copy(uri = it, thumbUri = null) } }
             }
             if (state != null && audience != null) AudienceChip(state, audience, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp))
             Row(
@@ -530,8 +561,40 @@ internal fun CaptionDialog(
                     },
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(if (tooBig) Color.Gray else DripCoral).clickable(enabled = !tooBig) { onConfirm(text, media) }.padding(horizontal = 22.dp, vertical = 14.dp),
+                    Modifier.clip(RoundedCornerShape(50)).background(if (tooBig) Color.Gray else DripCoral).clickable(enabled = !tooBig) {
+                        if (anno.isEmpty || blurrer == null) onConfirm(text, media)
+                        else scope.launch {
+                            val u = blurrer.annotate(media.uri, anno.strokes.toList(), anno.texts.toList())
+                            onConfirm(text, if (u != null) media.copy(uri = u, thumbUri = null) else media)
+                        }
+                    }.padding(horizontal = 22.dp, vertical = 14.dp),
                 ) { Text(stringResource(Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold) }
+            }
+            if (addingText) {
+                val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                val commit = { if (textDraft.isNotBlank()) anno.addText(textDraft.trim()); addingText = false }
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { commit() }.imePadding(), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = textDraft,
+                        onValueChange = { textDraft = it.take(60) },
+                        textStyle = androidx.compose.ui.text.TextStyle(color = anno.color, fontSize = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commit() }),
+                        modifier = Modifier.padding(32.dp).focusRequester(focus),
+                    )
+                    Row(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        com.mariomanhique.drip.ui.AnnoColors.forEach { c ->
+                            Box(Modifier.size(if (anno.color == c) 28.dp else 22.dp).clip(CircleShape).background(c).clickable { anno.color = c })
+                        }
+                    }
+                    Text(stringResource(Res.string.done), color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp).clickable { commit() })
+                }
             }
         }
     }

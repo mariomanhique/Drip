@@ -552,4 +552,5 @@
     <string name="group_rename">Save name</string>
     <string name="group_members_title">Members</string>
     <string name="video_too_long">Too long or too large (max 30s / 50 MB)</string>
+    <string name="photo_add_text">Add text</string>
 </resources>

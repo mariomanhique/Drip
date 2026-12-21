@@ -23,6 +23,8 @@ import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
 import platform.UIKit.UIGraphicsGetCurrentContext
 import platform.UIKit.UIImage
+import platform.UIKit.sizeWithAttributes
+import platform.UIKit.drawAtPoint
 import platform.UIKit.UIImageJPEGRepresentation
 import platform.Vision.VNDetectFaceRectanglesRequest
 import platform.Vision.VNFaceObservation
@@ -49,6 +51,54 @@ object IosFaceBlurrer : FaceBlurrer {
         val data = UIImageJPEGRepresentation(out, 0.92) ?: return@withContext null
         val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return@withContext null
         val file = "$dir/outfit_crop_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
+        if (data.writeToFile(file, true)) NSURL.fileURLWithPath(file).absoluteString else null
+    }
+
+    override suspend fun annotate(uri: String, strokes: List<com.mariomanhique.drip.ui.AnnoStroke>, texts: List<com.mariomanhique.drip.ui.AnnoText>): String? = withContext(Dispatchers.Default) {
+        val path = NSURL.URLWithString(uri)?.path ?: return@withContext null
+        val source = UIImage.imageWithContentsOfFile(path) ?: return@withContext null
+        val (sw, sh) = source.size.useContents { width to height }
+        val k = min(1.0, 3000.0 / max(sw, sh))
+        val w = sw * k
+        val h = sh * k
+        fun ui(c: Int) = platform.UIKit.UIColor.colorWithRed(((c shr 16) and 0xFF) / 255.0, ((c shr 8) and 0xFF) / 255.0, (c and 0xFF) / 255.0, ((c shr 24) and 0xFF) / 255.0)
+        val format = UIGraphicsImageRendererFormat.defaultFormat().apply { scale = 1.0 }
+        val out = UIGraphicsImageRenderer(CGSizeMake(w, h), format).imageWithActions { _ ->
+            source.drawInRect(CGRectMake(0.0, 0.0, w, h))
+            strokes.forEach { s ->
+                if (s.points.isEmpty()) return@forEach
+                val bez = platform.UIKit.UIBezierPath()
+                bez.lineWidth = s.width * h
+                bez.lineCapStyle = platform.CoreGraphics.CGLineCap.kCGLineCapRound
+                bez.lineJoinStyle = platform.CoreGraphics.CGLineJoin.kCGLineJoinRound
+                s.points.forEachIndexed { i, p ->
+                    val pt = platform.CoreGraphics.CGPointMake(p.first * w, p.second * h)
+                    if (i == 0) bez.moveToPoint(pt) else bez.addLineToPoint(pt)
+                }
+                if (s.points.size == 1) bez.addLineToPoint(platform.CoreGraphics.CGPointMake(s.points[0].first * w + 0.1, s.points[0].second * h))
+                ui(s.color).setStroke()
+                bez.stroke()
+            }
+            texts.forEach { t ->
+                val size = t.size * h
+                val shadow = platform.UIKit.NSShadow().apply {
+                    shadowColor = platform.UIKit.UIColor.colorWithWhite(0.0, 0.8)
+                    shadowBlurRadius = size * 0.08
+                    shadowOffset = CGSizeMake(0.0, 0.0)
+                }
+                val attrs = mapOf<Any?, Any?>(
+                    platform.UIKit.NSFontAttributeName to platform.UIKit.UIFont.boldSystemFontOfSize(size),
+                    platform.UIKit.NSForegroundColorAttributeName to ui(t.color),
+                    platform.UIKit.NSShadowAttributeName to shadow,
+                )
+                val str = t.text as platform.Foundation.NSString
+                val (tw, th) = str.sizeWithAttributes(attrs).useContents { width to height }
+                str.drawAtPoint(platform.CoreGraphics.CGPointMake(t.x * w - tw / 2, t.y * h - th / 2), attrs)
+            }
+        }
+        val data = UIImageJPEGRepresentation(out, 0.92) ?: return@withContext null
+        val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: return@withContext null
+        val file = "$dir/outfit_edit_${(NSDate().timeIntervalSince1970 * 1000).toLong()}.jpg"
         if (data.writeToFile(file, true)) NSURL.fileURLWithPath(file).absoluteString else null
     }
 

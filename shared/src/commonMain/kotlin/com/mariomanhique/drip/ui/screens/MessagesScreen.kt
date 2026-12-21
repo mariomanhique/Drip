@@ -273,6 +273,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var pickingWallpaper by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
+    var pendingTrim by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
+    var trimming by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<String?>(null) }
     var viewingVideo by remember { mutableStateOf<String?>(null) }
     var reactTo by remember { mutableStateOf<String?>(null) }
@@ -488,6 +490,24 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
             }
         }
+    }
+    pendingTrim?.let { media ->
+        TrimDialog(
+            media = media,
+            busy = trimming,
+            onCancel = { if (!trimming) pendingTrim = null },
+            onConfirm = { start, end, crop, caption ->
+                trimming = true
+                picker.trimVideo(media, start, end, crop) { result ->
+                    trimming = false
+                    pendingTrim = null
+                    if (result != null) {
+                        if (result.thumbUri != null) vm.sendVideo(userId, result, caption)
+                        else picker.videoFrames(result, 1) { f -> f.firstOrNull()?.let { vm.sendVideo(userId, result.copy(thumbUri = it), caption) } }
+                    }
+                }
+            },
+        )
     }
     pendingPhoto?.let { media ->
         CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption, media -> pendingPhoto = null; if (media.isVideo) {
@@ -778,7 +798,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
                 Box(
                     Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { picker.pickMedia { m -> if (m != null) pendingPhoto = m } },
+                        .clickable { picker.pickMedia { m -> if (m != null) { if (m.isVideo) pendingTrim = m else pendingPhoto = m } } },
                     contentAlignment = Alignment.Center,
                 ) { androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null, Modifier.size(22.dp)) }
                 Box(
