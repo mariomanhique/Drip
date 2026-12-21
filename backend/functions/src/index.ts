@@ -963,7 +963,7 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   const ids = req.data?.garmentIds;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 4) throw new HttpsError("invalid-argument", "Pick 1-4 garments");
   const premium = (await db.doc(`userStats/${uid}`).get()).get("premium") === true;
-  const limit = premium ? 50 : 3;
+  const limit = premium ? 30 : 3;
   const qref = db.doc(`users/${uid}/quota/${new Date().toISOString().slice(0, 7)}`);
   await db.runTransaction(async (t) => {
     const used = (await t.get(qref)).get("tryOns") ?? 0;
@@ -1031,7 +1031,8 @@ const rcWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET");
 
 /** RevenueCat -> Firestore: keeps userStats/{uid}.premium in sync with the drippin_pro entitlement. */
 export const revenueCatWebhook = onRequest({ region: "europe-west1", secrets: [rcWebhookSecret] }, async (req, res) => {
-  if (req.get("Authorization") !== `Bearer ${rcWebhookSecret.value()}`) {
+  const auth = (req.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (auth !== rcWebhookSecret.value().trim()) {
     res.status(401).send("unauthorized");
     return;
   }
