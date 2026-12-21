@@ -520,7 +520,8 @@
     <string name="profile_views_count">%1$d visitas ao perfil</string>
     <string name="see_who_viewed">Toque para ver quem te viu</string>
     <string name="premium_see_who">Premium: vê quem visitou o teu perfil</string>
-    <string name="plus_title">Drippin Plus</string>
+    <string name="upgrade_pro">Faz upgrade para o Drippin Pro</string>
+    <string name="plus_title">Drippin Pro</string>
     <string name="plus_subtitle">Tira mais partido do teu closet</string>
     <string name="plus_b1">30 provas com IA por mês (grátis: 3)</string>
     <string name="plus_b2">Vê quem viu o teu perfil</string>
@@ -530,4 +531,6 @@
     <string name="plus_yearly">€29,99 / ano (poupa 37%)</string>
     <string name="plus_soon">As compras chegam em breve!</string>
     <string name="manage_subscription">Gerir subscrição</string>
+    <string name="auth_resend">Reenviar código</string>
+    <string name="auth_resend_in">Reenviar código em %1$ds</string>
 </resources>

@@ -402,6 +402,20 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     var deleting by remember { mutableStateOf(false) }
     var deleteFailed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 8.dp + com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
+        val isPro by com.mariomanhique.drip.billing.Subscriptions.isPro.collectAsStateWithLifecycle()
+        if (!isPro) Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable { vm.open(Screen.Paywall) }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.upgrade_pro), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                Text(stringResource(Res.string.plus_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary)
+            }
+            Text("›", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge)
+        }
         MenuRow(stringResource(Res.string.language), trailing = if (langOpen) "▴" else "▾") { langOpen = !langOpen }
         if (langOpen) FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.mariomanhique.drip.data.local.AppLanguage.entries.forEach { option ->
@@ -460,10 +474,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.closet_title)) { vm.open(Screen.Closet) }
-        val isPro by com.mariomanhique.drip.billing.Subscriptions.isPro.collectAsStateWithLifecycle()
-        MenuRow(stringResource(if (isPro) Res.string.manage_subscription else Res.string.plus_title)) {
-            vm.open(if (isPro) Screen.CustomerCenter else Screen.Paywall)
-        }
+        if (isPro) MenuRow(stringResource(Res.string.manage_subscription)) { vm.open(Screen.CustomerCenter) }
         MenuRow(stringResource(Res.string.rules_and_points)) { vm.open(Screen.Rules) }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
         MenuRow(stringResource(Res.string.privacy_policy)) { uriHandler.openUri("https://drip-ae9a5.web.app/privacy") }

@@ -1,6 +1,12 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +21,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +42,7 @@ import com.mariomanhique.drip.presentation.auth.AuthViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.resources.*
 import com.mariomanhique.drip.ui.localizeMessage
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -45,17 +55,33 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
     var phone by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     val ageOk = true
+    var resendTick by remember { mutableStateOf(0) }
+    var resendIn by remember { mutableStateOf(0) }
+    LaunchedEffect(vm.codeSent, resendTick) {
+        if (!vm.codeSent) return@LaunchedEffect
+        resendIn = 30
+        while (resendIn > 0) { delay(1000); resendIn-- }
+    }
     val busy = vm.busy
 
+    MaterialTheme(shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(14.dp))) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("DRIP", fontSize = 48.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+        Image(
+            painterResource(Res.drawable.brand_logo),
+            contentDescription = null,
+            modifier = Modifier.size(96.dp),
+        )
+        Spacer(Modifier.height(20.dp))
         Text(
             stringResource(Res.string.auth_tagline),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(12.dp))
         if (phoneMode) {
             if (!vm.codeSent) {
                 OutlinedTextField(
@@ -81,6 +107,10 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(if (busy) Res.string.auth_wait else if (vm.codeSent) Res.string.auth_verify else Res.string.auth_send_code)) }
+            if (vm.codeSent) TextButton(
+                enabled = !busy && resendIn == 0,
+                onClick = { vm.consumeMessage(); code = ""; resendTick++; vm.sendCode(phone, registering, ageOk) },
+            ) { Text(if (resendIn > 0) stringResource(Res.string.auth_resend_in, resendIn) else stringResource(Res.string.auth_resend)) }
             if (vm.codeSent) TextButton({ vm.consumeMessage(); code = ""; vm.changeNumber() }) { Text(stringResource(Res.string.auth_change_number)) }
             TextButton({ vm.consumeMessage(); vm.changeNumber(); phoneMode = false }) { Text(stringResource(Res.string.auth_other_methods)) }
             return@Column
@@ -134,10 +164,11 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
             Text(stringResource(if (registering) Res.string.auth_have_account else Res.string.auth_new_to_drip))
             TextButton({ registering = !registering }) { Text(stringResource(if (registering) Res.string.auth_sign_in else Res.string.auth_register)) }
         }
-        Text(
-            stringResource(Res.string.auth_demo_hint, Seed.DEMO_PASSWORD),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
+//        Text(
+//            stringResource(Res.string.auth_demo_hint, Seed.DEMO_PASSWORD),
+//            color = MaterialTheme.colorScheme.onSurfaceVariant,
+//            fontSize = 12.sp,
+//        )
+    }
     }
 }

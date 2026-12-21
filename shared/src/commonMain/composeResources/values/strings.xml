@@ -522,7 +522,8 @@
     <string name="profile_views_count">%1$d profile views</string>
     <string name="see_who_viewed">Tap to see who viewed you</string>
     <string name="premium_see_who">Premium: see who viewed your profile</string>
-    <string name="plus_title">Drippin Plus</string>
+    <string name="upgrade_pro">Upgrade to Drippin Pro</string>
+    <string name="plus_title">Drippin Pro</string>
     <string name="plus_subtitle">Get more out of your closet</string>
     <string name="plus_b1">30 AI try-ons a month (free: 3)</string>
     <string name="plus_b2">See who viewed your profile</string>
@@ -532,4 +533,6 @@
     <string name="plus_yearly">€29.99 / year (save 37%)</string>
     <string name="plus_soon">Purchases are coming soon!</string>
     <string name="manage_subscription">Manage subscription</string>
+    <string name="auth_resend">Resend code</string>
+    <string name="auth_resend_in">Resend code in %1$ds</string>
 </resources>
