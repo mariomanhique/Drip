@@ -272,6 +272,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val wallpaperPhoto by settings.wallpaperPhoto(userId).collectAsState(null)
     var pickingWallpaper by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var reportingUser by remember { mutableStateOf(false) }
+    val moderation = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var pendingTrim by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var trimming by remember { mutableStateOf(false) }
@@ -282,6 +284,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var selected by remember { mutableStateOf(setOf<String>()) }
     var forwardIds by remember { mutableStateOf<List<String>?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
+    if (reportingUser) ReportDialog({ reportingUser = false }) { reason ->
+        moderation.report(com.mariomanhique.drip.domain.ReportTarget.USER, userId, reason); reportingUser = false
+    }
     var editing by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     var replying by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     val replyPhoto = stringResource(Res.string.chat_reply_photo)
@@ -581,6 +586,10 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_clear)) }, { menuOpen = false; confirm = "clear" })
+                        if (!isGroup) {
+                            androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (blocked) Res.string.unblock else Res.string.block)) }, { menuOpen = false; moderation.block(userId) })
+                            androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { menuOpen = false; reportingUser = true })
+                        }
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error) }, { menuOpen = false; confirm = "delete" })
                     }
                 }

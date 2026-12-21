@@ -214,6 +214,9 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     var paused by remember { mutableStateOf(false) }
     var showViewers by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var storyMenu by remember { mutableStateOf(false) }
+    var reportingStory by remember { mutableStateOf(false) }
+    val moderation = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
     val i = index.coerceIn(0, stories.lastIndex)
     val story = stories[i]
     val progress = remember(story.id) { Animatable(0f) }
@@ -272,6 +275,13 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 if (author == me) TextButton({ confirmDelete = true; paused = true }) {
                     Text(stringResource(Res.string.story_delete), color = Color(0xFFFF6B6B))
                 }
+                if (author != me) Box {
+                    TextButton({ storyMenu = true; paused = true }) { Text("⋯", color = Color.White, fontSize = 22.sp) }
+                    androidx.compose.material3.DropdownMenu(storyMenu, { storyMenu = false; paused = false }) {
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { storyMenu = false; reportingStory = true })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.block), color = MaterialTheme.colorScheme.error) }, { storyMenu = false; moderation.block(author); vm.close() })
+                    }
+                }
                 TextButton({ vm.close() }) { Text(stringResource(Res.string.story_close), color = Color.White) }
             }
         }
@@ -296,6 +306,10 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 }
             }
         }
+    }
+
+    if (reportingStory) ReportDialog({ reportingStory = false; paused = false }) { reason ->
+        moderation.report(com.mariomanhique.drip.domain.ReportTarget.USER, author, reason); reportingStory = false; paused = false
     }
 
     if (confirmDelete) AlertDialog(

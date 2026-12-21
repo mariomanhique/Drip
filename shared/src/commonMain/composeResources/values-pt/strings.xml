@@ -5,6 +5,7 @@
     <string name="auth_email">Email</string>
     <string name="auth_password">Palavra-passe</string>
     <string name="auth_age_confirm">Tenho %1$d anos ou mais</string>
+    <string name="auth_consent">Ao continuar, aceitas os nossos</string>
     <string name="auth_wait">Aguarda…</string>
     <string name="auth_create">Criar conta</string>
     <string name="auth_sign_in">Entrar</string>

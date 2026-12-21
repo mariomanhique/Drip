@@ -1,6 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -163,6 +164,13 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(if (registering) Res.string.auth_have_account else Res.string.auth_new_to_drip))
             TextButton({ registering = !registering }) { Text(stringResource(if (registering) Res.string.auth_sign_in else Res.string.auth_register)) }
+        }
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        Text(stringResource(Res.string.auth_consent), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.terms_of_use), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, modifier = Modifier.clickable { uriHandler.openUri("https://drip-ae9a5.web.app/terms") }.padding(vertical = 6.dp))
+            Text("·", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.privacy_policy), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, modifier = Modifier.clickable { uriHandler.openUri("https://drip-ae9a5.web.app/privacy") }.padding(vertical = 6.dp))
         }
 //        Text(
 //            stringResource(Res.string.auth_demo_hint, Seed.DEMO_PASSWORD),
