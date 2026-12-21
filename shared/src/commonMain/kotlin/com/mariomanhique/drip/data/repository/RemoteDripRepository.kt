@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.data.repository
 
+import com.mariomanhique.drip.domain.isGroupKey
 import com.mariomanhique.drip.data.Backend
 import com.mariomanhique.drip.data.Backend.Companion.SERVER_TIME
 import com.mariomanhique.drip.data.local.LocalCache
@@ -165,7 +166,7 @@ class RemoteDripRepository(
 
     override fun setTyping(userId: String, typing: Boolean) {
         val uid = me ?: return
-        if (state.value.activityHidden) return
+        if (state.value.activityHidden || isGroupKey(userId)) return
         write("typing/$uid", buildJsonObject {
             put("uid", uid)
             put("to", if (typing) userId else "")
@@ -459,6 +460,10 @@ class RemoteDripRepository(
             Conversation(
                 d.id, d.data.str("lastText").orEmpty(), d.data.str("lastSenderId").orEmpty(),
                 d.data.long("lastAt") ?: 0, d.data.int("unread") ?: 0, d.data.long("clearedAt") ?: 0,
+                group = d.data.bool("group") == true, name = d.data.str("name").orEmpty(),
+                members = (d.data["members"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                admins = (d.data["admins"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                lastSenderName = d.data.str("lastSenderName").orEmpty(),
             )
         }.filter { it.lastAt > it.clearedAt }.sortedByDescending { it.lastAt }
         val clearedAt = raw["inbox"].orEmpty().firstOrNull { it.id == openChatUser }?.data?.long("clearedAt") ?: 0L
@@ -730,7 +735,7 @@ class RemoteDripRepository(
     override fun setCommentsDisabled(outfitId: String, disabled: Boolean) =
         updateOwnOutfit(outfitId, buildJsonObject { put("commentsDisabled", disabled) })
 
-    private fun chatId(other: String): String? = me?.let { listOf(it, other).sorted().joinToString("~") }
+    private fun chatId(other: String): String? = if (isGroupKey(other)) other.takeIf { me != null } else me?.let { listOf(it, other).sorted().joinToString("~") }
 
     private var openChatUser: String? = null
 
@@ -787,6 +792,25 @@ class RemoteDripRepository(
             val out = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("text") as? JsonPrimitive)?.content }.getOrNull() }
             onDone(out, if (out == null) (error ?: "Translation unavailable") else null)
         }
+    }
+
+    override fun createGroup(name: String, memberIds: List<String>, onDone: (String) -> Unit) {
+        val args = buildJsonObject { put("name", name); put("memberIds", kotlinx.serialization.json.JsonArray(memberIds.map { JsonPrimitive(it) })) }
+        backend.call("createGroup", args.toString()) { result, error ->
+            fail(error)
+            val gid = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("gid") as? JsonPrimitive)?.content }.getOrNull() }
+            if (error == null && gid != null) onDone(gid)
+        }
+    }
+
+    override fun updateGroup(gid: String, name: String?, add: List<String>, remove: List<String>, leave: Boolean) {
+        call("updateGroup", buildJsonObject {
+            put("gid", gid)
+            name?.let { put("name", it) }
+            if (add.isNotEmpty()) put("add", kotlinx.serialization.json.JsonArray(add.map { JsonPrimitive(it) }))
+            if (remove.isNotEmpty()) put("remove", kotlinx.serialization.json.JsonArray(remove.map { JsonPrimitive(it) }))
+            if (leave) put("leave", true)
+        })
     }
 
     override fun clearChat(userId: String) {

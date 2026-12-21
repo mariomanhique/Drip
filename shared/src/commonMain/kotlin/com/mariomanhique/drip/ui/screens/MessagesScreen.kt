@@ -83,7 +83,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var filter by remember { mutableStateOf(0) }
     var actions by remember { mutableStateOf<String?>(null) }
-    val items = state.conversations.filter { !state.isBlocked(it.otherId) && state.user(it.otherId) != null }
+    val items = state.conversations.filter { it.group || (!state.isBlocked(it.otherId) && state.user(it.otherId) != null) }
         .filter { when (filter) { 1 -> it.unread > 0; 2 -> it.otherId in favorites; else -> true } }
     var deleting by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -116,7 +116,12 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
         )
     }
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
-        item { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) { SectionTitle(stringResource(Res.string.messages)) } }
+        item {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(stringResource(Res.string.messages), Modifier.weight(1f))
+                androidx.compose.material3.TextButton({ vm.open(com.mariomanhique.drip.presentation.navigation.Screen.NewGroup) }) { Text(stringResource(Res.string.group_new)) }
+            }
+        }
         item {
             androidx.compose.foundation.text.BasicTextField(
                 query, { query = it.take(40) },
@@ -166,7 +171,7 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
         }
         if (items.isEmpty()) item { Text(stringResource(when (filter) { 1 -> Res.string.inbox_no_unread; 2 -> Res.string.inbox_no_favorites; else -> Res.string.messages_empty }), Modifier.padding(16.dp)) }
         items(items, key = { it.otherId }) { c ->
-            val other = state.user(c.otherId)!!
+            val other = state.user(c.otherId)
             val fromMe = c.lastSenderId == state.currentUserId
             val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(confirmValueChange = {
                 if (it == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) deleting = c.otherId
@@ -187,10 +192,10 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                OnlineAvatar(other, 48.dp, state.presence[c.otherId], state.activityHidden)
+                if (c.group) GroupAvatar(c.name, 48.dp) else OnlineAvatar(other!!, 48.dp, state.presence[c.otherId], state.activityHidden)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text((if (c.otherId in favorites) "★ " else "") + other.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
+                        Text((if (c.otherId in favorites) "★ " else "") + if (c.group) c.name else other!!.displayName.ifBlank { other.handle }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.SemiBold)
                         if (c.lastAt > 0) {
                             val nowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
                             val day = com.mariomanhique.drip.ui.formatTimestamp(c.lastAt, "yyyyMMdd")
@@ -203,12 +208,12 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                         }
                     }
                     var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
-                    val typedAt = state.typingAt[c.otherId]
+                    val typedAt = if (c.group) null else state.typingAt[c.otherId]
                     if (typedAt != null) LaunchedEffect(typedAt) { while (true) { kotlinx.coroutines.delay(1_000); now = kotlin.time.Clock.System.now().toEpochMilliseconds() } }
                     val typing = typedAt != null && !state.activityHidden && kotlin.math.abs(now - typedAt) < 7_000
                     if (typing) Text(stringResource(Res.string.chat_typing), maxLines = 1, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     else Text(
-                        (if (fromMe) "You: " else "") + c.lastText,
+                        (if (fromMe) "You: " else if (c.group && c.lastSenderName.isNotBlank()) c.lastSenderName + ": " else "") + c.lastText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (c.unread > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (c.unread > 0) FontWeight.Bold else FontWeight.Normal,
@@ -232,6 +237,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         onDispose { vm.close() }
     }
     val other = state.user(userId)
+    val isGroup = com.mariomanhique.drip.domain.isGroupKey(userId)
+    val groupConv = if (isGroup) state.conversations.firstOrNull { it.otherId == userId } else null
+    fun nameOf(id: String) = state.user(id)?.let { u -> u.displayName.ifBlank { u.handle } } ?: ""
     val messages = state.chat
     val unread = state.conversations.firstOrNull { it.otherId == userId }?.unread ?: 0
     LaunchedEffect(unread) { if (unread > 0) vm.read(userId) }
@@ -252,7 +260,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         while (true) { kotlinx.coroutines.delay(4_000); vm.setTyping(userId, true) }
     }
     androidx.compose.runtime.DisposableEffect(userId) { onDispose { vm.setTyping(userId, false) } }
-    val blocked = state.isBlocked(userId)
+    val blocked = !isGroup && state.isBlocked(userId)
     val picker = com.mariomanhique.drip.ui.LocalPhotoPicker.current
     val cutter = com.mariomanhique.drip.ui.LocalSubjectCutter.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -325,7 +333,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     fun exitSelect() { selectMode = false; selected = emptySet() }
     forwardIds?.let { ids ->
         val targets = (state.conversations.map { it.otherId } + state.users.map { it.id }.filter { state.isFollowing(it) })
-            .distinct().filter { it != meId && state.user(it) != null && !state.isBlocked(it) }
+            .distinct().filter { it != meId && (com.mariomanhique.drip.domain.isGroupKey(it) || (state.user(it) != null && !state.isBlocked(it))) }
         var picked by remember { mutableStateOf(setOf<String>()) }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { forwardIds = null },
@@ -334,13 +342,14 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 if (targets.isEmpty()) Text(stringResource(Res.string.chat_no_targets))
                 else LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(targets, key = { it }) { id ->
-                        val u = state.user(id)!!
+                        val u = state.user(id)
+                        val gc = state.conversations.firstOrNull { it.otherId == id && it.group }
                         Row(
                             Modifier.fillMaxWidth().clickable { picked = if (id in picked) picked - id else picked + id }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Avatar(u, 36.dp)
-                            Text(u.displayName.ifBlank { u.handle }, Modifier.weight(1f))
+                            if (gc != null) GroupAvatar(gc.name, 36.dp) else if (u != null) Avatar(u, 36.dp)
+                            Text(if (gc != null) gc.name else u?.let { it.displayName.ifBlank { it.handle } }.orEmpty(), Modifier.weight(1f))
                             androidx.compose.material3.Checkbox(id in picked, { picked = if (id in picked) picked - id else picked + id })
                         }
                     }
@@ -484,19 +493,21 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             } else {
                 androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.clickable { vm.back() }.padding(horizontal = 12.dp).size(28.dp))
                 Row(
-                    Modifier.weight(1f).clickable { vm.openProfile(userId) },
+                    Modifier.weight(1f).clickable { if (isGroup) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.GroupInfo(userId)) else vm.openProfile(userId) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (other != null) OnlineAvatar(other, 36.dp, state.presence[userId], state.activityHidden)
+                    if (isGroup) GroupAvatar(groupConv?.name.orEmpty(), 36.dp)
+                    else if (other != null) OnlineAvatar(other, 36.dp, state.presence[userId], state.activityHidden)
                     Column {
-                        Text(other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        PresenceLine(state.presence[userId], state.activityHidden, state.typingAt[userId])
+                        Text(if (isGroup) groupConv?.name.orEmpty() else other?.displayName?.ifBlank { other.handle }.orEmpty(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (isGroup) Text(stringResource(Res.string.group_members_count, groupConv?.members?.size ?: 0), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else PresenceLine(state.presence[userId], state.activityHidden, state.typingAt[userId])
                     }
                 }
                 Box {
                     androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, Modifier.clickable { menuOpen = true }.padding(horizontal = 12.dp))
                     androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_view_profile)) }, { menuOpen = false; vm.openProfile(userId) })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (isGroup) Res.string.group_info else Res.string.chat_view_profile)) }, { menuOpen = false; if (isGroup) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.GroupInfo(userId)) else vm.openProfile(userId) })
                         androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_clear)) }, { menuOpen = false; confirm = "clear" })
@@ -537,13 +548,14 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                     ) {
                       Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                        if (isGroup && !mine) Text(nameOf(m.senderId), Modifier.padding(horizontal = 6.dp, vertical = 1.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         val inBubble = m.replyText != null && !m.deleted && m.stickerUri == null && m.audioUri == null && m.photoUri == null
                         val quote: @Composable (Modifier) -> Unit = { mod ->
                             val accent = if (inBubble && mine) MaterialTheme.colorScheme.onPrimary else if (m.replyFrom == meId) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             Row(mod.height(androidx.compose.foundation.layout.IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = if (inBubble && mine) 0.10f else 0.18f))) {
                                 Box(Modifier.width(4.dp).fillMaxHeight().background(accent))
                                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                    Text(if (m.replyFrom == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: ""), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                                    Text(if (m.replyFrom == meId) stringResource(Res.string.chat_you) else if (isGroup) nameOf(m.replyFrom.orEmpty()) else (other?.displayName?.ifBlank { other.handle } ?: ""), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
                                     Text(m.replyText.orEmpty(), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (inBubble && mine) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -620,7 +632,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (mine && m.id == lastMineId && !state.activityHidden && (state.chatReads[userId] ?: 0L) >= m.at) Text(
+                        if (!isGroup && mine && m.id == lastMineId && !state.activityHidden && (state.chatReads[userId] ?: 0L) >= m.at) Text(
                             stringResource(Res.string.chat_seen),
                             Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
                         )
@@ -665,7 +677,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                        Text(stringResource(Res.string.chat_replying_to, if (r.senderId == meId) stringResource(Res.string.chat_you) else (other?.displayName?.ifBlank { other.handle } ?: "")), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(Res.string.chat_replying_to, if (r.senderId == meId) stringResource(Res.string.chat_you) else if (isGroup) nameOf(r.senderId) else (other?.displayName?.ifBlank { other.handle } ?: "")), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(previewOf(r), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     androidx.compose.material3.TextButton({ replying = null }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }
@@ -790,3 +802,14 @@ private fun Modifier.zoomGestures(onTap: () -> Unit, onDoubleTap: () -> Unit, on
     }.pointerInput(Unit) {
         detectTransformGestures { _, pan, zoom, _ -> onTransform(pan, zoom) }
     }
+
+
+@Composable
+internal fun GroupAvatar(name: String, size: androidx.compose.ui.unit.Dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name.trim().take(1).uppercase().ifBlank { "G" }, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+    }
+}

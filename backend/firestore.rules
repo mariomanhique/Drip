@@ -3,6 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    function isChatMember(cid) {
+      return cid.matches('g_.*')
+        ? me() in get(/databases/$(database)/documents/groups/$(cid)).data.members
+        : me() in cid.split('~');
+    }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -125,9 +130,13 @@ service cloud.firestore {
     }
     // Direct messages. Chat id is the two uids sorted and joined by '_'; the inbox entries are written by a function.
     // Read receipts: one doc per participant, only they can write theirs.
+    match /groups/{gid} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow write: if false;
+    }
     match /chats/{cid}/reads/{uid} {
-      allow read: if signedIn() && me() in cid.split('~');
-      allow create, update: if signedIn() && uid == me() && me() in cid.split('~')
+      allow read: if signedIn() && isChatMember(cid);
+      allow create, update: if signedIn() && uid == me() && isChatMember(cid)
         && request.resource.data.keys().hasOnly(['at'])
         && request.resource.data.at == request.time;
     }
@@ -149,10 +158,10 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
     match /chats/{cid}/messages/{mid} {
-      allow read: if signedIn() && me() in cid.split('~');
+      allow read: if signedIn() && isChatMember(cid);
       allow create: if signedIn()
-        && cid.split('~').size() == 2
-        && me() in cid.split('~')
+        && (cid.matches('g_.*') || cid.split('~').size() == 2)
+        && isChatMember(cid)
         && request.resource.data.senderId == me()
         && request.resource.data.at == request.time
         && request.resource.data.text is string
@@ -162,9 +171,10 @@ service cloud.firestore {
         && request.resource.data.get('replyText', '') is string && request.resource.data.get('replyText', '').size() <= 120
         && request.resource.data.get('replyFrom', '') is string && request.resource.data.get('replyFrom', '').size() <= 128
         && request.resource.data.get('forwarded', true) == true
-        && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
-        && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]));
-      allow update: if signedIn() && me() in cid.split('~') && (
+        && (cid.matches('g_.*') || (
+          !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[0] + '_' + cid.split('~')[1]))
+          && !exists(/databases/$(database)/documents/blocks/$(cid.split('~')[1] + '_' + cid.split('~')[0]))));
+      allow update: if signedIn() && isChatMember(cid) && (
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
           && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
           && request.resource.data.reactions[me()] is string

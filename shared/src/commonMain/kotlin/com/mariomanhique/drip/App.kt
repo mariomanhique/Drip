@@ -163,7 +163,7 @@ private fun AppContent() {
         val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
         val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
         val inChat = screen is Screen.Chat
-        val hideBar = inChat || screen == Screen.Paywall || screen == Screen.CustomerCenter
+        val hideBar = inChat || screen == Screen.Paywall || screen == Screen.CustomerCenter || screen == Screen.NewGroup || screen is Screen.GroupInfo
         val barInset = if (hideBar) androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (floating) com.mariomanhique.drip.ui.FloatingBarHeight + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
@@ -245,6 +245,8 @@ private fun AppContent() {
                             Screen.Closet -> com.mariomanhique.drip.ui.screens.ClosetScreen(state)
                             Screen.Inbox -> com.mariomanhique.drip.ui.screens.InboxScreen(state)
                             is Screen.Chat -> com.mariomanhique.drip.ui.screens.ChatScreen(state, screen.userId)
+                            Screen.NewGroup -> com.mariomanhique.drip.ui.screens.NewGroupScreen(state)
+                            is Screen.GroupInfo -> com.mariomanhique.drip.ui.screens.GroupInfoScreen(state, screen.gid)
                             Screen.Notifications -> com.mariomanhique.drip.ui.screens.NotificationsScreen(state)
                             Screen.Rules -> RulesScreen()
                             Screen.Paywall -> com.mariomanhique.drip.ui.screens.PaywallScreen()

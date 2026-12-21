@@ -70,6 +70,8 @@ class ChatActions(private val repo: DripRepository) {
     fun deleteForEveryone(userId: String, ids: List<String>) = repo.deleteMessagesForEveryone(userId, ids)
     fun forward(toUserIds: List<String>, ids: List<String>) = repo.forwardMessages(toUserIds, ids)
     fun clear(userId: String) = repo.clearChat(userId)
+    fun createGroup(name: String, memberIds: List<String>, onDone: (String) -> Unit) = repo.createGroup(name, memberIds, onDone)
+    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false) = repo.updateGroup(gid, name, add, remove, leave)
     fun typing(userId: String, typing: Boolean) = repo.setTyping(userId, typing)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = repo.translate(text, target, onDone)
 }

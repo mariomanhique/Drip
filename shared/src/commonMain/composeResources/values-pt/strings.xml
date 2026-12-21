@@ -533,4 +533,17 @@
     <string name="manage_subscription">Gerir subscrição</string>
     <string name="auth_resend">Reenviar código</string>
     <string name="auth_resend_in">Reenviar código em %1$ds</string>
+    <string name="group_new">Novo grupo</string>
+    <string name="group_name_hint">Nome do grupo</string>
+    <string name="group_create">Criar</string>
+    <string name="group_members_count">%1$d membros</string>
+    <string name="group_info">Info do grupo</string>
+    <string name="group_leave">Sair do grupo</string>
+    <string name="group_leave_confirm">Sair deste grupo? Deixas de receber as mensagens.</string>
+    <string name="group_add_members">Adicionar membros</string>
+    <string name="group_remove">Remover</string>
+    <string name="group_admin">Admin</string>
+    <string name="group_pick_members">Escolhe pelo menos 2 pessoas</string>
+    <string name="group_rename">Guardar nome</string>
+    <string name="group_members_title">Membros</string>
 </resources>

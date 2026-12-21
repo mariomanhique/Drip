@@ -860,15 +860,47 @@ export const expireStories = onSchedule({ ...opts, schedule: "every 60 minutes" 
 
 /* ---------- Direct messages ---------- */
 
+/** [owner, conversationKey] pairs to update: both sides of a DM, or every member of a group. */
+async function convPairs(cid: string, sender: string, to: string): Promise<string[][]> {
+  if (!cid.startsWith("g_")) return [[sender, to], [to, sender]];
+  const g = await db.doc(`groups/${cid}`).get();
+  return ((g.get("members") ?? []) as string[]).map((u) => [u, cid]);
+}
+
 export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
   const m = event.data?.data();
   if (!m) return;
-  const [a, b] = event.params.cid.split("~");
   const sender = String(m.senderId);
+  const isGroup = event.params.cid.startsWith("g_");
+  const [a, b] = event.params.cid.split("~");
   const to = sender === a ? b : a;
-  if (!to || (sender !== a && sender !== b)) return;
+  if (!isGroup && (!to || (sender !== a && sender !== b))) return;
   const text = m.stickerUri ? "🏷️ Sticker" : m.audioUri ? "🎤 Voice message" : m.photoUri ? `📷 ${String(m.text ?? "").slice(0, 190) || "Photo"}` : String(m.text ?? "").slice(0, 200);
   const at = Date.now();
+  if (isGroup) {
+    const g = await db.doc(`groups/${event.params.cid}`).get();
+    const members = (g.get("members") ?? []) as string[];
+    if (!g.exists || !members.includes(sender)) return;
+    const actorG = await db.doc(`users/${sender}`).get();
+    const who = String(actorG.get("displayName") ?? actorG.get("handle") ?? "Someone");
+    await Promise.all(members.map((u) => db.doc(`users/${u}/conversations/${event.params.cid}`).set(
+      { otherId: event.params.cid, lastText: text, lastSenderId: sender, lastSenderName: who, lastAt: at, lastMid: event.params.mid, unread: u === sender ? 0 : FieldValue.increment(1) }, { merge: true })));
+    for (const u of members.filter((x) => x !== sender)) {
+      const devs = await db.collection(`users/${u}/devices`).get();
+      if (devs.empty) continue;
+      const r = await getMessaging().sendEachForMulticast({
+        tokens: devs.docs.map((d) => d.id),
+        notification: { title: String(g.get("name") ?? "Group"), body: `${who}: ${text}` },
+        data: { type: "MESSAGE", userId: event.params.cid },
+        apns: { payload: { aps: { sound: "default" } } },
+        android: { notification: { channelId: "drip_default" } },
+      });
+      await Promise.all(r.responses.map((x, i) =>
+        !x.success && /registration-token-not-registered|invalid-argument/.test(x.error?.code ?? "")
+          ? devs.docs[i].ref.delete() : null));
+    }
+    return;
+  }
   const mine = db.doc(`users/${sender}/conversations/${to}`);
   const theirs = db.doc(`users/${to}/conversations/${sender}`);
   await Promise.all([
@@ -900,7 +932,7 @@ export const onMessageUnsent = onDocumentUpdated({ document: "chats/{cid}/messag
   const to = sender === a ? b : a;
   const at = after.at?.toMillis?.() ?? 0;
   const text = "🚫 Message deleted";
-  for (const [uid, other] of [[sender, to], [to, sender]]) {
+  for (const [uid, other] of await convPairs(event.params.cid, sender, to)) {
     const ref = db.doc(`users/${uid}/conversations/${other}`);
     const snap = await ref.get();
     // Only the newest message drives the inbox preview; allow a small clock skew.
@@ -918,7 +950,7 @@ export const onMessageEdited = onDocumentUpdated({ document: "chats/{cid}/messag
   const at = after.at?.toMillis?.() ?? 0;
   const body = String(after.text ?? "").slice(0, after.photoUri ? 190 : 200);
   const text = after.photoUri ? `📷 ${body || "Photo"}` : body;
-  for (const [uid, other] of [[sender, to], [to, sender]]) {
+  for (const [uid, other] of await convPairs(event.params.cid, sender, to)) {
     const ref = db.doc(`users/${uid}/conversations/${other}`);
     const snap = await ref.get();
     const latest = snap.get("lastMid") === event.params.mid || (!snap.get("lastMid") && Math.abs(Number(snap.get("lastAt") ?? 0) - at) < 60000);
@@ -932,8 +964,9 @@ export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messa
   if (!m) return;
   const author = String(m.senderId);
   const [a, b] = event.params.cid.split("~");
+  const gmembers = event.params.cid.startsWith("g_") ? ((await db.doc(`groups/${event.params.cid}`).get()).get("members") ?? []) as string[] : null;
   for (const [uid, emoji] of Object.entries((m.reactions ?? {}) as Record<string, string>)) {
-    if (!emoji || before[uid] === emoji || uid === author || (uid !== a && uid !== b)) continue;
+    if (!emoji || before[uid] === emoji || uid === author || (gmembers ? !gmembers.includes(uid) : (uid !== a && uid !== b))) continue;
     const devices = await db.collection(`users/${author}/devices`).get();
     if (devices.empty) return;
     const actor = await db.doc(`users/${uid}`).get();
@@ -942,7 +975,7 @@ export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messa
     const res = await getMessaging().sendEachForMulticast({
       tokens: devices.docs.map((d) => d.id),
       notification: { title: name, body: `${emoji} Reacted to ${preview}` },
-      data: { type: "MESSAGE", userId: uid },
+      data: { type: "MESSAGE", userId: gmembers ? event.params.cid : uid },
       apns: { payload: { aps: { sound: "default" } } },
       android: { notification: { channelId: "drip_default" } },
     });
@@ -950,6 +983,72 @@ export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messa
       !r.success && /registration-token-not-registered|invalid-argument/.test(r.error?.code ?? "")
         ? devices.docs[i].ref.delete() : null));
   }
+});
+
+/* ---------- Group chats ---------- */
+
+const MAX_GROUP = 30;
+
+async function syncGroup(gid: string, g: Record<string, unknown>, removed: string[] = []): Promise<void> {
+  const members = g.members as string[];
+  await Promise.all([
+    ...members.map((u) => db.doc(`users/${u}/conversations/${gid}`).set(
+      { otherId: gid, group: true, name: g.name, members, admins: g.admins, photoUri: g.photoUri ?? "" }, { merge: true })),
+    ...removed.map((u) => db.doc(`users/${u}/conversations/${gid}`).delete()),
+  ]);
+}
+
+export const createGroup = onCall(opts, async (req) => {
+  const me = uidOf(req);
+  const name = str(req.data?.name, "name", 40).trim();
+  const ids = Array.isArray(req.data?.memberIds) ? (req.data.memberIds as unknown[]).map(String) : [];
+  const members = [...new Set([me, ...ids])];
+  if (members.length < 3 || members.length > MAX_GROUP) throw new HttpsError("invalid-argument", "A group needs 3 to 30 people");
+  const snaps = await Promise.all(members.map((u) => db.doc(`users/${u}`).get()));
+  if (snaps.some((s) => !s.exists)) throw new HttpsError("invalid-argument", "Unknown member");
+  const blocked = await Promise.all(members.filter((u) => u !== me).map((u) => db.doc(`blocks/${u}_${me}`).get()));
+  if (blocked.some((s) => s.exists)) throw new HttpsError("failed-precondition", "Someone blocked you");
+  const ref = db.collection("groups").doc();
+  const gid = `g_${ref.id}`;
+  const g = { name, members, admins: [me], createdBy: me, photoUri: "", createdAt: Date.now() };
+  await db.doc(`groups/${gid}`).set(g);
+  const now = Date.now();
+  await Promise.all(members.map((u) => db.doc(`users/${u}/conversations/${gid}`).set(
+    { otherId: gid, group: true, name, members, admins: g.admins, photoUri: "", lastText: "👥 Group created", lastSenderId: me, lastAt: now, unread: 0 })));
+  return { gid };
+});
+
+export const updateGroup = onCall(opts, async (req) => {
+  const me = uidOf(req);
+  const gid = str(req.data?.gid, "gid", 80);
+  if (!gid.startsWith("g_")) throw new HttpsError("invalid-argument", "Bad group");
+  const ref = db.doc(`groups/${gid}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "No such group");
+  let members = snap.get("members") as string[];
+  let admins = snap.get("admins") as string[];
+  if (!members.includes(me)) throw new HttpsError("permission-denied", "Not a member");
+  const isAdmin = admins.includes(me);
+  const removed: string[] = [];
+  if (req.data?.leave === true) {
+    members = members.filter((u) => u !== me);
+    removed.push(me);
+  } else {
+    if (!isAdmin) throw new HttpsError("permission-denied", "Admins only");
+    if (typeof req.data?.name === "string" && req.data.name.trim()) snap.ref.update({ name: String(req.data.name).trim().slice(0, 40) });
+    const add = Array.isArray(req.data?.add) ? (req.data.add as unknown[]).map(String) : [];
+    const rem = Array.isArray(req.data?.remove) ? (req.data.remove as unknown[]).map(String) : [];
+    for (const u of add) if (!members.includes(u) && (await db.doc(`users/${u}`).get()).exists) members.push(u);
+    for (const u of rem) if (u !== me && members.includes(u)) { members = members.filter((x) => x !== u); removed.push(u); }
+    if (members.length > MAX_GROUP) throw new HttpsError("invalid-argument", "Group is full");
+  }
+  admins = admins.filter((u) => members.includes(u));
+  if (members.length > 0 && admins.length === 0) admins = [members[0]];
+  const name = typeof req.data?.name === "string" && req.data.name.trim() && !req.data.leave ? String(req.data.name).trim().slice(0, 40) : String(snap.get("name"));
+  const next = { name, members, admins, photoUri: snap.get("photoUri") ?? "" };
+  await ref.set(next, { merge: true });
+  await syncGroup(gid, next, removed);
+  return { ok: true };
 });
 
 /* ---------- Virtual try-on (Gemini image model on Vertex AI) ---------- */

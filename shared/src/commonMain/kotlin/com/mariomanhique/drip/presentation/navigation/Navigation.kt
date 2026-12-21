@@ -27,6 +27,8 @@ sealed interface Screen {
     data object Notifications : Screen
     data object Inbox : Screen
     data class Chat(val userId: String) : Screen
+    data object NewGroup : Screen
+    data class GroupInfo(val gid: String) : Screen
     data object Search : Screen
     data object Saved : Screen
     data object Closet : Screen

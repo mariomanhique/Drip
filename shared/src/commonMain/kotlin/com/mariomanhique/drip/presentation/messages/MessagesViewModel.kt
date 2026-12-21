@@ -13,6 +13,7 @@ import com.mariomanhique.drip.domain.usecase.AddSticker
 import com.mariomanhique.drip.domain.usecase.RemoveSticker
 import com.mariomanhique.drip.presentation.Messenger
 import com.mariomanhique.drip.presentation.ScreenViewModel
+import com.mariomanhique.drip.presentation.navigation.Screen
 import com.mariomanhique.drip.presentation.navigation.Navigator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -59,5 +60,10 @@ class MessagesViewModel(
     fun forward(toUserIds: List<String>, ids: List<String>) = chatActions.forward(toUserIds, ids)
     fun setTyping(userId: String, typing: Boolean) = chatActions.typing(userId, typing)
     fun clearChat(userId: String) = chatActions.clear(userId)
+    fun createGroup(name: String, memberIds: List<String>) = chatActions.createGroup(name, memberIds) { gid -> back(); open(Screen.Chat(gid)) }
+    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false) {
+        chatActions.updateGroup(gid, name, add, remove, leave)
+        if (leave) { back(); back() }
+    }
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = chatActions.translate(text, target, onDone)
 }
