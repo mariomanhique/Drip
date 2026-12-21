@@ -121,12 +121,6 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     }
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current)) {
         item {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(stringResource(Res.string.messages), Modifier.weight(1f))
-                androidx.compose.material3.TextButton({ vm.open(com.mariomanhique.drip.presentation.navigation.Screen.NewGroup) }) { Text(stringResource(Res.string.group_new)) }
-            }
-        }
-        item {
             androidx.compose.foundation.text.BasicTextField(
                 query, { query = it.take(40) },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
@@ -610,7 +604,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         ) {
                             val tint = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             Text(if (playingId == m.id) "⏸" else "▶", color = tint)
-                            Text("🎤 " + com.mariomanhique.drip.ui.formatDuration(m.audioMs), color = tint)
+                            VoiceWave(m.id, tint)
+                            Text(com.mariomanhique.drip.ui.formatDuration(m.audioMs), color = tint, fontSize = 13.sp)
                         } else if (m.videoUri != null) Column(
                             Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
@@ -722,9 +717,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
               }
               Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 Row(
                     Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
@@ -893,5 +888,17 @@ private fun SmileyIcon(color: Color) {
         }
         drawPath(flap, color.copy(alpha = 0.35f))
         drawPath(flap, color, style = androidx.compose.ui.graphics.drawscope.Stroke(st * 0.8f, join = round, cap = cap))
+    }
+}
+
+@Composable
+private fun VoiceWave(seed: String, color: Color) {
+    val bars = remember(seed) { val h = seed.hashCode(); List(18) { i -> 0.25f + 0.75f * (((h ushr (i % 16)) xor (i * 7919)) and 7) / 7f } }
+    androidx.compose.foundation.Canvas(Modifier.size(width = 90.dp, height = 22.dp)) {
+        val step = size.width / bars.size
+        bars.forEachIndexed { i, v ->
+            val hgt = size.height * v
+            drawLine(color, androidx.compose.ui.geometry.Offset(step * i + step / 2, (size.height - hgt) / 2), androidx.compose.ui.geometry.Offset(step * i + step / 2, (size.height + hgt) / 2), 2.5.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+        }
     }
 }

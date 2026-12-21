@@ -163,7 +163,7 @@ private fun AppContent() {
         val nativeBar = com.mariomanhique.drip.ui.LocalNativeTabBar.current != null
         val floating = nativeBar || !com.mariomanhique.drip.ui.LocalIosStyle.current
         val inChat = screen is Screen.Chat
-        val hideBar = inChat || screen == Screen.Paywall || screen == Screen.CustomerCenter || screen == Screen.NewGroup || screen is Screen.GroupInfo
+        val hideBar = inChat || screen == Screen.Paywall || screen == Screen.CustomerCenter || screen == Screen.NewGroup || screen == Screen.Inbox || screen is Screen.GroupInfo
         val barInset = if (hideBar) androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (nativeBar) 49.dp + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else if (floating) com.mariomanhique.drip.ui.FloatingBarHeight + androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
@@ -171,7 +171,8 @@ private fun AppContent() {
             CompositionLocalProvider(com.mariomanhique.drip.ui.LocalBottomBarInset provides barInset) {
                 Scaffold(
                     topBar = {
-                        if (screen != null && screen !is Screen.Chat) BackBar(onBack = { vm.back() }, title = (screen as? Screen.ChallengeDetail)?.let { d -> state.challenges.firstOrNull { it.id == d.challengeId }?.title }) {
+                        if (screen != null && screen !is Screen.Chat) BackBar(onBack = { vm.back() }, title = if (screen == Screen.Inbox) stringResource(Res.string.messages) else (screen as? Screen.ChallengeDetail)?.let { d -> state.challenges.firstOrNull { it.id == d.challengeId }?.title }) {
+                            if (screen == Screen.Inbox) Text(stringResource(Res.string.group_new), Modifier.clickable { vm.stack.add(Screen.NewGroup) }.padding(vertical = 12.dp), fontSize = 15.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary, maxLines = 1)
                             if (screen is Screen.UserProfile && screen.userId != state.currentUserId) {
                                 val pvm = koinViewModel<com.mariomanhique.drip.presentation.profile.ProfileViewModel>()
                                 var menu by remember { mutableStateOf(false) }

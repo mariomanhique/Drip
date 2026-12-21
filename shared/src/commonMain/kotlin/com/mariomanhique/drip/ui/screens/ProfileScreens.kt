@@ -181,14 +181,16 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             else badges.forEach { BadgeChip(it) }
         }
         if (isMe) {
-            TextButton({ showAllBadges = !showAllBadges }) { Text(stringResource(if (showAllBadges) Res.string.hide_locked_badges else Res.string.show_locked_badges)) }
             val nextBadge = Badge.entries.firstOrNull { it !in badges }
-            Text(
-                if (nextBadge != null) stringResource(Res.string.next_up, nextBadge.localizedTitle(), nextBadge.localizedCriteria())
-                else stringResource(Res.string.next_up_all),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton({ showLedger = !showLedger }) { Text(stringResource(if (showLedger) Res.string.hide_history else Res.string.show_history)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (nextBadge != null) stringResource(Res.string.next_up, nextBadge.localizedTitle(), nextBadge.localizedCriteria())
+                    else stringResource(Res.string.next_up_all),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton({ showAllBadges = !showAllBadges }) { Text(stringResource(if (showAllBadges) Res.string.hide_locked_badges else Res.string.show_locked_badges), fontSize = 12.sp) }
+            }
+            TextButton({ showLedger = !showLedger }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(stringResource(if (showLedger) Res.string.hide_history else Res.string.show_history), fontSize = 12.sp) }
             if (showLedger) {
                 val events = state.ledger.filter { it.userId == userId }.reversed()
                 if (events.isEmpty()) Text(stringResource(Res.string.no_points))
