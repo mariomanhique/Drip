@@ -64,7 +64,7 @@ interface DripRepository {
     fun forwardMessages(toUserIds: List<String>, ids: List<String>)
     fun clearChat(userId: String)
     fun createGroup(name: String, memberIds: List<String>, onDone: (String) -> Unit)
-    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false)
+    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false, promote: List<String> = emptyList())
     fun setTyping(userId: String, typing: Boolean)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit)
     fun deleteAccount(onDone: (Boolean) -> Unit)
@@ -86,6 +86,7 @@ interface DripRepository {
     fun saveFit(url: String)
     /** Uploads a closet board image (local [uri]) into the user's saved fits. */
     fun saveBoard(uri: String, layout: String)
+    fun sendVideoMessage(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)

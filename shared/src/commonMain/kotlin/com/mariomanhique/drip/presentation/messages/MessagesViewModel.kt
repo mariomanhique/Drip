@@ -6,6 +6,7 @@ import com.mariomanhique.drip.domain.usecase.MarkConversationRead
 import com.mariomanhique.drip.domain.usecase.OpenChat
 import com.mariomanhique.drip.domain.usecase.SendMessage
 import com.mariomanhique.drip.domain.usecase.SendPhotoMessage
+import com.mariomanhique.drip.domain.usecase.SendVideoMessage
 import com.mariomanhique.drip.domain.usecase.SendVoiceMessage
 import com.mariomanhique.drip.domain.usecase.SendSticker
 import com.mariomanhique.drip.domain.usecase.ReactToMessage
@@ -23,6 +24,7 @@ class MessagesViewModel(
     private val closeChat: CloseChat,
     private val sendMessage: SendMessage,
     private val sendPhotoMessage: SendPhotoMessage,
+    private val sendVideoMessage: SendVideoMessage,
     private val sendVoiceMessage: SendVoiceMessage,
     private val sendStickerUc: SendSticker,
     private val reactUc: ReactToMessage,
@@ -41,6 +43,11 @@ class MessagesViewModel(
     fun sendPhoto(userId: String, uri: String, caption: String) {
         sendingPhoto = true
         sendPhotoMessage(userId, uri, caption) { sendingPhoto = false }
+    }
+    fun sendVideo(userId: String, media: com.mariomanhique.drip.ui.PickedMedia, caption: String) {
+        val thumb = media.thumbUri ?: return
+        sendingPhoto = true
+        sendVideoMessage(userId, media.uri, thumb, media.durationMs, caption) { sendingPhoto = false }
     }
     fun sendVoice(userId: String, uri: String, durationMs: Long) {
         sendingPhoto = true
@@ -61,8 +68,8 @@ class MessagesViewModel(
     fun setTyping(userId: String, typing: Boolean) = chatActions.typing(userId, typing)
     fun clearChat(userId: String) = chatActions.clear(userId)
     fun createGroup(name: String, memberIds: List<String>) = chatActions.createGroup(name, memberIds) { gid -> back(); open(Screen.Chat(gid)) }
-    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false) {
-        chatActions.updateGroup(gid, name, add, remove, leave)
+    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false, promote: List<String> = emptyList()) {
+        chatActions.updateGroup(gid, name, add, remove, leave, promote)
         if (leave) { back(); back() }
     }
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = chatActions.translate(text, target, onDone)

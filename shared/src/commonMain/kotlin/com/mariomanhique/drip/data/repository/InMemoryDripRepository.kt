@@ -208,7 +208,7 @@ class InMemoryDripRepository(
     override fun forwardMessages(toUserIds: List<String>, ids: List<String>) = Unit
     override fun clearChat(userId: String) = Unit
     override fun createGroup(name: String, memberIds: List<String>, onDone: (String) -> Unit) = Unit
-    override fun updateGroup(gid: String, name: String?, add: List<String>, remove: List<String>, leave: Boolean) = Unit
+    override fun updateGroup(gid: String, name: String?, add: List<String>, remove: List<String>, leave: Boolean, promote: List<String>) = Unit
     override fun setTyping(userId: String, typing: Boolean) = Unit
     override fun deleteAccount(onDone: (Boolean) -> Unit) = onDone(false)
     override fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = onDone(null, "Translation needs an online account")
@@ -224,6 +224,7 @@ class InMemoryDripRepository(
     override fun removeAvatar(avatarId: String, wasActive: Boolean) {}
     override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) = onDone(null, "Unavailable")
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = onDone()
+    override fun sendVideoMessage(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit) = onDone()
     override fun markConversationRead(userId: String) = Unit
     override fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: com.mariomanhique.drip.domain.StoryAudience) = Unit
     override fun markStoryViewed(storyId: String) = Unit

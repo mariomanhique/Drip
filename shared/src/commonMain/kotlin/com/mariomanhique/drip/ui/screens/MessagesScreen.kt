@@ -1,7 +1,11 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.MoreVert
@@ -273,6 +277,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var menuOpen by remember { mutableStateOf(false) }
     var pendingPhoto by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     var viewing by remember { mutableStateOf<String?>(null) }
+    var viewingVideo by remember { mutableStateOf<String?>(null) }
     var reactTo by remember { mutableStateOf<String?>(null) }
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
@@ -281,11 +286,13 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     var editing by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     var replying by remember { mutableStateOf<com.mariomanhique.drip.domain.Message?>(null) }
     val replyPhoto = stringResource(Res.string.chat_reply_photo)
+    val replyVideo = stringResource(Res.string.chat_reply_video)
     val replyVoice = stringResource(Res.string.chat_reply_voice)
     val replySticker = stringResource(Res.string.chat_reply_sticker)
     fun previewOf(m: com.mariomanhique.drip.domain.Message) = when {
         m.text.isNotBlank() -> m.text
         m.photoUri != null -> replyPhoto
+        m.videoUri != null -> replyVideo
         m.audioUri != null -> replyVoice
         else -> replySticker
     }
@@ -394,6 +401,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     }
     androidx.compose.ui.backhandler.BackHandler(enabled = selectMode) { exitSelect() }
     var showStickers by remember { mutableStateOf(false) }
+    val inputFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var saveSticker by remember { mutableStateOf<String?>(null) }
     saveSticker?.let { url ->
         androidx.compose.material3.AlertDialog(
@@ -443,8 +452,19 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             }
         }
     }
+    viewingVideo?.let { url ->
+        com.mariomanhique.drip.ui.FullscreenOverlay(onDismiss = { viewingVideo = null }) {
+            Box(Modifier.fillMaxSize().background(Color.Black).clickable { viewingVideo = null }) {
+                com.mariomanhique.drip.ui.VideoPlayer(url, true, {}, Modifier.fillMaxSize())
+            }
+        }
+    }
     pendingPhoto?.let { media ->
-        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption -> pendingPhoto = null; vm.sendPhoto(userId, media.uri, caption) })
+        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption -> pendingPhoto = null; if (media.isVideo) {
+                if (media.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS || media.sizeBytes > com.mariomanhique.drip.ui.MAX_VIDEO_BYTES) return@CaptionDialog
+                if (media.thumbUri != null) vm.sendVideo(userId, media, caption)
+                else picker.videoFrames(media, 1) { f -> f.firstOrNull()?.let { vm.sendVideo(userId, media.copy(thumbUri = it), caption) } }
+            } else vm.sendPhoto(userId, media.uri, caption) })
     }
 
     if (pickingWallpaper) androidx.compose.material3.AlertDialog(
@@ -549,7 +569,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     ) {
                       Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                         if (isGroup && !mine) Text(nameOf(m.senderId), Modifier.padding(horizontal = 6.dp, vertical = 1.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        val inBubble = m.replyText != null && !m.deleted && m.stickerUri == null && m.audioUri == null && m.photoUri == null
+                        val inBubble = m.replyText != null && !m.deleted && m.stickerUri == null && m.audioUri == null && m.photoUri == null && m.videoUri == null
                         val quote: @Composable (Modifier) -> Unit = { mod ->
                             val accent = if (inBubble && mine) MaterialTheme.colorScheme.onPrimary else if (m.replyFrom == meId) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             Row(mod.height(androidx.compose.foundation.layout.IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = if (inBubble && mine) 0.10f else 0.18f))) {
@@ -591,6 +611,24 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             val tint = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             Text(if (playingId == m.id) "⏸" else "▶", color = tint)
                             Text("🎤 " + com.mariomanhique.drip.ui.formatDuration(m.audioMs), color = tint)
+                        } else if (m.videoUri != null) Column(
+                            Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
+                                .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                        ) {
+                            Box(Modifier.size(220.dp, 280.dp).combinedClickable(onLongClick = { reactTo = m.id }) { viewingVideo = m.videoUri }, contentAlignment = Alignment.Center) {
+                                coil3.compose.AsyncImage(m.thumbUri, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                                }
+                                if (m.videoMs > 0) Text(
+                                    com.mariomanhique.drip.ui.formatDuration(m.videoMs), Modifier.align(Alignment.BottomStart).padding(8.dp),
+                                    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            if (m.text.isNotBlank()) Text(
+                                m.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            )
                         } else if (m.photoUri != null) Column(
                             Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
@@ -688,33 +726,43 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
-                androidx.compose.material3.IconButton({ showStickers = !showStickers }, Modifier.size(38.dp)) { Text(if (showStickers) "⌨️" else "😀") }
-                androidx.compose.material3.IconButton({ picker.pick { uri -> if (uri != null) pendingPhoto = com.mariomanhique.drip.ui.PickedMedia(uri, false) } }, Modifier.size(38.dp)) {
-                    androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null, Modifier.size(22.dp))
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        text, { text = it.take(1000) },
+                        Modifier.weight(1f).padding(vertical = 8.dp).focusRequester(inputFocus).onFocusChanged { if (it.isFocused) showStickers = false },
+                        maxLines = 5,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                        decorationBox = { inner ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (text.isEmpty()) Text(stringResource(Res.string.message_hint), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                inner()
+                            }
+                        },
+                    )
+                    androidx.compose.material3.IconButton({ if (showStickers) inputFocus.requestFocus() else { focusManager.clearFocus(); showStickers = true } }, Modifier.size(36.dp)) { if (showStickers) Text("⌨️") else SmileyIcon(MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                androidx.compose.foundation.text.BasicTextField(
-                    text, { text = it.take(1000) },
-                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    maxLines = 5,
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (text.isEmpty()) Text(stringResource(Res.string.message_hint), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            inner()
-                        }
-                    },
-                )
-                if (text.isBlank()) androidx.compose.material3.IconButton({
-                    voice.startRecording { started -> recording = started }
-                }, Modifier.size(38.dp)) { androidx.compose.material3.Icon(Icons.Filled.Mic, null, Modifier.size(22.dp)) }
-                else Button({
-                    val e = editing
-                    if (e != null) { vm.edit(userId, e.id, text); editing = null }
-                    else { vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null }
-                    text = ""
-                }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp), modifier = Modifier.height(36.dp)) { Text(stringResource(Res.string.message_send)) }
+                Box(
+                    Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { picker.pickMedia { m -> if (m != null) pendingPhoto = m } },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(Icons.Filled.PhotoCamera, null, Modifier.size(22.dp)) }
+                Box(
+                    Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary)
+                        .clickable {
+                            if (text.isBlank()) voice.startRecording { started -> recording = started }
+                            else {
+                                val e = editing
+                                if (e != null) { vm.edit(userId, e.id, text); editing = null }
+                                else { vm.send(userId, text, replying?.let { previewOf(it) }, replying?.senderId); replying = null }
+                                text = ""
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(if (text.isBlank()) Icons.Filled.Mic else Icons.AutoMirrored.Filled.Send, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimary) }
             }
               }
         }
@@ -811,5 +859,39 @@ internal fun GroupAvatar(name: String, size: androidx.compose.ui.unit.Dp) {
         contentAlignment = Alignment.Center,
     ) {
         Text(name.trim().take(1).uppercase().ifBlank { "G" }, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+    }
+}
+
+
+@Composable
+private fun SmileyIcon(color: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+        val w = size.width
+        val st = w * 0.08f
+        val a = w * 0.1f
+        val b = w * 0.9f
+        val fold = w * 0.34f
+        val r = w * 0.24f
+        val c = w * 0.06f
+        val round = androidx.compose.ui.graphics.StrokeJoin.Round
+        val cap = androidx.compose.ui.graphics.StrokeCap.Round
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(a + r, a); lineTo(b - r, a); quadraticTo(b, a, b, a + r)
+            lineTo(b, b - fold - c); quadraticTo(b, b - fold, b - c, b - fold + c)
+            lineTo(b - fold + c, b - c); quadraticTo(b - fold, b, b - fold - c, b)
+            lineTo(a + r, b); quadraticTo(a, b, a, b - r)
+            lineTo(a, a + r); quadraticTo(a, a, a + r, a); close()
+        }
+        drawPath(body, color, style = androidx.compose.ui.graphics.drawscope.Stroke(st, join = round, cap = cap))
+        val k = w * 0.1f
+        val flap = androidx.compose.ui.graphics.Path().apply {
+            moveTo(b - c, b - fold + c)
+            lineTo(b - fold + k, b - fold + c * 0.2f)
+            quadraticTo(b - fold, b - fold, b - fold + c * 0.2f, b - fold + k)
+            lineTo(b - fold + c, b - c)
+            close()
+        }
+        drawPath(flap, color.copy(alpha = 0.35f))
+        drawPath(flap, color, style = androidx.compose.ui.graphics.drawscope.Stroke(st * 0.8f, join = round, cap = cap))
     }
 }

@@ -62,6 +62,7 @@ class DeleteStory(private val repo: DripRepository) {
 
 class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.openChat(userId) }
 class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
+class SendVideoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit) = repo.sendVideoMessage(userId, videoUri, thumbUri, durationMs, caption, onDone) }
 class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendVoiceMessage(private val repo: DripRepository) { operator fun invoke(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = repo.sendVoiceMessage(userId, audioUri, durationMs, onDone) }
 class ChatActions(private val repo: DripRepository) {
@@ -71,7 +72,7 @@ class ChatActions(private val repo: DripRepository) {
     fun forward(toUserIds: List<String>, ids: List<String>) = repo.forwardMessages(toUserIds, ids)
     fun clear(userId: String) = repo.clearChat(userId)
     fun createGroup(name: String, memberIds: List<String>, onDone: (String) -> Unit) = repo.createGroup(name, memberIds, onDone)
-    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false) = repo.updateGroup(gid, name, add, remove, leave)
+    fun updateGroup(gid: String, name: String? = null, add: List<String> = emptyList(), remove: List<String> = emptyList(), leave: Boolean = false, promote: List<String> = emptyList()) = repo.updateGroup(gid, name, add, remove, leave, promote)
     fun typing(userId: String, typing: Boolean) = repo.setTyping(userId, typing)
     fun translate(text: String, target: String, onDone: (String?, String?) -> Unit) = repo.translate(text, target, onDone)
 }

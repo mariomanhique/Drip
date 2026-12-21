@@ -417,6 +417,7 @@
     <string name="chat_translate_failed">Tradução indisponível</string>
     <string name="chat_reply">Responder</string>
     <string name="chat_replying_to">A responder a %1$s</string>
+    <string name="chat_reply_video">🎥 Vídeo</string>
     <string name="chat_reply_photo">📷 Foto</string>
     <string name="chat_reply_voice">🎤 Mensagem de voz</string>
     <string name="chat_reply_sticker">Autocolante</string>
@@ -543,6 +544,8 @@
     <string name="group_add_members">Adicionar membros</string>
     <string name="group_remove">Remover</string>
     <string name="group_admin">Admin</string>
+    <string name="group_make_admin">Tornar admin</string>
+    <string name="group_created_on">Criado em %1$s</string>
     <string name="group_pick_members">Escolhe pelo menos 2 pessoas</string>
     <string name="group_rename">Guardar nome</string>
     <string name="group_members_title">Membros</string>

@@ -22,10 +22,15 @@ service firebase.storage {
       allow delete: if request.auth != null && file.matches('c_' + cid + '_' + request.auth.uid);
     }
     match /chats/{cid}/{file} {
-      allow read: if request.auth != null && request.auth.uid in cid.split('~');
-      allow write: if request.auth != null && request.auth.uid in cid.split('~')
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('(image/(jpeg|png|webp)|audio/(mp4|m4a|aac|mpeg|x-m4a))');
+      function chatMember() {
+        return request.auth != null && (cid.matches('g_.*') || request.auth.uid in cid.split('~'));
+      }
+      allow read: if chatMember();
+      allow write: if chatMember()
+        && ((request.resource.size < 5 * 1024 * 1024
+            && request.resource.contentType.matches('(image/(jpeg|png|webp)|audio/(mp4|m4a|aac|mpeg|x-m4a))'))
+          || (request.resource.size < 55 * 1024 * 1024
+            && request.resource.contentType.matches('video/(mp4|quicktime)')));
     }
     match /closet/{uid}/{file} {
       allow read: if request.auth != null && request.auth.uid == uid;

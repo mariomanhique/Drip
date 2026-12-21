@@ -464,6 +464,7 @@ class RemoteDripRepository(
                 members = (d.data["members"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                 admins = (d.data["admins"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                 lastSenderName = d.data.str("lastSenderName").orEmpty(),
+                createdAt = d.data.long("createdAt") ?: 0,
             )
         }.filter { it.lastAt > it.clearedAt }.sortedByDescending { it.lastAt }
         val clearedAt = raw["inbox"].orEmpty().firstOrNull { it.id == openChatUser }?.data?.long("clearedAt") ?: 0L
@@ -473,7 +474,7 @@ class RemoteDripRepository(
         }.map { d ->
             Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"),
                 (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(),
-                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"), (d.data["edited"] as? JsonPrimitive)?.contentOrNull == "true")
+                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"), (d.data["edited"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("videoUri"), d.data.str("thumbUri"), d.data.long("videoMs") ?: 0L)
         }.sortedBy { it.at }
 
 
@@ -759,7 +760,7 @@ class RemoteDripRepository(
         val cid = chatId(userId) ?: return
         ids.filter { id -> state.value.chat.firstOrNull { it.id == id }?.senderId == uid }.forEach {
             write("chats/$cid/messages/$it", buildJsonObject {
-                put("deleted", true); put("text", ""); put("photoUri", ""); put("audioUri", ""); put("stickerUri", "")
+                put("deleted", true); put("text", ""); put("photoUri", ""); put("videoUri", ""); put("thumbUri", ""); put("audioUri", ""); put("stickerUri", "")
             }, merge = true)
         }
     }
@@ -776,6 +777,7 @@ class RemoteDripRepository(
                     m.photoUri?.let { put("photoUri", it) }
                     m.audioUri?.let { put("audioUri", it); put("audioMs", m.audioMs) }
                     m.stickerUri?.let { put("stickerUri", it) }
+                    m.videoUri?.let { put("videoUri", it); put("videoMs", m.videoMs); m.thumbUri?.let { t -> put("thumbUri", t) } }
                     put("forwarded", true)
                     put("at", SERVER_TIME)
                 })
@@ -803,12 +805,13 @@ class RemoteDripRepository(
         }
     }
 
-    override fun updateGroup(gid: String, name: String?, add: List<String>, remove: List<String>, leave: Boolean) {
+    override fun updateGroup(gid: String, name: String?, add: List<String>, remove: List<String>, leave: Boolean, promote: List<String>) {
         call("updateGroup", buildJsonObject {
             put("gid", gid)
             name?.let { put("name", it) }
             if (add.isNotEmpty()) put("add", kotlinx.serialization.json.JsonArray(add.map { JsonPrimitive(it) }))
             if (remove.isNotEmpty()) put("remove", kotlinx.serialization.json.JsonArray(remove.map { JsonPrimitive(it) }))
+            if (promote.isNotEmpty()) put("promote", kotlinx.serialization.json.JsonArray(promote.map { JsonPrimitive(it) }))
             if (leave) put("leave", true)
         })
     }
@@ -1019,6 +1022,27 @@ class RemoteDripRepository(
                 put("at", SERVER_TIME)
             })
             onDone()
+        }
+    }
+
+    override fun sendVideoMessage(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit) {
+        val uid = me ?: run { onDone(); return }
+        val cid = chatId(userId) ?: run { onDone(); return }
+        val id = "m_${nowMs()}_${Random.nextInt(1000, 9999)}"
+        backend.upload("chats/$cid/$id", videoUri) { url, error ->
+            if (url == null) { fail(error ?: "Video upload failed"); onDone(); return@upload }
+            backend.upload("chats/$cid/${id}_t", thumbUri) { thumbUrl, err ->
+                if (thumbUrl == null) { fail(err ?: "Preview upload failed"); onDone(); return@upload }
+                write("chats/$cid/messages/$id", buildJsonObject {
+                    put("senderId", uid)
+                    put("text", caption.trim().take(200))
+                    put("videoUri", url)
+                    put("thumbUri", thumbUrl)
+                    put("videoMs", durationMs)
+                    put("at", SERVER_TIME)
+                })
+                onDone()
+            }
         }
     }
 

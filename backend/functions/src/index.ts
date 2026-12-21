@@ -875,7 +875,7 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
   const [a, b] = event.params.cid.split("~");
   const to = sender === a ? b : a;
   if (!isGroup && (!to || (sender !== a && sender !== b))) return;
-  const text = m.stickerUri ? "🏷️ Sticker" : m.audioUri ? "🎤 Voice message" : m.photoUri ? `📷 ${String(m.text ?? "").slice(0, 190) || "Photo"}` : String(m.text ?? "").slice(0, 200);
+  const text = m.stickerUri ? "🏷️ Sticker" : m.audioUri ? "🎤 Voice message" : m.videoUri ? `🎥 ${String(m.text ?? "").slice(0, 190) || "Video"}` : m.photoUri ? `📷 ${String(m.text ?? "").slice(0, 190) || "Photo"}` : String(m.text ?? "").slice(0, 200);
   const at = Date.now();
   if (isGroup) {
     const g = await db.doc(`groups/${event.params.cid}`).get();
@@ -971,7 +971,7 @@ export const onMessageReacted = onDocumentUpdated({ document: "chats/{cid}/messa
     if (devices.empty) return;
     const actor = await db.doc(`users/${uid}`).get();
     const name = String(actor.get("displayName") ?? actor.get("handle") ?? "Someone");
-    const preview = m.stickerUri ? "your sticker" : m.audioUri ? "your voice message" : m.photoUri ? "your photo" : `"${String(m.text ?? "").slice(0, 60)}"`;
+    const preview = m.stickerUri ? "your sticker" : m.audioUri ? "your voice message" : m.videoUri ? "your video" : m.photoUri ? "your photo" : `"${String(m.text ?? "").slice(0, 60)}"`;
     const res = await getMessaging().sendEachForMulticast({
       tokens: devices.docs.map((d) => d.id),
       notification: { title: name, body: `${emoji} Reacted to ${preview}` },
@@ -993,7 +993,7 @@ async function syncGroup(gid: string, g: Record<string, unknown>, removed: strin
   const members = g.members as string[];
   await Promise.all([
     ...members.map((u) => db.doc(`users/${u}/conversations/${gid}`).set(
-      { otherId: gid, group: true, name: g.name, members, admins: g.admins, photoUri: g.photoUri ?? "" }, { merge: true })),
+      { otherId: gid, group: true, name: g.name, members, admins: g.admins, photoUri: g.photoUri ?? "", createdAt: g.createdAt ?? 0 }, { merge: true })),
     ...removed.map((u) => db.doc(`users/${u}/conversations/${gid}`).delete()),
   ]);
 }
@@ -1014,7 +1014,7 @@ export const createGroup = onCall(opts, async (req) => {
   await db.doc(`groups/${gid}`).set(g);
   const now = Date.now();
   await Promise.all(members.map((u) => db.doc(`users/${u}/conversations/${gid}`).set(
-    { otherId: gid, group: true, name, members, admins: g.admins, photoUri: "", lastText: "👥 Group created", lastSenderId: me, lastAt: now, unread: 0 })));
+    { otherId: gid, group: true, name, members, admins: g.admins, photoUri: "", createdAt: g.createdAt, lastText: "👥 Group created", lastSenderId: me, lastAt: now, unread: 0 })));
   return { gid };
 });
 
@@ -1041,11 +1041,13 @@ export const updateGroup = onCall(opts, async (req) => {
     for (const u of add) if (!members.includes(u) && (await db.doc(`users/${u}`).get()).exists) members.push(u);
     for (const u of rem) if (u !== me && members.includes(u)) { members = members.filter((x) => x !== u); removed.push(u); }
     if (members.length > MAX_GROUP) throw new HttpsError("invalid-argument", "Group is full");
+    const promote = Array.isArray(req.data?.promote) ? (req.data.promote as unknown[]).map(String) : [];
+    for (const u of promote) if (members.includes(u) && !admins.includes(u)) admins = [...admins, u];
   }
   admins = admins.filter((u) => members.includes(u));
   if (members.length > 0 && admins.length === 0) admins = [members[0]];
   const name = typeof req.data?.name === "string" && req.data.name.trim() && !req.data.leave ? String(req.data.name).trim().slice(0, 40) : String(snap.get("name"));
-  const next = { name, members, admins, photoUri: snap.get("photoUri") ?? "" };
+  const next = { name, members, admins, photoUri: snap.get("photoUri") ?? "", createdAt: snap.get("createdAt") ?? 0 };
   await ref.set(next, { merge: true });
   await syncGroup(gid, next, removed);
   return { ok: true };

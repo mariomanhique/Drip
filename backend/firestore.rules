@@ -166,8 +166,8 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
-        && (request.resource.data.text.size() > 0 || request.resource.data.get('photoUri', '') is string && request.resource.data.get('photoUri', '').size() > 0 || request.resource.data.get('audioUri', '') is string && request.resource.data.get('audioUri', '').size() > 0 || request.resource.data.get('stickerUri', '') is string && request.resource.data.get('stickerUri', '').size() > 0)
-        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri', 'audioUri', 'audioMs', 'stickerUri', 'forwarded', 'replyText', 'replyFrom'])
+        && (request.resource.data.text.size() > 0 || request.resource.data.get('photoUri', '') is string && request.resource.data.get('photoUri', '').size() > 0 || request.resource.data.get('audioUri', '') is string && request.resource.data.get('audioUri', '').size() > 0 || request.resource.data.get('stickerUri', '') is string && request.resource.data.get('stickerUri', '').size() > 0 || request.resource.data.get('videoUri', '') is string && request.resource.data.get('videoUri', '').size() > 0)
+        && request.resource.data.keys().hasOnly(['senderId', 'text', 'at', 'photoUri', 'audioUri', 'audioMs', 'stickerUri', 'videoUri', 'thumbUri', 'videoMs', 'forwarded', 'replyText', 'replyFrom'])
         && request.resource.data.get('replyText', '') is string && request.resource.data.get('replyText', '').size() <= 120
         && request.resource.data.get('replyFrom', '') is string && request.resource.data.get('replyFrom', '').size() <= 128
         && request.resource.data.get('forwarded', true) == true

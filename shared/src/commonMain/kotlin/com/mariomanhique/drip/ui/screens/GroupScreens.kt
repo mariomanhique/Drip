@@ -1,6 +1,9 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,6 +64,7 @@ fun NewGroupScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     var name by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf(setOf<String>()) }
     val people = remember(state.conversations, state.users) { candidates(state, emptySet()) }
+    var creating by remember { mutableStateOf(false) }
     val ready = name.isNotBlank() && picked.size >= 2
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
@@ -79,7 +83,7 @@ fun NewGroupScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
                 }
             }
         }
-        Button({ vm.createGroup(name.trim(), picked.toList()) }, Modifier.fillMaxWidth().padding(bottom = 16.dp), enabled = ready) {
+        Button({ creating = true; vm.createGroup(name.trim(), picked.toList()) }, Modifier.fillMaxWidth().padding(bottom = 16.dp), enabled = ready && !creating) {
             Text(stringResource(Res.string.group_create))
         }
     }
@@ -103,6 +107,10 @@ fun GroupInfoScreen(state: DripState, gid: String, vm: MessagesViewModel = koinV
         if (isAdmin && name.isNotBlank() && name.trim() != conv?.name) TextButton({ vm.updateGroup(gid, name = name.trim()) }) {
             Text(stringResource(Res.string.group_rename))
         }
+        if ((conv?.createdAt ?: 0L) > 0L) Text(
+            stringResource(Res.string.group_created_on, formatCivilDate(conv!!.createdAt)),
+            Modifier.padding(top = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             stringResource(Res.string.group_members_title) + " · " + members.size,
             Modifier.padding(top = 12.dp, bottom = 4.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
@@ -117,13 +125,16 @@ fun GroupInfoScreen(state: DripState, gid: String, vm: MessagesViewModel = koinV
                         Text(if (id == meId) stringResource(Res.string.chat_you) else u?.let { it.displayName.ifBlank { it.handle } }.orEmpty(), fontWeight = FontWeight.SemiBold)
                         if (id in (conv?.admins ?: emptyList())) Text(stringResource(Res.string.group_admin), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     }
+                    if (isAdmin && id != meId && id !in (conv?.admins ?: emptyList())) TextButton({ vm.updateGroup(gid, promote = listOf(id)) }) {
+                        Text(stringResource(Res.string.group_make_admin))
+                    }
                     if (isAdmin && id != meId) TextButton({ vm.updateGroup(gid, remove = listOf(id)) }) {
                         Text(stringResource(Res.string.group_remove), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
-        TextButton({ leaving = true }, Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        TextButton({ leaving = true }, Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 16.dp)) {
             Text(stringResource(Res.string.group_leave), color = MaterialTheme.colorScheme.error)
         }
     }
@@ -151,4 +162,17 @@ fun GroupInfoScreen(state: DripState, gid: String, vm: MessagesViewModel = koinV
             dismissButton = { TextButton({ adding = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
+}
+
+private fun formatCivilDate(ms: Long): String {
+    val z = ms / 86_400_000L + 719_468L
+    val era = (if (z >= 0) z else z - 146_096L) / 146_097L
+    val doe = z - era * 146_097L
+    val yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    val mp = (5 * doy + 2) / 153
+    val d = doy - (153 * mp + 2) / 5 + 1
+    val m = if (mp < 10) mp + 3 else mp - 9
+    val y = yoe + era * 400 + if (m <= 2) 1 else 0
+    return "$d/$m/$y"
 }
