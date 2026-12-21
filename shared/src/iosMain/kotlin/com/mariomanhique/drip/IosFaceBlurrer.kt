@@ -1,5 +1,7 @@
 package com.mariomanhique.drip
 
+import platform.Foundation.NSData
+import platform.Foundation.dataWithContentsOfURL
 import com.mariomanhique.drip.ui.BlurResult
 import com.mariomanhique.drip.ui.FaceBlurrer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -80,6 +82,14 @@ object IosFaceBlurrer : FaceBlurrer {
                 bez.stroke()
             }
             texts.forEach { t ->
+                if (t.image != null) {
+                    val data = platform.Foundation.NSURL.URLWithString(t.image)?.let { NSData.dataWithContentsOfURL(it) }
+                    val img = data?.let { UIImage.imageWithData(it) } ?: return@forEach
+                    val (iw, ih) = img.size.useContents { width to height }
+                    val k = t.size * h / max(iw, ih)
+                    img.drawInRect(CGRectMake(t.x * w - iw * k / 2, t.y * h - ih * k / 2, iw * k, ih * k))
+                    return@forEach
+                }
                 val size = t.size * h
                 val shadow = platform.UIKit.NSShadow().apply {
                     shadowColor = platform.UIKit.UIColor.colorWithWhite(0.0, 0.8)

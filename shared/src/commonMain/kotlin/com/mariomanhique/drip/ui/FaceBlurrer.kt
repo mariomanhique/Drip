@@ -19,8 +19,8 @@ fun interface FaceBlurrer {
 /** A freehand stroke; points are 0..1 fractions of the image and [width] is a fraction of the image height. */
 class AnnoStroke(val color: Int, val width: Float, val points: List<Pair<Float, Float>>)
 
-/** Centered text; [x]/[y] are 0..1 fractions of the image and [size] is a fraction of the image height. */
-class AnnoText(val id: Long, val text: String, val color: Int, val size: Float, val x: Float, val y: Float)
+/** Centered text, or a sticker picture when [image] is set (then [size] is its height); [x]/[y] are 0..1 fractions of the image and [size] is a fraction of the image height. */
+data class AnnoText(val id: Long, val text: String, val color: Int, val size: Float, val x: Float, val y: Float, val image: String? = null)
 
 /** Null on platforms without an implementation, which hides the "Hide my face" option. */
 val LocalFaceBlurrer = compositionLocalOf<FaceBlurrer?> { null }

@@ -510,7 +510,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         )
     }
     pendingPhoto?.let { media ->
-        CaptionDialog(media, onCancel = { pendingPhoto = null }, onConfirm = { caption, media -> pendingPhoto = null; if (media.isVideo) {
+        CaptionDialog(media, state = state, onCancel = { pendingPhoto = null }, onConfirm = { caption, media -> pendingPhoto = null; if (media.isVideo) {
                 if (media.durationMs > com.mariomanhique.drip.ui.MAX_VIDEO_MS || media.sizeBytes > com.mariomanhique.drip.ui.MAX_VIDEO_BYTES) return@CaptionDialog
                 if (media.thumbUri != null) vm.sendVideo(userId, media, caption)
                 else picker.videoFrames(media, 1) { f -> f.firstOrNull()?.let { vm.sendVideo(userId, media.copy(thumbUri = it), caption) } }
@@ -915,7 +915,7 @@ internal fun GroupAvatar(name: String, size: androidx.compose.ui.unit.Dp) {
 
 
 @Composable
-private fun SmileyIcon(color: Color) {
+internal fun SmileyIcon(color: Color) {
     androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
         val w = size.width
         val st = w * 0.08f

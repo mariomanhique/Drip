@@ -1,6 +1,7 @@
 package com.mariomanhique.drip.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.TextFields
@@ -41,6 +42,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -477,12 +481,15 @@ internal fun CaptionDialog(
     onConfirm: (String, com.mariomanhique.drip.ui.PickedMedia) -> Unit,
     state: DripState? = null,
     audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>? = null,
+    myStickers: List<String> = state?.stickers?.map { it.url }.orEmpty(),
+    recentStickers: List<String> = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>().recentStickers.collectAsState(emptyList()).value,
 ) {
     var text by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf(true) }
     var media by remember { mutableStateOf(initial) }
     var cropping by remember { mutableStateOf(false) }
     val anno = remember { com.mariomanhique.drip.ui.AnnoState() }
+    var pickingSticker by remember { mutableStateOf(false) }
     var addingText by remember { mutableStateOf(false) }
     var textDraft by remember { mutableStateOf("") }
     val blurrer = com.mariomanhique.drip.ui.LocalFaceBlurrer.current
@@ -529,6 +536,7 @@ internal fun CaptionDialog(
                 }
                 Tool(Icons.Filled.Edit, anno.drawing) { anno.drawing = !anno.drawing }
                 Tool(Icons.Filled.TextFields) { textDraft = ""; addingText = true }
+                Tool(Icons.Filled.EmojiEmotions) { pickingSticker = true }
                 if (!anno.isEmpty) Tool(Icons.AutoMirrored.Filled.Undo) { anno.undo() }
             }
             if (!media.isVideo && blurrer != null && (anno.drawing || !anno.isEmpty)) Row(
@@ -570,6 +578,43 @@ internal fun CaptionDialog(
                     }.padding(horizontal = 22.dp, vertical = 14.dp),
                 ) { Text(stringResource(Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold) }
             }
+            if (pickingSticker) {
+                val emojiList = remember { listOf("😀","😂","😍","🥹","😎","🤩","😭","😡","🥳","🤯","🙈","💀","🔥","✨","💯","❤️","💔","👍","🙏","👏","💪","👀","🎉","🍕","🍔","☕","🌹","🌈","⭐","💎","👑","🎧") }
+                val stickerList = remember(myStickers, recentStickers) { (recentStickers + myStickers).distinct().filter { it.startsWith("http") || it.startsWith("file") } }
+                var emojiTab by remember { mutableStateOf(stickerList.isEmpty()) }
+                val items = if (emojiTab) emojiList else stickerList
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).clickable { pickingSticker = false }, contentAlignment = Alignment.BottomCenter) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF1C1C1E)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {}.navigationBarsPadding().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            listOf(false, true).forEach { isEmojiTab ->
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(50)).background(if (emojiTab == isEmojiTab) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                                        .clickable { emojiTab = isEmojiTab }.padding(horizontal = 28.dp, vertical = 8.dp),
+                                ) {
+                                    val tint = if (emojiTab == isEmojiTab) Color.White else Color.White.copy(alpha = 0.55f)
+                                    if (isEmojiTab) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EmojiEmotions, null, Modifier.size(26.dp), tint = tint)
+                                    else Box(Modifier.size(26.dp)) { SmileyIcon(tint) }
+                                }
+                            }
+                        }
+                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(if (emojiTab) 6 else 4),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 360.dp),
+                        ) {
+                            items(items.size) { i ->
+                                val item = items[i]
+                                Box(Modifier.aspectRatio(1f).padding(2.dp).clickable {
+                                    if (emojiTab) anno.addSticker(item) else anno.addStickerImage(item)
+                                    pickingSticker = false
+                                }, contentAlignment = Alignment.Center) {
+                                    if (emojiTab) Text(item, fontSize = 30.sp)
+                                    else coil3.compose.AsyncImage(item, null, Modifier.fillMaxSize().padding(4.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (addingText) {
                 val focus = remember { androidx.compose.ui.focus.FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
@@ -578,11 +623,17 @@ internal fun CaptionDialog(
                     androidx.compose.foundation.text.BasicTextField(
                         value = textDraft,
                         onValueChange = { textDraft = it.take(60) },
-                        textStyle = androidx.compose.ui.text.TextStyle(color = anno.color, fontSize = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = anno.color, fontSize = (anno.textSize / 0.06f * 30f).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commit() }),
                         modifier = Modifier.padding(32.dp).focusRequester(focus),
+                    )
+                    androidx.compose.material3.Slider(
+                        value = anno.textSize,
+                        onValueChange = { anno.textSize = it },
+                        valueRange = 0.03f..0.15f,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = 40.dp, end = 40.dp, bottom = 64.dp),
                     )
                     Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 8.dp),

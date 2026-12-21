@@ -46,6 +46,7 @@ class AnnoState {
     val texts = mutableStateListOf<AnnoText>()
     var drawing by mutableStateOf(false)
     var color by mutableStateOf(Color.White)
+    var textSize by mutableStateOf(0.06f)
     val isEmpty get() = strokes.isEmpty() && texts.isEmpty()
 
     fun clear() { strokes.clear(); texts.clear() }
@@ -57,7 +58,15 @@ class AnnoState {
     private var nextId = 0L
 
     fun addText(text: String) {
-        texts.add(AnnoText(++nextId, text, color.toArgb(), 0.06f, 0.5f, 0.5f))
+        texts.add(AnnoText(++nextId, text, color.toArgb(), textSize, 0.5f, 0.5f))
+    }
+
+    fun addStickerImage(url: String) {
+        texts.add(AnnoText(++nextId, "", 0, 0.25f, 0.5f, 0.5f, url))
+    }
+
+    fun addSticker(emoji: String) {
+        texts.add(AnnoText(++nextId, emoji, Color.White.toArgb(), 0.16f, 0.5f, 0.5f))
     }
 }
 
@@ -119,23 +128,26 @@ private fun Overlay(state: AnnoState) {
         )
         state.texts.toList().forEach { t ->
             androidx.compose.runtime.key(t.id) {
-                Text(
-                    t.text,
-                    Modifier.layout { m, c ->
-                        val p = m.measure(androidx.compose.ui.unit.Constraints())
-                        layout(c.maxWidth, c.maxHeight) {
-                            p.place((t.x * c.maxWidth).roundToInt() - p.width / 2, (t.y * c.maxHeight).roundToInt() - p.height / 2)
+                val place = Modifier.layout { m, c ->
+                    val p = m.measure(androidx.compose.ui.unit.Constraints())
+                    layout(c.maxWidth, c.maxHeight) {
+                        p.place((t.x * c.maxWidth).roundToInt() - p.width / 2, (t.y * c.maxHeight).roundToInt() - p.height / 2)
+                    }
+                }.pointerInput(t.id) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        val i = state.texts.indexOfFirst { it.id == t.id }
+                        if (i >= 0 && size.width > 0) {
+                            val c = state.texts[i]
+                            state.texts[i] = c.copy(x = (c.x + drag.x / size.width).coerceIn(0f, 1f), y = (c.y + drag.y / size.height).coerceIn(0f, 1f))
                         }
-                    }.pointerInput(t.id) {
-                        detectDragGestures { change, drag ->
-                            change.consume()
-                            val i = state.texts.indexOfFirst { it.id == t.id }
-                            if (i >= 0 && size.width > 0) {
-                                val c = state.texts[i]
-                                state.texts[i] = AnnoText(c.id, c.text, c.color, c.size, (c.x + drag.x / size.width).coerceIn(0f, 1f), (c.y + drag.y / size.height).coerceIn(0f, 1f))
-                            }
-                        }
-                    },
+                    }
+                }
+                if (t.image != null) coil3.compose.AsyncImage(
+                    t.image, null, place.size(with(density) { (t.size * size.height).toDp() }),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                ) else Text(
+                    t.text, place,
                     style = TextStyle(
                         color = Color(t.color), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         fontSize = with(density) { (t.size * size.height).toSp() },

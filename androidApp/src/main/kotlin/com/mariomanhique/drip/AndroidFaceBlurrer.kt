@@ -77,6 +77,19 @@ class AndroidFaceBlurrer(private val context: Context) : FaceBlurrer {
                 canvas.drawPath(path, paint)
             }
             texts.forEach { t ->
+                val img = t.image
+                if (img != null) {
+                    val sticker = runCatching {
+                        if (img.startsWith("http")) java.net.URL(img).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                        else context.contentResolver.openInputStream(Uri.parse(img))?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                    }.getOrNull() ?: return@forEach
+                    val boxH = t.size * h
+                    val k = boxH / max(sticker.width, sticker.height)
+                    val sw = sticker.width * k
+                    val sh = sticker.height * k
+                    canvas.drawBitmap(sticker, null, RectF(t.x * w - sw / 2, t.y * h - sh / 2, t.x * w + sw / 2, t.y * h + sh / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                    return@forEach
+                }
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = t.color; textSize = t.size * h; textAlign = android.graphics.Paint.Align.CENTER
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
