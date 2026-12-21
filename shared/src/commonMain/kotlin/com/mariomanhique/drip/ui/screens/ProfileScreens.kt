@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.appendInlineContent
 import com.mariomanhique.drip.domain.Badge
 import com.mariomanhique.drip.domain.Category
 import com.mariomanhique.drip.domain.DripState
@@ -103,10 +104,17 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Avatar(user, 72.dp)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(user.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
-                    if (user.premium) PremiumBadge()
-                }
+                val badgeId = "premium"
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(user.displayName)
+                        if (user.premium) { append(" "); appendInlineContent(badgeId, "✓") }
+                    },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    inlineContent = mapOf(badgeId to androidx.compose.foundation.text.InlineTextContent(
+                        androidx.compose.ui.text.Placeholder(20.sp, 20.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter),
+                    ) { PremiumBadge(20.dp) }),
+                )
                 Text("@${user.handle}${if (user.country.isNotBlank()) " · ${user.country}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mutual) PresenceLine(state.presence[userId], state.activityHidden)
             }
@@ -549,7 +557,15 @@ fun PremiumBadge(size: androidx.compose.ui.unit.Dp = 18.dp) {
     Box(
         Modifier.size(size).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF1D9BF0)),
         contentAlignment = Alignment.Center,
-    ) { Text("✓", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall) }
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(size * 0.55f)) {
+            val w = this.size.width
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.08f, w * 0.55f); lineTo(w * 0.38f, w * 0.85f); lineTo(w * 0.95f, w * 0.18f)
+            }
+            drawPath(path, androidx.compose.ui.graphics.Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
 }
 
 @Composable
