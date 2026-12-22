@@ -387,8 +387,8 @@ internal fun TrimDialog(
     com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
-            Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
-                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize(), mute, seekTo, seekNonce) { playhead = it }
+            Box(Modifier.fillMaxSize()) {
+                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize(), mute, seekTo, seekNonce, onTap = { if (!busy) playing = !playing }) { playhead = it }
                 if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
                 }
@@ -544,8 +544,8 @@ internal fun CaptionDialog(
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             if (media.isVideo) {
-                Box(Modifier.fillMaxSize().clickable { playing = !playing }) {
-                    com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), playing, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize()) {
+                    com.mariomanhique.drip.ui.TrimPlayer(media.uri, 0L, media.durationMs.coerceAtLeast(1L), playing, Modifier.fillMaxSize(), onTap = { playing = !playing })
                     if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                         androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
                     }

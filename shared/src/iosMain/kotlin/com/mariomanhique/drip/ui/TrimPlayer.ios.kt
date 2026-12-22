@@ -24,10 +24,11 @@ import platform.UIKit.UIColor
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier, muted: Boolean, seekToMs: Long, seekNonce: Int, onPosition: (Long) -> Unit) {
+actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier, muted: Boolean, seekToMs: Long, seekNonce: Int, onTap: (() -> Unit)?, onPosition: (Long) -> Unit) {
     val player = remember(url) { AVPlayer(uRL = NSURL.URLWithString(url)!!) }
     LaunchedEffect(muted) { player.muted = muted }
     DisposableEffect(player) { onDispose { player.pause() } }
+    val tapState = androidx.compose.runtime.rememberUpdatedState(onTap)
     val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
     fun seek(ms: Long) = player.seekToTime(CMTimeMake(ms, 1000))
     fun position(): Long = (CMTimeGetSeconds(player.currentTime()) * 1000).toLong()
@@ -52,9 +53,20 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
             PlayerHost().apply {
                 backgroundColor = UIColor.clearColor
                 this.layer.addSublayer(layer)
+                if (onTap != null) {
+                    val target = TapTarget { tapState.value?.invoke() }
+                    tapTarget = target
+                    userInteractionEnabled = true
+                    addGestureRecognizer(platform.UIKit.UITapGestureRecognizer(target = target, action = platform.Foundation.NSSelectorFromString("tapped")))
+                }
                 layerRef = layer
             }
         },
         modifier = modifier,
     )
+}
+
+internal class TapTarget(private val f: () -> Unit) : platform.darwin.NSObject() {
+    @kotlinx.cinterop.ObjCAction
+    fun tapped() = f()
 }

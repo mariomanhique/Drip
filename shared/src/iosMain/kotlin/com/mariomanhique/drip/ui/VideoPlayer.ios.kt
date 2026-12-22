@@ -31,7 +31,7 @@ import platform.UIKit.UIView
 @OptIn(ExperimentalForeignApi::class)
 internal class PlayerHost : UIView(frame = platform.CoreGraphics.CGRectZero.readValue()) {
     var layerRef: AVPlayerLayer? = null
-    override fun hitTest(point: kotlinx.cinterop.CValue<platform.CoreGraphics.CGPoint>, withEvent: platform.UIKit.UIEvent?): platform.UIKit.UIView? = null
+    var tapTarget: Any? = null
     override fun layoutSubviews() {
         super.layoutSubviews()
         layerRef?.setFrame(bounds)
