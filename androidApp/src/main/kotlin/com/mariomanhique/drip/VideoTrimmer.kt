@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 object VideoTrimmer {
     /** Trim + re-encode to 720p H.264 for clips too big to upload as-is. Must be called on the main thread. */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun transcode(context: android.content.Context, dir: File, source: String, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, onDone: (PickedMedia?) -> Unit) {
+    fun transcode(context: android.content.Context, dir: File, source: String, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, mute: Boolean, onDone: (PickedMedia?) -> Unit) {
         val out = File(dir, "story_${System.currentTimeMillis()}.mp4")
         val item = androidx.media3.common.MediaItem.Builder()
             .setUri(source)
@@ -28,6 +28,7 @@ object VideoTrimmer {
             add(androidx.media3.effect.Presentation.createForHeight(720))
         }
         val edited = androidx.media3.transformer.EditedMediaItem.Builder(item)
+            .setRemoveAudio(mute)
             .setEffects(androidx.media3.transformer.Effects(emptyList(), videoEffects))
             .build()
         val transformer = androidx.media3.transformer.Transformer.Builder(context)
@@ -72,7 +73,7 @@ object VideoTrimmer {
         }
     }.getOrDefault(emptyList())
 
-    fun trim(dir: File, source: String, startMs: Long, endMs: Long): PickedMedia? = runCatching {
+    fun trim(dir: File, source: String, startMs: Long, endMs: Long, mute: Boolean = false): PickedMedia? = runCatching {
         val src = File(Uri.parse(source).path!!)
         val out = File(dir, "story_${System.currentTimeMillis()}.mp4")
         val extractor = MediaExtractor().apply { setDataSource(src.absolutePath) }
@@ -82,7 +83,7 @@ object VideoTrimmer {
             for (i in 0 until extractor.trackCount) {
                 val format = extractor.getTrackFormat(i)
                 val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-                if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                if (mime.startsWith("video/") || (!mute && mime.startsWith("audio/"))) {
                     map[i] = muxer.addTrack(format)
                     extractor.selectTrack(i)
                 }

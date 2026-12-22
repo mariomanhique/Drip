@@ -5,6 +5,10 @@ import com.mariomanhique.drip.ui.PickedMedia
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.AVAssetExportPresetHighestQuality
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMutableAudioMix
+import platform.AVFoundation.AVMutableAudioMixInputParameters
+import platform.AVFoundation.audioMix
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVMutableVideoCompositionInstruction
@@ -174,7 +178,7 @@ object IosPhotoPicker : PhotoPicker {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, onDone: (PickedMedia?) -> Unit) {
+    override fun trimVideo(media: PickedMedia, startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, mute: Boolean, onDone: (PickedMedia?) -> Unit) {
         val src = NSURL.URLWithString(media.uri)
         val dir = (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String)
         if (src == null || dir == null) return onDone(null)
@@ -184,13 +188,19 @@ object IosPhotoPicker : PhotoPicker {
         val estimated = media.sizeBytes * (endMs - startMs) / media.durationMs.coerceAtLeast(1L)
         val preset = when {
             estimated > 35L * 1024 * 1024 -> AVAssetExportPreset1280x720
-            crop != null -> AVAssetExportPresetHighestQuality
+            crop != null || mute -> AVAssetExportPresetHighestQuality
             else -> AVAssetExportPresetPassthrough
         }
         val srcAsset = AVURLAsset.URLAssetWithURL(src, null)
         val session = AVAssetExportSession.exportSessionWithAsset(srcAsset, preset)
         if (session == null) return onDone(null)
         if (crop != null) cropComposition(srcAsset, crop)?.let { session.videoComposition = it }
+        if (mute) {
+            val params = srcAsset.tracksWithMediaType(AVMediaTypeAudio).mapNotNull { it as? AVAssetTrack }.map {
+                AVMutableAudioMixInputParameters.audioMixInputParametersWithTrack(it).apply { setVolume(0f, atTime = CMTimeMake(0, 600)) }
+            }
+            session.audioMix = AVMutableAudioMix().apply { setInputParameters(params) }
+        }
         session.outputURL = dest
         session.outputFileType = if (mov) AVFileTypeQuickTimeMovie else AVFileTypeMPEG4
         session.timeRange = CMTimeRangeMake(CMTimeMake(startMs, 1000), CMTimeMake(endMs - startMs, 1000))

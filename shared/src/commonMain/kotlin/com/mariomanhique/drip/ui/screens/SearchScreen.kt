@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.clickable
@@ -65,6 +66,8 @@ fun SearchScreen(state: DripState, vm: com.mariomanhique.drip.presentation.feed.
                     query, { query = it },
                     Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(Res.string.search_hint)) },
+                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, null) },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                     singleLine = true,
                 )
             }

@@ -501,9 +501,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             media = media,
             busy = trimming,
             onCancel = { if (!trimming) pendingTrim = null },
-            onConfirm = { start, end, crop, caption ->
+            onConfirm = { start, end, crop, caption, mute ->
                 trimming = true
-                picker.trimVideo(media, start, end, crop) { result ->
+                picker.trimVideo(media, start, end, crop, mute) { result ->
                     trimming = false
                     pendingTrim = null
                     if (result != null) {

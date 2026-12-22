@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.ChevronRight
 import com.mariomanhique.drip.ui.VideoPlayer
 import androidx.compose.animation.core.Animatable
@@ -130,9 +132,9 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
             state = state,
             audience = audience,
             onCancel = { if (!trimming) pendingTrim = null },
-            onConfirm = { start, end, crop, caption ->
+            onConfirm = { start, end, crop, caption, mute ->
                 trimming = true
-                picker.trimVideo(media, start, end, crop) { result ->
+                picker.trimVideo(media, start, end, crop, mute) { result ->
                     trimming = false
                     pendingTrim = null
                     if (result != null) vm.post(result, caption, audience.value)
@@ -243,12 +245,12 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (story.isVideo) androidx.compose.runtime.key(story.id) { Box(Modifier.fillMaxSize()) {
             VideoPlayer(story.photoUri, playing = !paused, onReady = { playerMs = it; ready = true }, modifier = Modifier.fillMaxSize())
-            if (!ready) story.thumbUri?.let { AsyncImage(it, null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Crop) }
+            if (!ready) story.thumbUri?.let { AsyncImage(it, null, Modifier.fillMaxSize().background(Color.Black), contentScale = ContentScale.Fit) }
             if (!ready) androidx.compose.material3.CircularProgressIndicator(
                 Modifier.align(Alignment.Center), color = Color.White,
             )
         } }
-        else AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else AsyncImage(story.photoUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         // Overlay above the media so native video views can't swallow touches.
         Box(Modifier.fillMaxSize().pointerInput(story.id, i) {
             detectTapGestures(
@@ -350,7 +352,7 @@ internal fun TrimDialog(
     media: com.mariomanhique.drip.ui.PickedMedia,
     busy: Boolean,
     onCancel: () -> Unit,
-    onConfirm: (startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, caption: String) -> Unit,
+    onConfirm: (startMs: Long, endMs: Long, crop: com.mariomanhique.drip.ui.VideoCrop?, caption: String, mute: Boolean) -> Unit,
     state: DripState? = null,
     audience: androidx.compose.runtime.MutableState<com.mariomanhique.drip.domain.StoryAudience>? = null,
 ) {
@@ -361,6 +363,7 @@ internal fun TrimDialog(
     var endMs by remember { mutableStateOf(minOf(maxMs, total)) }
     var caption by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf(true) }
+    var mute by remember { mutableStateOf(false) }
     var crop by remember { mutableStateOf<com.mariomanhique.drip.ui.VideoCrop?>(null) }
     var showCrop by remember { mutableStateOf(false) }
     var frames by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -390,6 +393,11 @@ internal fun TrimDialog(
                         androidx.compose.material3.Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(if (mute) DripCoral else Color.Black.copy(alpha = 0.5f)).clickable(enabled = !busy) { mute = !mute },
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.material3.Icon(if (mute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, tint = if (mute) Color.Black else Color.White, modifier = Modifier.size(20.dp)) }
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(Res.string.video_crop) + if (crop != null) " ✓" else "",
                         color = if (crop != null) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
@@ -478,7 +486,7 @@ internal fun TrimDialog(
                 )
                 Box(
                     Modifier.clip(RoundedCornerShape(50)).background(DripCoral)
-                        .clickable(enabled = !busy) { onConfirm(startMs, endMs, crop, caption) }
+                        .clickable(enabled = !busy) { onConfirm(startMs, endMs, crop, caption, mute) }
                         .padding(horizontal = 22.dp, vertical = 14.dp),
                 ) {
                     Text(stringResource(if (busy) Res.string.trim_working else Res.string.trim_confirm), color = Color.Black, fontWeight = FontWeight.Bold)
