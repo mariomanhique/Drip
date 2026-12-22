@@ -27,7 +27,7 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
     LaunchedEffect(playing, startMs, endMs) {
         player.playWhenReady = playing
         if (playing) {
-            player.seekTo(startMs)
+            if (player.currentPosition !in startMs until endMs) player.seekTo(startMs)
             while (true) {
                 if (player.currentPosition >= endMs || player.currentPosition < startMs) player.seekTo(startMs)
                 delay(50)

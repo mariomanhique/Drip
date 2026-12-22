@@ -37,7 +37,7 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
     LaunchedEffect(endMs) { seek((endMs - 400).coerceAtLeast(startMs)) }
     LaunchedEffect(playing, startMs, endMs) {
         if (playing) {
-            seek(startMs)
+            if (position() !in startMs until endMs) seek(startMs)
             player.play()
             while (true) {
                 val p = position()

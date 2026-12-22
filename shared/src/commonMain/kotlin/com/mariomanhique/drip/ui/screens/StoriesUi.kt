@@ -450,7 +450,7 @@ internal fun TrimDialog(
                             .width(28.dp).fillMaxSize()
                             .pointerInput(total, barWidth, startMs, endMs) {
                                 var pos = 0f
-                                detectDragGestures(onDragStart = { playing = false; pos = headPx }) { change, drag ->
+                                detectDragGestures(onDragStart = { playing = false; pos = headPx }, onDragEnd = { playing = true }, onDragCancel = { playing = true }) { change, drag ->
                                     change.consume()
                                     pos = (pos + drag.x).coerceIn(barWidth * startMs / total, barWidth * endMs / total)
                                     val ms = (pos / barWidth * total).toLong()
