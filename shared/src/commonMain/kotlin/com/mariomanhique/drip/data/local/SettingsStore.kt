@@ -44,10 +44,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     /** Index into the chat bubble color presets; 0 means the app default. */
-    fun bubbleColor(chatId: String): Flow<Int> = store.data.map { it[intPreferencesKey("bubble_color_$chatId")] ?: 0 }
+    fun chatTheme(chatId: String): Flow<Int> = store.data.map { it[intPreferencesKey("chat_theme_$chatId")] ?: 0 }
 
-    suspend fun setBubbleColor(chatId: String, index: Int) {
-        store.edit { it[intPreferencesKey("bubble_color_$chatId")] = index }
+    suspend fun setChatTheme(chatId: String, index: Int) {
+        store.edit { it[intPreferencesKey("chat_theme_$chatId")] = index }
     }
 
     fun wallpaperPhoto(chatId: String): Flow<String?> = store.data.map { prefs -> prefs[stringPreferencesKey("wallpaper_photo_$chatId")]?.let { com.mariomanhique.drip.ui.rebaseLocalUri(it) } }

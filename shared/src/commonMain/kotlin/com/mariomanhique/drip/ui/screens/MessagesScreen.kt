@@ -239,6 +239,25 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinViewModel()) {
+    val themeSettings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
+    val themeIndex by themeSettings.chatTheme(userId).collectAsState(0)
+    val base = MaterialTheme.colorScheme
+    val scheme = CHAT_THEMES.getOrNull(themeIndex)?.let { t ->
+        base.copy(
+            primary = Color(t.primary), onPrimary = Color(t.onPrimary), tertiary = Color(t.primary),
+            background = Color(t.background), surface = Color(t.background),
+            surfaceVariant = Color(t.bubble), onBackground = Color(t.text), onSurface = Color(t.text),
+            onSurfaceVariant = Color(t.text).copy(alpha = 0.65f), outline = Color(t.text).copy(alpha = 0.4f),
+        )
+    } ?: base
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        ChatScreenBody(state, userId, themeIndex, base, vm)
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, baseScheme: androidx.compose.material3.ColorScheme, vm: MessagesViewModel) {
     DisposableEffect(userId) {
         vm.open(userId)
         onDispose { vm.close() }
@@ -276,9 +295,9 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     val recentStickers by settings.recentStickers.collectAsState(emptyList())
     val wallpaperIndex by settings.wallpaper(userId).collectAsState(0)
     val wallpaperPhoto by settings.wallpaperPhoto(userId).collectAsState(null)
-    val bubbleIndex by settings.bubbleColor(userId).collectAsState(0)
-    val mineBg = CHAT_BUBBLE_COLORS.getOrNull(bubbleIndex)?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
-    val mineFg = if (bubbleIndex in 1 until CHAT_BUBBLE_COLORS.size) Color.White else MaterialTheme.colorScheme.onPrimary
+    val mineBg = MaterialTheme.colorScheme.primary
+    val mineFg = MaterialTheme.colorScheme.onPrimary
+    var pickingTheme by remember { mutableStateOf(false) }
     var pickingWallpaper by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var reportingUser by remember { mutableStateOf(false) }
@@ -531,23 +550,38 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
             } else vm.sendPhoto(userId, media.uri, caption) })
     }
 
-    if (pickingWallpaper) com.mariomanhique.drip.ui.DripAlertDialog(
-        onDismissRequest = { pickingWallpaper = false },
+    if (pickingTheme) com.mariomanhique.drip.ui.DripAlertDialog(
+        onDismissRequest = { pickingTheme = false },
         confirmButton = {},
         title = { Text(stringResource(Res.string.chat_theme)) },
         text = {
-          Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(Res.string.chat_theme_bubbles), fontWeight = FontWeight.SemiBold)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CHAT_BUBBLE_COLORS.forEachIndexed { i, c ->
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(c?.let { Color(it) } ?: MaterialTheme.colorScheme.primary)
-                            .then(if (i == bubbleIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
-                            .clickable { scope.launch { settings.setBubbleColor(userId, i) } },
-                    )
+                CHAT_THEMES.forEachIndexed { i, t ->
+                    val tBg = t?.let { Color(it.background) } ?: baseScheme.background
+                    val tBubble = t?.let { Color(it.bubble) } ?: baseScheme.surfaceVariant
+                    val tPrimary = t?.let { Color(it.primary) } ?: baseScheme.primary
+                    val tText = t?.let { Color(it.text) } ?: baseScheme.onBackground
+                    Column(
+                        Modifier.width(88.dp).clip(RoundedCornerShape(14.dp))
+                            .border(if (i == themeIndex) 3.dp else 1.dp, if (i == themeIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                            .background(tBg).clickable { scope.launch { settings.setChatTheme(userId, i) }; pickingTheme = false }.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(Modifier.align(Alignment.Start).width(40.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(tBubble))
+                        Box(Modifier.align(Alignment.End).width(40.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(tPrimary))
+                        Text(t?.name ?: "Default", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tText, maxLines = 1)
+                    }
                 }
             }
-            Text(stringResource(Res.string.chat_theme_wallpaper), fontWeight = FontWeight.SemiBold)
+        },
+    )
+
+    if (pickingWallpaper) com.mariomanhique.drip.ui.DripAlertDialog(
+        onDismissRequest = { pickingWallpaper = false },
+        confirmButton = {},
+        title = { Text(stringResource(Res.string.chat_theme_wallpaper)) },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             androidx.compose.material3.OutlinedButton(
                 onClick = {
                     pickingWallpaper = false
@@ -603,7 +637,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                     androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, Modifier.clickable { menuOpen = true }.padding(horizontal = 12.dp))
                     com.mariomanhique.drip.ui.DripDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (isGroup) Res.string.group_info else Res.string.chat_view_profile)) }, { menuOpen = false; if (isGroup) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.GroupInfo(userId)) else vm.openProfile(userId) })
-                        androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
+                        androidx.compose.material3.DropdownMenuItem({ Text("🎨  " + stringResource(Res.string.chat_theme)) }, { menuOpen = false; pickingTheme = true })
+                        androidx.compose.material3.DropdownMenuItem({ Text("🖼  " + stringResource(Res.string.chat_theme_wallpaper)) }, { menuOpen = false; pickingWallpaper = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_clear)) }, { menuOpen = false; confirm = "clear" })
                         if (!isGroup) androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (blocked) Res.string.unblock else Res.string.block)) }, { menuOpen = false; moderation.block(userId) })
@@ -876,7 +911,19 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
     }
 }
 
-private val CHAT_BUBBLE_COLORS: List<Long?> = listOf(null, 0xFF0A84FF, 0xFFE91E63, 0xFF8E44AD, 0xFF16A085, 0xFFE67E22, 0xFFD32F2F, 0xFF34495E)
+private class ChatPalette(val name: String, val background: Long, val bubble: Long, val primary: Long, val onPrimary: Long, val text: Long)
+
+private val CHAT_THEMES: List<ChatPalette?> = listOf(
+    null,
+    ChatPalette("Ocean", 0xFFEAF4FF, 0xFFD3E6FA, 0xFF0A84FF, 0xFFFFFFFF, 0xFF0B2545),
+    ChatPalette("Sunset", 0xFFFFF1E6, 0xFFFFDCC2, 0xFFF4511E, 0xFFFFFFFF, 0xFF4A1F0E),
+    ChatPalette("Forest", 0xFFEDF7EE, 0xFFD2EBD6, 0xFF2E7D32, 0xFFFFFFFF, 0xFF16301A),
+    ChatPalette("Berry", 0xFFFDEEF4, 0xFFF9D3E3, 0xFFD81B60, 0xFFFFFFFF, 0xFF4A0E27),
+    ChatPalette("Lavender", 0xFFF3EEFF, 0xFFE2D6FA, 0xFF7E57C2, 0xFFFFFFFF, 0xFF2A1A4F),
+    ChatPalette("Midnight", 0xFF0B1220, 0xFF1C2A44, 0xFF4C8DFF, 0xFFFFFFFF, 0xFFE6EDF7),
+    ChatPalette("Neon", 0xFF120A1F, 0xFF2A1745, 0xFFFF2D95, 0xFFFFFFFF, 0xFFF3E8FF),
+    ChatPalette("Graphite", 0xFF1A1A1C, 0xFF2C2C30, 0xFFB0B0B8, 0xFF111111, 0xFFECECEF),
+)
 
 private fun wallpaper(vararg c: Long) = androidx.compose.ui.graphics.Brush.linearGradient(c.map { androidx.compose.ui.graphics.Color(it) })
 
