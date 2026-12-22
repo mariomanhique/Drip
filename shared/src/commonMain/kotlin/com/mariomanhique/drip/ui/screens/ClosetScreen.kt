@@ -56,6 +56,7 @@ import com.mariomanhique.drip.ui.LocalSubjectCutter
 import com.mariomanhique.drip.ui.SectionTitle
 import com.mariomanhique.drip.resources.Res
 import com.mariomanhique.drip.resources.closet_share_board
+import com.mariomanhique.drip.resources.board_limit_reached
 import com.mariomanhique.drip.resources.closet_accessory
 import com.mariomanhique.drip.resources.closet_tab_tryons
 import com.mariomanhique.drip.resources.closet_boards_empty
@@ -161,10 +162,11 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                         if (uri != null) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Create(photoUri = uri)) else error = "Could not export board"
                     }
                 }, label = { Text(stringResource(Res.string.closet_share_board)) }, shape = RoundedCornerShape(50), border = null)
+                val boardLimitMsg = stringResource(Res.string.board_limit_reached, PLUS_BOARD_LIMIT)
                 FilterChip(selected = false, onClick = {
                     val plus = state.currentUser?.premium == true
                     if (!plus && state.boards.size >= FREE_BOARD_LIMIT) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Paywall); return@FilterChip }
-                    if (plus && state.boards.size >= PLUS_BOARD_LIMIT) { error = "Board limit reached ($PLUS_BOARD_LIMIT)"; return@FilterChip }
+                    if (plus && state.boards.size >= PLUS_BOARD_LIMIT) { error = boardLimitMsg; return@FilterChip }
                     scope.launch {
                         val uri = saveBoardImage(boardLayer.toImageBitmap())
                         if (uri != null) { vm.saveBoard(uri, encodeLayout(worn, poses)); tab = "fits" } else error = "Could not export board"

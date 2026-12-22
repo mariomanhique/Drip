@@ -79,6 +79,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.sp
 import com.mariomanhique.drip.domain.DripState
 import com.mariomanhique.drip.presentation.messages.MessagesViewModel
+import com.mariomanhique.drip.resources.theme_default
+import com.mariomanhique.drip.resources.choose_photo
 import com.mariomanhique.drip.resources.*
 import com.mariomanhique.drip.ui.Avatar
 import com.mariomanhique.drip.ui.SectionTitle
@@ -578,7 +580,7 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
                     ) {
                         Box(Modifier.align(Alignment.Start).width(40.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(tBubble))
                         Box(Modifier.align(Alignment.End).width(40.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(tPrimary))
-                        Text(t?.name ?: "Default", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tText, maxLines = 1)
+                        Text(t?.name ?: stringResource(Res.string.theme_default), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tText, maxLines = 1)
                     }
                 }
             }
@@ -597,7 +599,7 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
                     picker.pick { uri -> if (uri != null) scope.launch { settings.setWallpaperPhoto(userId, uri) } }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("🖼  Choose a photo") }
+            ) { Text("🖼  " + stringResource(Res.string.choose_photo)) }
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CHAT_WALLPAPERS.forEachIndexed { i, brush ->
                     Box(

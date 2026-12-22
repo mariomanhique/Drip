@@ -561,4 +561,7 @@
     <string name="photo_add_text">Add text</string>
     <string name="editing_comment">Editing comment</string>
     <string name="chat_retry">Tap to retry</string>
+    <string name="theme_default">Default</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="board_limit_reached">Board limit reached (%1$d)</string>
 </resources>
