@@ -59,6 +59,8 @@ export const translateText = onCall(opts, async (req) => {
 
 /* ---------- Profile ---------- */
 
+const TERMS_VERSION = "2026-12";
+
 export const createProfile = onCall(opts, async (req) => {
   const uid = uidOf(req);
   const handle = str(req.data?.handle, "handle", 20).toLowerCase();
@@ -75,7 +77,7 @@ export const createProfile = onCall(opts, async (req) => {
     if (u.exists) throw new HttpsError("already-exists", "Profile already exists");
     if (h.exists) throw new HttpsError("already-exists", "Handle taken");
     tx.set(handleRef, { uid });
-    tx.set(userRef, { handle, displayName, bio, interests, city: "Porto", joinedAt: Date.now() });
+    tx.set(userRef, { handle, displayName, bio, interests, city: "Porto", joinedAt: Date.now(), consent: { termsVersion: TERMS_VERSION, minAge: R.MIN_AGE, acceptedAt: Date.now() } });
     tx.set(db.doc(`userStats/${uid}`), defaultStats());
   });
   return { ok: true };

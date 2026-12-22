@@ -75,7 +75,7 @@ class AuthViewModel(
         private set
 
     fun sendCode(phone: String, registering: Boolean, ageConfirmed: Boolean) {
-        if (registering && !ageConfirmed) { toast("You must be 13 or older to use Drip"); return }
+        if (registering && !ageConfirmed) { toast("You must be ${com.mariomanhique.drip.domain.Rules.MIN_AGE} or older to use Drip"); return }
         busy = true
         val error = sendPhoneCode(phone) { err ->
             busy = false
