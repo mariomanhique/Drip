@@ -34,11 +34,11 @@ class AndroidBackend(private val context: Context) : Backend {
         stopListening(id)
         var q: Query = if (group) db.collectionGroup(path) else db.collection(path)
         if (whereField != null) q = q.whereEqualTo(whereField, whereValue)
-        listeners[id] = q.addSnapshotListener { snap, e ->
+        listeners[id] = q.addSnapshotListener(if (id == "chat") com.google.firebase.firestore.MetadataChanges.INCLUDE else com.google.firebase.firestore.MetadataChanges.EXCLUDE) { snap, e ->
             if (e != null) { onError(e.message ?: "Listen failed"); return@addSnapshotListener }
             val arr = JSONArray()
             snap?.documents?.forEach { d ->
-                arr.put(JSONObject().put("id", d.id).put("path", d.reference.path).put("data", toJson(d)))
+                arr.put(JSONObject().put("id", d.id).put("path", d.reference.path).put("data", toJson(d)).put("pending", d.metadata.hasPendingWrites()))
             }
             onData(arr.toString())
         }

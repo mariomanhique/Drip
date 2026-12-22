@@ -63,6 +63,8 @@ class DeleteStory(private val repo: DripRepository) {
 class OpenChat(private val repo: DripRepository) { operator fun invoke(userId: String) = repo.openChat(userId) }
 class CloseChat(private val repo: DripRepository) { operator fun invoke() = repo.closeChat() }
 class SendVideoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit) = repo.sendVideoMessage(userId, videoUri, thumbUri, durationMs, caption, onDone) }
+class RetryPhotoMessage(private val repo: DripRepository) { operator fun invoke(messageId: String) = repo.retryPhotoMessage(messageId) }
+
 class SendPhotoMessage(private val repo: DripRepository) { operator fun invoke(userId: String, photoUri: String, caption: String, onDone: () -> Unit) = repo.sendPhotoMessage(userId, photoUri, caption, onDone) }
 class SendVoiceMessage(private val repo: DripRepository) { operator fun invoke(userId: String, audioUri: String, durationMs: Long, onDone: () -> Unit) = repo.sendVoiceMessage(userId, audioUri, durationMs, onDone) }
 class ChatActions(private val repo: DripRepository) {

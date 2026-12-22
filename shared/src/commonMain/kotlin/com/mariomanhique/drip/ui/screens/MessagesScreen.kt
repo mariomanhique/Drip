@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material.icons.filled.Close
@@ -691,10 +692,20 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                             Modifier.width(220.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                         ) {
-                            coil3.compose.AsyncImage(
-                                m.photoUri, null, Modifier.size(220.dp, 280.dp).combinedClickable(onLongClick = { reactTo = m.id }) { viewing = m.photoUri },
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                coil3.compose.AsyncImage(
+                                    m.photoUri, null, Modifier.size(220.dp, 280.dp).combinedClickable(onLongClick = { reactTo = m.id }) { viewing = m.photoUri },
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                )
+                                if (m.pending || m.failed) Box(
+                                    Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (m.failed) Color(0xFFE53935) else Color.Black.copy(alpha = 0.55f))
+                                        .then(if (m.failed) Modifier.clickable { vm.retryPhoto(m.id) } else Modifier),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (m.failed) androidx.compose.material3.Icon(Icons.Filled.Refresh, stringResource(Res.string.chat_retry), tint = Color.White, modifier = Modifier.size(28.dp))
+                                    else androidx.compose.material3.CircularProgressIndicator(Modifier.size(30.dp), color = Color.White, strokeWidth = 3.dp)
+                                }
+                            }
                             if (m.text.isNotBlank()) Text(
                                 m.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,

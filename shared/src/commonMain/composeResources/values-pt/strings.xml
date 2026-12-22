@@ -553,4 +553,5 @@
     <string name="video_too_long">Demasiado longo ou grande (máx. 30s / 50 MB)</string>
     <string name="photo_add_text">Adicionar texto</string>
     <string name="editing_comment">A editar comentário</string>
+    <string name="chat_retry">Toque para tentar novamente</string>
 </resources>

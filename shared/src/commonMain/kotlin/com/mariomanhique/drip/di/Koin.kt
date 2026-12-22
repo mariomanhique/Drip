@@ -71,6 +71,7 @@ val useCaseModule = module {
     factoryOf(::CloseChat)
     factoryOf(::SendMessage)
     factoryOf(::SendPhotoMessage)
+    factoryOf(::RetryPhotoMessage)
     factoryOf(::SendVideoMessage)
     factoryOf(::SendVoiceMessage)
     factoryOf(::SendSticker)

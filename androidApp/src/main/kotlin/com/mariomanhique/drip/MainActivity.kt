@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handlePushIntent(intent: android.content.Intent?) {
         if (intent?.getStringExtra("type") == "MESSAGE") {
-            intent.getStringExtra("userId")?.let { com.mariomanhique.drip.presentation.navigation.DeepLink.chatUserId.value = it }
+            intent.getStringExtra("userId")?.let { get<com.mariomanhique.drip.presentation.navigation.Navigator>().openChatFromPush(it) }
         }
     }
 

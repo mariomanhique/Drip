@@ -204,7 +204,7 @@ data class Conversation(
 
 fun isGroupKey(key: String) = key.startsWith("g_")
 
-data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0, val stickerUri: String? = null, val reactions: Map<String, String> = emptyMap(), val deleted: Boolean = false, val forwarded: Boolean = false, val replyText: String? = null, val replyFrom: String? = null, val edited: Boolean = false, val videoUri: String? = null, val thumbUri: String? = null, val videoMs: Long = 0)
+data class Message(val id: String, val senderId: String, val text: String, val at: Long, val photoUri: String? = null, val audioUri: String? = null, val audioMs: Long = 0, val stickerUri: String? = null, val reactions: Map<String, String> = emptyMap(), val deleted: Boolean = false, val forwarded: Boolean = false, val replyText: String? = null, val replyFrom: String? = null, val edited: Boolean = false, val videoUri: String? = null, val thumbUri: String? = null, val videoMs: Long = 0, val pending: Boolean = false, val failed: Boolean = false)
 
 data class Sticker(val id: String, val url: String, val at: Long)
 

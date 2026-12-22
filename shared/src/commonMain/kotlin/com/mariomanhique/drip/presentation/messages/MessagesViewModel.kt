@@ -24,6 +24,7 @@ class MessagesViewModel(
     private val closeChat: CloseChat,
     private val sendMessage: SendMessage,
     private val sendPhotoMessage: SendPhotoMessage,
+    private val retryPhotoMessage: com.mariomanhique.drip.domain.usecase.RetryPhotoMessage,
     private val sendVideoMessage: SendVideoMessage,
     private val sendVoiceMessage: SendVoiceMessage,
     private val sendStickerUc: SendSticker,
@@ -40,10 +41,8 @@ class MessagesViewModel(
     fun send(userId: String, text: String, replyText: String? = null, replyFrom: String? = null) = sendMessage(userId, text, replyText, replyFrom)
     var sendingPhoto by androidx.compose.runtime.mutableStateOf(false)
         private set
-    fun sendPhoto(userId: String, uri: String, caption: String) {
-        sendingPhoto = true
-        sendPhotoMessage(userId, uri, caption) { sendingPhoto = false }
-    }
+    fun sendPhoto(userId: String, uri: String, caption: String) = sendPhotoMessage(userId, uri, caption) {}
+    fun retryPhoto(messageId: String) = retryPhotoMessage(messageId)
     fun sendVideo(userId: String, media: com.mariomanhique.drip.ui.PickedMedia, caption: String) {
         val thumb = media.thumbUri ?: return
         sendingPhoto = true

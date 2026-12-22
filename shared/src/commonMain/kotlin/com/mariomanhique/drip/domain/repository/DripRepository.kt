@@ -88,6 +88,7 @@ interface DripRepository {
     fun saveBoard(uri: String, layout: String)
     fun sendVideoMessage(userId: String, videoUri: String, thumbUri: String, durationMs: Long, caption: String, onDone: () -> Unit)
     fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit)
+    fun retryPhotoMessage(messageId: String)
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)
     fun setPaused(paused: Boolean)

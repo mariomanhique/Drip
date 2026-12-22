@@ -75,7 +75,7 @@ class RemoteDripRepository(
 ) : DripRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private class Doc(val id: String, val path: String, val data: JsonObject) {
+    private class Doc(val id: String, val path: String, val data: JsonObject, val pending: Boolean = false) {
         val segments get() = path.split('/')
     }
 
@@ -251,7 +251,7 @@ class RemoteDripRepository(
     private fun parseDocs(json: String): List<Doc> =
         Json.parseToJsonElement(json).jsonArray.map {
             val o = it.jsonObject
-            Doc(o.str("id").orEmpty(), o.str("path").orEmpty(), o["data"] as? JsonObject ?: JsonObject(emptyMap()))
+            Doc(o.str("id").orEmpty(), o.str("path").orEmpty(), o["data"] as? JsonObject ?: JsonObject(emptyMap()), (o["pending"] as? JsonPrimitive)?.contentOrNull == "true")
         }
 
     // --- Profile bootstrap ----------------------------------------------------------------
@@ -474,7 +474,11 @@ class RemoteDripRepository(
         }.map { d ->
             Message(d.id, d.data.str("senderId").orEmpty(), d.data.str("text").orEmpty(), d.data.long("at") ?: nowMs(), d.data.str("photoUri"), d.data.str("audioUri"), d.data.long("audioMs") ?: 0L, d.data.str("stickerUri"),
                 (d.data["reactions"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(),
-                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"), (d.data["edited"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("videoUri"), d.data.str("thumbUri"), d.data.long("videoMs") ?: 0L)
+                (d.data["deleted"] as? JsonPrimitive)?.contentOrNull == "true", (d.data["forwarded"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("replyText"), d.data.str("replyFrom"), (d.data["edited"] as? JsonPrimitive)?.contentOrNull == "true", d.data.str("videoUri"), d.data.str("thumbUri"), d.data.long("videoMs") ?: 0L, d.pending)
+        }.let { sent ->
+            val ids = sent.map { it.id }.toSet()
+            val cid = openChatUser?.let { chatId(it) }
+            sent + outbox.filter { it.cid == cid && it.id !in ids }.map { Message(it.id, uid, it.caption, nowMs(), photoUri = it.uri, pending = !it.failed, failed = it.failed) }
         }.sortedBy { it.at }
 
 
@@ -1009,19 +1013,49 @@ class RemoteDripRepository(
         backend.delete("users/$uid/closet/$garmentId", ::fail)
     }
 
+    private class OutPhoto(val id: String, val cid: String, val uri: String, val caption: String, val failed: Boolean = false)
+    private var outbox: List<OutPhoto> = emptyList()
+
     override fun sendPhotoMessage(userId: String, photoUri: String, caption: String, onDone: () -> Unit) {
-        val uid = me ?: run { onDone(); return }
         val cid = chatId(userId) ?: run { onDone(); return }
-        val id = "m_${nowMs()}_${Random.nextInt(1000, 9999)}"
-        backend.upload("chats/$cid/$id", photoUri) { url, error ->
-            if (url == null) { fail(error ?: "Photo upload failed"); onDone(); return@upload }
-            write("chats/$cid/messages/$id", buildJsonObject {
+        val item = OutPhoto("m_${nowMs()}_${Random.nextInt(1000, 9999)}", cid, photoUri, caption)
+        outbox = outbox + item
+        rebuild()
+        uploadPhoto(item)
+        onDone()
+    }
+
+    override fun retryPhotoMessage(messageId: String) {
+        val item = outbox.firstOrNull { it.id == messageId } ?: return
+        val fresh = OutPhoto(item.id, item.cid, item.uri, item.caption)
+        outbox = outbox.map { if (it.id == messageId) fresh else it }
+        rebuild()
+        uploadPhoto(fresh)
+    }
+
+    private fun uploadPhoto(item: OutPhoto) {
+        val uid = me ?: return
+        fun markFailed() {
+            outbox = outbox.map { if (it.id == item.id && it === item) OutPhoto(it.id, it.cid, it.uri, it.caption, failed = true) else it }
+            rebuild()
+        }
+        scope.launch {
+            kotlinx.coroutines.delay(20_000)
+            markFailed()
+        }
+        backend.upload("chats/${item.cid}/${item.id}", item.uri) { url, _ ->
+            if (url == null) {
+                markFailed()
+                return@upload
+            }
+            write("chats/${item.cid}/messages/${item.id}", buildJsonObject {
                 put("senderId", uid)
-                put("text", caption.trim().take(200))
+                put("text", item.caption.trim().take(200))
                 put("photoUri", url)
                 put("at", SERVER_TIME)
             })
-            onDone()
+            outbox = outbox.filter { it.id != item.id }
+            rebuild()
         }
     }
 

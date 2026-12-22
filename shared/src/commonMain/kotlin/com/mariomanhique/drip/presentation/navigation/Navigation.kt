@@ -56,6 +56,12 @@ class Navigator(
         stack.clear()
     }
 
+    fun openChatFromPush(chatId: String) {
+        stack.clear()
+        stack.add(Screen.Inbox)
+        stack.add(Screen.Chat(chatId))
+    }
+
     fun navigate(screen: Screen) {
         if (stack.lastOrNull() != screen) stack.add(screen)
     }

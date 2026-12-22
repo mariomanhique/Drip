@@ -15,11 +15,11 @@ final class IosBackend: Backend {
         stopListening(id: id)
         var query: Query = group ? db.collectionGroup(path) : db.collection(path)
         if let field = whereField { query = query.whereField(field, isEqualTo: whereValue as Any) }
-        listeners[id] = query.addSnapshotListener { snap, error in
+        listeners[id] = query.addSnapshotListener(includeMetadataChanges: id == "chat") { snap, error in
             if let error = error { onError(error.localizedDescription); return }
             let docs: [[String: Any]] = (snap?.documents ?? []).map { d in
                 ["id": d.documentID, "path": d.reference.path,
-                 "data": self.toJson(d.data(with: .estimate))]
+                 "data": self.toJson(d.data(with: .estimate)), "pending": d.metadata.hasPendingWrites]
             }
             onData(self.encode(docs))
         }
