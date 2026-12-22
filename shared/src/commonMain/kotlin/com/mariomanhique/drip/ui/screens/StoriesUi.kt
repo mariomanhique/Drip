@@ -365,7 +365,7 @@ internal fun TrimDialog(
     var startMs by remember { mutableStateOf(0L) }
     var endMs by remember { mutableStateOf(minOf(maxMs, total)) }
     var caption by remember { mutableStateOf("") }
-    var playing by remember { mutableStateOf(true) }
+    var playing by remember { mutableStateOf(false) }
     var mute by remember { mutableStateOf(false) }
     var seekTo by remember { mutableStateOf(0L) }
     var playhead by remember { mutableStateOf(0L) }
@@ -530,7 +530,7 @@ internal fun CaptionDialog(
     recentStickers: List<String> = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>().recentStickers.collectAsState(emptyList()).value,
 ) {
     var text by remember { mutableStateOf("") }
-    var playing by remember { mutableStateOf(true) }
+    var playing by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf(initial) }
     var cropping by remember { mutableStateOf(false) }
     val anno = remember { com.mariomanhique.drip.ui.AnnoState() }
