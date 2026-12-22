@@ -34,10 +34,11 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
     LaunchedEffect(seekNonce) { if (seekNonce > 0) seek(seekToMs.coerceIn(startMs, endMs)) }
     LaunchedEffect(player) { while (true) { onPosition(position()); delay(50) } }
     LaunchedEffect(startMs) { seek(startMs) }
-    LaunchedEffect(endMs) { seek((endMs - 400).coerceAtLeast(startMs)) }
+    val firstEnd = remember(player) { booleanArrayOf(true) }
+    LaunchedEffect(endMs) { if (firstEnd[0]) firstEnd[0] = false else seek((endMs - 400).coerceAtLeast(startMs)) }
     LaunchedEffect(playing, startMs, endMs) {
         if (playing) {
-            if (position() !in startMs until endMs) seek(startMs)
+            if (position() !in startMs until (endMs - 500).coerceAtLeast(startMs + 1)) seek(startMs)
             player.play()
             while (true) {
                 val p = position()

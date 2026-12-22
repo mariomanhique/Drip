@@ -23,11 +23,12 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
     LaunchedEffect(player) { while (true) { onPosition(player.currentPosition); delay(50) } }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(startMs) { player.seekTo(startMs) }
-    LaunchedEffect(endMs) { player.seekTo((endMs - 400).coerceAtLeast(startMs)) }
+    val firstEnd = remember(player) { booleanArrayOf(true) }
+    LaunchedEffect(endMs) { if (firstEnd[0]) firstEnd[0] = false else player.seekTo((endMs - 400).coerceAtLeast(startMs)) }
     LaunchedEffect(playing, startMs, endMs) {
         player.playWhenReady = playing
         if (playing) {
-            if (player.currentPosition !in startMs until endMs) player.seekTo(startMs)
+            if (player.currentPosition !in startMs until (endMs - 500).coerceAtLeast(startMs + 1)) player.seekTo(startMs)
             while (true) {
                 if (player.currentPosition >= endMs || player.currentPosition < startMs) player.seekTo(startMs)
                 delay(50)
