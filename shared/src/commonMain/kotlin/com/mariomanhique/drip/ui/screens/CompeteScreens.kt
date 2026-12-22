@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import com.mariomanhique.drip.ui.DripAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -237,7 +237,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                         }
                     }
                     removing?.let { rid ->
-                        AlertDialog(
+                        DripAlertDialog(
                             onDismissRequest = { removing = null },
                             title = { Text(stringResource(Res.string.private_remove)) },
                             text = { Text(stringResource(Res.string.private_remove_confirm, state.users.firstOrNull { it.id == rid }?.displayName ?: "")) },
@@ -250,7 +250,7 @@ fun ChallengeDetailScreen(state: DripState, challengeId: String, vm: ChallengesV
                     TextButton({ confirm = true }) {
                         Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave), color = MaterialTheme.colorScheme.error)
                     }
-                    if (confirm) AlertDialog(
+                    if (confirm) DripAlertDialog(
                         onDismissRequest = { confirm = false },
                         title = { Text(stringResource(if (isOwner) Res.string.private_delete else Res.string.private_leave)) },
                         text = { Text(stringResource(if (isOwner) Res.string.private_delete_confirm else Res.string.private_leave_confirm)) },

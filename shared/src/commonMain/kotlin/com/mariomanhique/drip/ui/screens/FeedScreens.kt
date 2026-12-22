@@ -33,7 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.mariomanhique.drip.ui.DripAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -332,7 +332,7 @@ private fun PostOptionsSheet(
         vm.report(ReportTarget.OUTFIT, outfit.id, reason)
         reporting = false; onDismiss()
     }
-    if (confirmShowdown) AlertDialog(
+    if (confirmShowdown) DripAlertDialog(
         onDismissRequest = { confirmShowdown = false },
         title = { Text(stringResource(Res.string.start_showdown)) },
         text = {
@@ -347,7 +347,7 @@ private fun PostOptionsSheet(
         confirmButton = { TextButton({ vm.startBattle(outfit.id, sameCategory); confirmShowdown = false; onDismiss() }) { Text(stringResource(Res.string.start)) } },
         dismissButton = { TextButton({ confirmShowdown = false }) { Text(stringResource(Res.string.cancel)) } },
     )
-    if (confirmDelete) AlertDialog(
+    if (confirmDelete) DripAlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text(stringResource(Res.string.delete_post_title)) },
         text = { Text(stringResource(Res.string.delete_post_message)) },
@@ -566,7 +566,7 @@ val reportReasons = listOf("Spam", "Stolen photo", "Nudity or explicit", "Hate o
 @Composable
 fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var reason by remember { mutableStateOf(reportReasons.first()) }
-    AlertDialog(
+    DripAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.report)) },
         text = {
@@ -619,7 +619,7 @@ private fun DuelPicker(state: DripState, target: Outfit, vm: FeedViewModel, onDi
     val me = state.currentUserId ?: return
     val inBattle = state.battles.flatMap { listOfNotNull(it.outfitAId, it.outfitBId) }.toSet()
     val mine = state.outfits.filter { it.authorId == me && !it.hidden && !it.archived && it.id !in inBattle && !state.isPrivateEntry(it) }
-    androidx.compose.material3.AlertDialog(
+    com.mariomanhique.drip.ui.DripAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
         dismissButton = {

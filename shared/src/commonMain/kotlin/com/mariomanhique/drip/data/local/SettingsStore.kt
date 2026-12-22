@@ -43,6 +43,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it[intPreferencesKey("wallpaper_$chatId")] = index }
     }
 
+    /** Index into the chat bubble color presets; 0 means the app default. */
+    fun bubbleColor(chatId: String): Flow<Int> = store.data.map { it[intPreferencesKey("bubble_color_$chatId")] ?: 0 }
+
+    suspend fun setBubbleColor(chatId: String, index: Int) {
+        store.edit { it[intPreferencesKey("bubble_color_$chatId")] = index }
+    }
+
     fun wallpaperPhoto(chatId: String): Flow<String?> = store.data.map { prefs -> prefs[stringPreferencesKey("wallpaper_photo_$chatId")]?.let { com.mariomanhique.drip.ui.rebaseLocalUri(it) } }
 
     suspend fun setWallpaperPhoto(chatId: String, uri: String?) {
@@ -60,6 +67,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     }
 
     val favoriteChats: Flow<Set<String>> = store.data.map { it[stringPreferencesKey("favorite_chats")]?.split(',')?.filter { s -> s.isNotBlank() }?.toSet().orEmpty() }
+
+    val pinnedChats: Flow<List<String>> = store.data.map { it[stringPreferencesKey("pinned_chats")]?.split(',')?.filter { s -> s.isNotBlank() }.orEmpty() }
+
+    suspend fun togglePinnedChat(id: String, max: Int = 10) {
+        store.edit { prefs ->
+            val cur = prefs[stringPreferencesKey("pinned_chats")]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+            prefs[stringPreferencesKey("pinned_chats")] = (if (id in cur) cur - id else (cur + id).takeLast(max)).joinToString(",")
+        }
+    }
 
     suspend fun toggleFavoriteChat(id: String) {
         store.edit { prefs ->

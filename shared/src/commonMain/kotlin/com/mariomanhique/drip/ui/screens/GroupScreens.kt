@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import com.mariomanhique.drip.ui.DripAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -139,7 +139,7 @@ fun GroupInfoScreen(state: DripState, gid: String, vm: MessagesViewModel = koinV
         }
     }
 
-    if (leaving) AlertDialog(
+    if (leaving) DripAlertDialog(
         onDismissRequest = { leaving = false },
         text = { Text(stringResource(Res.string.group_leave_confirm)) },
         confirmButton = { TextButton({ leaving = false; vm.updateGroup(gid, leave = true) }) { Text(stringResource(Res.string.group_leave), color = MaterialTheme.colorScheme.error) } },
@@ -148,7 +148,7 @@ fun GroupInfoScreen(state: DripState, gid: String, vm: MessagesViewModel = koinV
     if (adding) {
         var picked by remember { mutableStateOf(setOf<String>()) }
         val people = candidates(state, members.toSet())
-        AlertDialog(
+        DripAlertDialog(
             onDismissRequest = { adding = false },
             title = { Text(stringResource(Res.string.group_add_members)) },
             text = {

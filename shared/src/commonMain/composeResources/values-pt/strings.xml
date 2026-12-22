@@ -394,6 +394,11 @@
     <string name="inbox_filter_all">Tudo</string>
     <string name="inbox_filter_unread">Não lidas</string>
     <string name="inbox_filter_favorites">Favoritas</string>
+    <string name="chat_theme">Tema da conversa</string>
+    <string name="chat_theme_bubbles">Cor das mensagens</string>
+    <string name="chat_theme_wallpaper">Papel de parede</string>
+    <string name="inbox_pin">Fixar no topo</string>
+    <string name="inbox_unpin">Desafixar</string>
     <string name="inbox_favorite">Adicionar aos favoritos</string>
     <string name="inbox_unfavorite">Remover dos favoritos</string>
     <string name="inbox_no_unread">Sem conversas por ler.</string>

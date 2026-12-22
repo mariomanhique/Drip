@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import com.mariomanhique.drip.ui.DripAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -70,7 +70,7 @@ private fun AudienceDialog(state: DripState, initial: StoryAudience, onDismiss: 
         val ids = state.follows.filter { it.first == me || it.second == me }.flatMap { listOf(it.first, it.second) }.toSet() - setOfNotNull(me)
         ids.mapNotNull { state.user(it) }.sortedBy { it.displayName.lowercase() }
     }
-    AlertDialog(
+    DripAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.audience_title)) },
         text = {

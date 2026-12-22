@@ -153,7 +153,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             }
         }
 
-        if (showViewers) androidx.compose.material3.AlertDialog(
+        if (showViewers) com.mariomanhique.drip.ui.DripAlertDialog(
             onDismissRequest = { showViewers = false },
             title = { Text(stringResource(Res.string.profile_viewers)) },
             text = {
@@ -492,7 +492,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
         MenuRow(stringResource(Res.string.contact_support)) { uriHandler.openUri("https://drip-ae9a5.web.app/support") }
         MenuRow(stringResource(Res.string.log_out), destructive = true) { vm.logout() }
         MenuRow(stringResource(Res.string.delete_account), destructive = true) { confirmDelete = true }
-        if (confirmDelete) androidx.compose.material3.AlertDialog(
+        if (confirmDelete) com.mariomanhique.drip.ui.DripAlertDialog(
             onDismissRequest = { if (!deleting) confirmDelete = false },
             title = { Text(stringResource(Res.string.delete_account)) },
             text = { Text(stringResource(if (deleteFailed) Res.string.delete_account_failed else Res.string.delete_account_confirm)) },

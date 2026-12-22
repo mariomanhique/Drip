@@ -50,7 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
+import com.mariomanhique.drip.ui.DripAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +66,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -317,7 +319,7 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
         moderation.report(com.mariomanhique.drip.domain.ReportTarget.USER, author, reason); reportingStory = false; paused = false
     }
 
-    if (confirmDelete) AlertDialog(
+    if (confirmDelete) DripAlertDialog(
         onDismissRequest = { confirmDelete = false; paused = false },
         title = { Text(stringResource(Res.string.story_delete)) },
         confirmButton = {
@@ -330,7 +332,7 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
         dismissButton = { TextButton({ confirmDelete = false; paused = false }) { Text(stringResource(Res.string.story_close)) } },
     )
 
-    if (showViewers) AlertDialog(
+    if (showViewers) DripAlertDialog(
         onDismissRequest = { showViewers = false; paused = false },
         confirmButton = { TextButton({ showViewers = false; paused = false }) { Text(stringResource(Res.string.story_close)) } },
         title = { Text(stringResource(Res.string.story_viewers)) },
@@ -387,8 +389,16 @@ internal fun TrimDialog(
     com.mariomanhique.drip.ui.FullscreenOverlay(onCancel) {
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
-            Box(Modifier.fillMaxSize()) {
-                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize(), mute, seekTo, seekNonce, onTap = { if (!busy) playing = !playing }) { playhead = it }
+            Box(Modifier.fillMaxSize().clipToBounds()) {
+                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize().graphicsLayer {
+                    crop?.let { c ->
+                        val s = minOf(1f / (c.r - c.l).coerceAtLeast(0.05f), 1f / (c.b - c.t).coerceAtLeast(0.05f))
+                        val cx = (c.l + c.r) / 2; val cy = (c.t + c.b) / 2
+                        scaleX = s; scaleY = s
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(cx, cy)
+                        translationX = (0.5f - cx) * size.width; translationY = (0.5f - cy) * size.height
+                    }
+                }, mute, seekTo, seekNonce, onTap = { if (!busy) playing = !playing }) { playhead = it }
                 if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
                 }
@@ -404,13 +414,11 @@ internal fun TrimDialog(
                         contentAlignment = Alignment.Center,
                     ) { androidx.compose.material3.Icon(if (mute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, tint = if (mute) Color.Black else Color.White, modifier = Modifier.size(20.dp)) }
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(Res.string.video_crop) + if (crop != null) " ✓" else "",
-                        color = if (crop != null) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (crop != null) DripCoral else Color.Black.copy(alpha = 0.5f))
-                            .clickable(enabled = !busy && media.thumbUri != null) { playing = false; showCrop = true }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(if (crop != null) DripCoral else Color.Black.copy(alpha = 0.5f))
+                            .clickable(enabled = !busy && media.thumbUri != null) { playing = false; showCrop = true },
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.material3.Icon(Icons.Filled.Crop, stringResource(Res.string.video_crop), tint = if (crop != null) Color.Black else Color.White, modifier = Modifier.size(20.dp)) }
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "${fmt(endMs - startMs)} · ${fmt(startMs)} – ${fmt(endMs)}",

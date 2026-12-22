@@ -141,7 +141,7 @@ fun AvatarsScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     }
 
     pending?.let { (uri, scan) ->
-        androidx.compose.material3.AlertDialog(
+        com.mariomanhique.drip.ui.DripAlertDialog(
             onDismissRequest = { pending = null },
             title = { Text(stringResource(Res.string.avatars_issue_title)) },
             text = {

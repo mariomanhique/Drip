@@ -396,6 +396,11 @@
     <string name="inbox_filter_all">All</string>
     <string name="inbox_filter_unread">Unread</string>
     <string name="inbox_filter_favorites">Favorites</string>
+    <string name="chat_theme">Chat theme</string>
+    <string name="chat_theme_bubbles">Bubble color</string>
+    <string name="chat_theme_wallpaper">Wallpaper</string>
+    <string name="inbox_pin">Pin to top</string>
+    <string name="inbox_unpin">Unpin</string>
     <string name="inbox_favorite">Add to favorites</string>
     <string name="inbox_unfavorite">Remove from favorites</string>
     <string name="inbox_no_unread">No unread chats.</string>
