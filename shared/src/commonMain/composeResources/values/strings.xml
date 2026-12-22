@@ -5,7 +5,7 @@
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
     <string name="auth_age_confirm">I am %1$d or older</string>
-    <string name="auth_consent">By continuing, you agree to our</string>
+    <string name="auth_consent">By continuing, you confirm you are %1$d or older and agree to our</string>
     <string name="auth_wait">Please wait…</string>
     <string name="auth_create">Create account</string>
     <string name="auth_sign_in">Sign in</string>
@@ -554,4 +554,5 @@
     <string name="group_members_title">Members</string>
     <string name="video_too_long">Too long or too large (max 30s / 50 MB)</string>
     <string name="photo_add_text">Add text</string>
+    <string name="editing_comment">Editing comment</string>
 </resources>

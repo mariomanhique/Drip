@@ -500,7 +500,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                                     },
                                 )
                                 if (c.authorId == meId || outfit.authorId == meId) androidx.compose.material3.DropdownMenuItem(
-                                    { Text("Delete") },
+                                    { Text(stringResource(Res.string.option_delete)) },
                                     { menuFor = null; vm.deleteComment(outfit.id, c.id) },
                                 )
                                 if (c.authorId != meId) androidx.compose.material3.DropdownMenuItem(
@@ -521,7 +521,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                 stringResource(Res.string.comments_turned_off), Modifier.fillMaxWidth().padding(16.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
             ) else {
-            val banner = if (editingId != null) "Editing comment" else replyTo?.let { "Replying to @${state.user(it.authorId)?.handle ?: unknown}" }
+            val banner = if (editingId != null) stringResource(Res.string.editing_comment) else replyTo?.let { stringResource(Res.string.chat_replying_to, "@${state.user(it.authorId)?.handle ?: unknown}") }
             if (banner != null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(banner, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton({ replyTo = null; if (editingId != null) text = ""; editingId = null }) { androidx.compose.material3.Icon(Icons.Filled.Close, null) }

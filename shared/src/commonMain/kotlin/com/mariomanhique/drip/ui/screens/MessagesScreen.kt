@@ -586,10 +586,8 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                         androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_clear)) }, { menuOpen = false; confirm = "clear" })
-                        if (!isGroup) {
-                            androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (blocked) Res.string.unblock else Res.string.block)) }, { menuOpen = false; moderation.block(userId) })
-                            androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { menuOpen = false; reportingUser = true })
-                        }
+                        if (!isGroup) androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (blocked) Res.string.unblock else Res.string.block)) }, { menuOpen = false; moderation.block(userId) })
+                        androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { menuOpen = false; reportingUser = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error) }, { menuOpen = false; confirm = "delete" })
                     }
                 }
