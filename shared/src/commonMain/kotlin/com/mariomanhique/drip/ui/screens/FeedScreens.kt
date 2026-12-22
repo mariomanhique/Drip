@@ -87,7 +87,7 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
     var category by vm.feedCategory
     var followingOnly by vm.feedFollowingOnly
     var showFilter by remember { mutableStateOf(false) }
-    if (showFilter) androidx.compose.material3.ModalBottomSheet({ showFilter = false }) {
+    if (showFilter) com.mariomanhique.drip.ui.DripSheet({ showFilter = false }) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
             CategoryChips(category, { category = it; showFilter = false })
         }
@@ -309,7 +309,7 @@ private fun PostOptionsSheet(
         )
     }
 
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    com.mariomanhique.drip.ui.DripSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Option(stringResource(if (saved) Res.string.option_unsave else Res.string.save)) { vm.toggleSave(outfit.id); onDismiss() }
             if (isOwner) {
@@ -363,7 +363,7 @@ private fun PostOptionsSheet(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ReactorsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    com.mariomanhique.drip.ui.DripSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(stringResource(Res.string.reactors_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             outfit.propsFrom.toList().forEach { uid ->
@@ -399,7 +399,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
     val meId = state.currentUserId
     val flameColor = androidx.compose.ui.graphics.Color(0xFFFF6B1A)
     val unknown = stringResource(Res.string.unknown_user)
-    androidx.compose.material3.ModalBottomSheet(
+    com.mariomanhique.drip.ui.DripSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
@@ -483,7 +483,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                             )
                             if (c.likes.isNotEmpty()) { Spacer(Modifier.width(3.dp)); Text("${c.likes.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
                         Box {
-                            androidx.compose.material3.DropdownMenu(menuFor == c.id, { menuFor = null }) {
+                            com.mariomanhique.drip.ui.DripDropdownMenu(menuFor == c.id, { menuFor = null }) {
                                 androidx.compose.material3.DropdownMenuItem(
                                     { Text(stringResource(Res.string.chat_copy)) },
                                     { menuFor = null; clipboard.setText(androidx.compose.ui.text.AnnotatedString(c.text)); copiedId = c.id },

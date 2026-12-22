@@ -359,7 +359,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                     }
                     Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                androidx.compose.material3.Switch(hideFace, { hideFace = it })
+                com.mariomanhique.drip.ui.DripSwitch(hideFace, { hideFace = it })
             }
         }
         OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.caption)) })
@@ -450,7 +450,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                 Text(stringResource(Res.string.hide_activity), fontSize = 16.sp)
                 Text(stringResource(Res.string.hide_activity_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.material3.Switch(hidden, { vm.setActivityHidden(it) })
+            com.mariomanhique.drip.ui.DripSwitch(hidden, { vm.setActivityHidden(it) })
         }
         val storiesOn by vm.storiesEnabled.collectAsStateWithLifecycle()
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -458,7 +458,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                 Text(stringResource(Res.string.stories_show), fontSize = 16.sp)
                 Text(stringResource(Res.string.stories_show_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.material3.Switch(storiesOn, { vm.setStoriesEnabled(it) })
+            com.mariomanhique.drip.ui.DripSwitch(storiesOn, { vm.setStoriesEnabled(it) })
         }
         val lockerLimit by vm.lockerLimit.collectAsStateWithLifecycle()
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -480,7 +480,7 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
                 Text(stringResource(Res.string.pause_account), fontSize = 16.sp)
                 Text(stringResource(Res.string.pause_account_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.material3.Switch(paused, { vm.setPaused(it) })
+            com.mariomanhique.drip.ui.DripSwitch(paused, { vm.setPaused(it) })
         }
         MenuRow(stringResource(Res.string.saved)) { vm.open(Screen.Saved) }
         MenuRow(stringResource(Res.string.closet_title)) { vm.open(Screen.Closet) }

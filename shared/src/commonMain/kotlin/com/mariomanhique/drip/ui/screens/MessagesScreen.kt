@@ -601,7 +601,7 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
                 }
                 Box {
                     androidx.compose.material3.Icon(Icons.Filled.MoreVert, null, Modifier.clickable { menuOpen = true }.padding(horizontal = 12.dp))
-                    androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    com.mariomanhique.drip.ui.DripDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(if (isGroup) Res.string.group_info else Res.string.chat_view_profile)) }, { menuOpen = false; if (isGroup) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.GroupInfo(userId)) else vm.openProfile(userId) })
                         androidx.compose.material3.DropdownMenuItem({ Text("🎨  Wallpaper") }, { menuOpen = false; pickingWallpaper = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.chat_select)) }, { menuOpen = false; selectMode = true })

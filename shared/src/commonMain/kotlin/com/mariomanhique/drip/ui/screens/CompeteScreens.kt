@@ -112,7 +112,7 @@ private fun PrivateChallengeBar(state: DripState, vm: ChallengesViewModel) {
             it.id != me && it.id !in invited && !state.isBlocked(it.id) &&
                 (it.displayName.contains(query, true) || it.handle.contains(query.removePrefix("@"), true))
         }.take(5)
-        androidx.compose.material3.ModalBottomSheet(
+        com.mariomanhique.drip.ui.DripSheet(
             onDismissRequest = { creating = false },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
@@ -165,7 +165,7 @@ private fun AddPeopleButton(state: DripState, c: Challenge, vm: ChallengesViewMo
         it.id != me && it.id !in c.memberIds && !state.isBlocked(it.id) &&
             (it.displayName.contains(query, true) || it.handle.contains(query.removePrefix("@"), true))
     }.take(6)
-    androidx.compose.material3.ModalBottomSheet(
+    com.mariomanhique.drip.ui.DripSheet(
         onDismissRequest = { open = false },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {

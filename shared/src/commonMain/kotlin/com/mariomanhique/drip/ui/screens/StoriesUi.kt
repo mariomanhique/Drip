@@ -284,7 +284,7 @@ fun StoryViewerHost(state: DripState, vm: StoriesViewModel = koinViewModel()) {
                 }
                 if (author != me) Box {
                     TextButton({ storyMenu = true; paused = true }) { Text("⋯", color = Color.White, fontSize = 22.sp) }
-                    androidx.compose.material3.DropdownMenu(storyMenu, { storyMenu = false; paused = false }) {
+                    com.mariomanhique.drip.ui.DripDropdownMenu(storyMenu, { storyMenu = false; paused = false }) {
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.report)) }, { storyMenu = false; reportingStory = true })
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.block), color = MaterialTheme.colorScheme.error) }, { storyMenu = false; moderation.block(author); vm.close() })
                     }
