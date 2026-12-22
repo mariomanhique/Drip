@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,17 +107,24 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
     actions?.let { id ->
         com.mariomanhique.drip.ui.DripAlertDialog(
             onDismissRequest = { actions = null },
-            confirmButton = {
-                Column {
-                    androidx.compose.material3.TextButton({ scope.launch { settings.togglePinnedChat(id) }; actions = null }) {
-                        Text(stringResource(if (id in pinned) Res.string.inbox_unpin else Res.string.inbox_pin))
+            confirmButton = {},
+            text = {
+                @Composable
+                fun row(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Icon(icon, null, tint = color)
+                        Spacer(Modifier.width(16.dp))
+                        Text(label, fontSize = 16.sp, color = color)
                     }
-                    androidx.compose.material3.TextButton({ scope.launch { settings.toggleFavoriteChat(id) }; actions = null }) {
-                        Text(stringResource(if (id in favorites) Res.string.inbox_unfavorite else Res.string.inbox_favorite))
-                    }
-                    androidx.compose.material3.TextButton({ actions = null; deleting = id }) {
-                        Text(stringResource(Res.string.chat_delete_chat), color = MaterialTheme.colorScheme.error)
-                    }
+                }
+                val on = MaterialTheme.colorScheme.onSurface
+                Column(Modifier.fillMaxWidth()) {
+                    row(androidx.compose.material.icons.Icons.Filled.PushPin, stringResource(if (id in pinned) Res.string.inbox_unpin else Res.string.inbox_pin), on) { scope.launch { settings.togglePinnedChat(id) }; actions = null }
+                    row(androidx.compose.material.icons.Icons.Filled.Star, stringResource(if (id in favorites) Res.string.inbox_unfavorite else Res.string.inbox_favorite), on) { scope.launch { settings.toggleFavoriteChat(id) }; actions = null }
+                    row(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(Res.string.chat_delete_chat), MaterialTheme.colorScheme.error) { actions = null; deleting = id }
                 }
             },
         )
