@@ -109,7 +109,6 @@ fun StoriesRow(state: DripState, vm: StoriesViewModel = koinViewModel()) {
     var cropping by remember { mutableStateOf<com.mariomanhique.drip.ui.PickedMedia?>(null) }
     val onPicked: (com.mariomanhique.drip.ui.PickedMedia) -> Unit = { m ->
         if (m.isVideo) pendingTrim = m
-        else if (!m.isVideo && blurrer != null) cropping = m
         else pendingPost = m
     }
     cropping?.let { m ->

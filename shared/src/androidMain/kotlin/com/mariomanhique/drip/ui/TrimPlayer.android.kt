@@ -38,7 +38,7 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
         }
     }
     AndroidView(
-        factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
+        factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
         update = { it.player = player },
         modifier = if (onTap != null) modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap() } else modifier,
     )

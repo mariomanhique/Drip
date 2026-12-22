@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -333,7 +334,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                 blurring = false
             }
         }
-        val onPhoto: (String?) -> Unit = { uri -> if (uri != null) if (blurrer != null) cropping = uri else applyPhoto(uri) }
+        val onPhoto: (String?) -> Unit = { uri -> if (uri != null) applyPhoto(uri) }
         cropping?.let { src ->
             com.mariomanhique.drip.ui.CropDialog(src, { cropping = null }) { l, t, r, b ->
                 cropping = null
@@ -345,6 +346,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                 Text(stringResource(if (photoUri == null) Res.string.choose_gallery else Res.string.change_photo))
             }
             androidx.compose.material3.OutlinedButton({ picker.capture(onPhoto) }, Modifier.weight(1f)) { Text(stringResource(Res.string.take_photo)) }
+            if (photoUri != null && blurrer != null) androidx.compose.material3.OutlinedButton({ cropping = originalUri }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Crop, null) }
             if (photoUri != null) androidx.compose.material3.OutlinedButton({ originalUri = null; blurred = null }) { Text(stringResource(Res.string.remove)) }
         }
         if (blurrer != null) {

@@ -33,7 +33,7 @@ actual fun VideoPlayer(url: String, playing: Boolean, onReady: (Long) -> Unit, m
     LaunchedEffect(seekMs) { if (seekMs >= 0) player.seekTo(seekMs) }
     LaunchedEffect(player) { while (true) { onProgress(player.currentPosition); kotlinx.coroutines.delay(200) } }
     AndroidView(
-        factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
+        factory = { PlayerView(it).apply { useController = false; resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; setShutterBackgroundColor(android.graphics.Color.TRANSPARENT); this.player = player } },
         update = { it.player = player },
         modifier = modifier,
     )

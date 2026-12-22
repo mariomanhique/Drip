@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
@@ -670,8 +671,12 @@ fun EditPostScreen(state: DripState, outfitId: String, vm: FeedViewModel = koinV
                     scope.launch { newPhoto = blurrer?.crop(src, l, t, r, b) ?: src }
                 }
             }
-            OutlinedButton({ picker.pick { if (it != null) if (blurrer != null) cropping = it else newPhoto = it } }, Modifier.fillMaxWidth()) {
+            OutlinedButton({ picker.pick { if (it != null) newPhoto = it } }, Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.change_photo))
+            }
+            val cur = newPhoto ?: outfit.photoUri
+            if (blurrer != null && cur != null) OutlinedButton({ cropping = cur }, Modifier.fillMaxWidth()) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Crop, null)
             }
         }
         OutlinedTextField(

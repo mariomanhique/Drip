@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
-import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
+import platform.AVFoundation.AVLayerVideoGravityResizeAspect
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.currentTime
@@ -29,7 +29,7 @@ actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean,
     LaunchedEffect(muted) { player.muted = muted }
     DisposableEffect(player) { onDispose { player.pause() } }
     val tapState = androidx.compose.runtime.rememberUpdatedState(onTap)
-    val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspectFill } }
+    val layer = remember(player) { AVPlayerLayer.playerLayerWithPlayer(player).also { it.videoGravity = AVLayerVideoGravityResizeAspect } }
     fun seek(ms: Long) = player.seekToTime(CMTimeMake(ms, 1000))
     fun position(): Long = (CMTimeGetSeconds(player.currentTime()) * 1000).toLong()
     LaunchedEffect(seekNonce) { if (seekNonce > 0) seek(seekToMs.coerceIn(startMs, endMs)) }
