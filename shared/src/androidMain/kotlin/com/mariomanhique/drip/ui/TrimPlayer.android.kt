@@ -13,11 +13,14 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 @Composable
-actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier) {
+actual fun TrimPlayer(url: String, startMs: Long, endMs: Long, playing: Boolean, modifier: Modifier, muted: Boolean, seekToMs: Long, seekNonce: Int, onPosition: (Long) -> Unit) {
     val context = LocalContext.current
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(url)); prepare(); playWhenReady = false }
     }
+    LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
+    LaunchedEffect(seekNonce) { if (seekNonce > 0) player.seekTo(seekToMs.coerceIn(startMs, endMs)) }
+    LaunchedEffect(player) { while (true) { onPosition(player.currentPosition); delay(50) } }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(startMs) { player.seekTo(startMs) }
     LaunchedEffect(endMs) { player.seekTo((endMs - 400).coerceAtLeast(startMs)) }

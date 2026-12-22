@@ -504,8 +504,12 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                                     { menuFor = null; vm.deleteComment(outfit.id, c.id) },
                                 )
                                 if (c.authorId != meId) androidx.compose.material3.DropdownMenuItem(
-                                    { Text("Report") },
+                                    { Text(stringResource(Res.string.report)) },
                                     { menuFor = null; reportingId = c.id },
+                                )
+                                if (c.authorId != meId) androidx.compose.material3.DropdownMenuItem(
+                                    { Text(stringResource(Res.string.block)) },
+                                    { menuFor = null; vm.block(c.authorId) },
                                 )
                             }
                         }

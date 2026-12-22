@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.ChevronRight
@@ -28,6 +30,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -364,6 +367,9 @@ internal fun TrimDialog(
     var caption by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf(true) }
     var mute by remember { mutableStateOf(false) }
+    var seekTo by remember { mutableStateOf(0L) }
+    var playhead by remember { mutableStateOf(0L) }
+    var seekNonce by remember { mutableStateOf(0) }
     var crop by remember { mutableStateOf<com.mariomanhique.drip.ui.VideoCrop?>(null) }
     var showCrop by remember { mutableStateOf(false) }
     var frames by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -382,7 +388,7 @@ internal fun TrimDialog(
         com.mariomanhique.drip.ui.HideTabBarWhileShown()
         Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
             Box(Modifier.fillMaxSize().clickable(enabled = !busy) { playing = !playing }) {
-                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize())
+                com.mariomanhique.drip.ui.TrimPlayer(media.uri, startMs, endMs, playing && !busy, Modifier.fillMaxSize(), mute, seekTo, seekNonce) { playhead = it }
                 if (!playing) Box(Modifier.align(Alignment.Center).size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
                 }
@@ -437,6 +443,22 @@ internal fun TrimDialog(
                                 }
                             },
                     )
+                    val headPx = (barWidth * playhead.coerceIn(startMs, endMs) / total)
+                    Box(
+                        Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(headPx.toInt() - 14.dp.roundToPx(), 0) }
+                            .width(28.dp).fillMaxSize()
+                            .pointerInput(total, barWidth, startMs, endMs) {
+                                var pos = 0f
+                                detectDragGestures(onDragStart = { playing = false; pos = headPx }) { change, drag ->
+                                    change.consume()
+                                    pos = (pos + drag.x).coerceIn(barWidth * startMs / total, barWidth * endMs / total)
+                                    val ms = (pos / barWidth * total).toLong()
+                                    playhead = ms; seekTo = ms; seekNonce++
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Box(Modifier.width(5.dp).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Color.White)) }
                     Box(
                         Modifier
                             .offset { androidx.compose.ui.unit.IntOffset(startPx.toInt() - handle.roundToPx() / 2, 0) }
