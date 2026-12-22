@@ -56,7 +56,10 @@ class Navigator(
         stack.clear()
     }
 
+    var instantNav = false
+
     fun openChatFromPush(chatId: String) {
+        instantNav = true
         stack.clear()
         stack.add(Screen.Inbox)
         stack.add(Screen.Chat(chatId))

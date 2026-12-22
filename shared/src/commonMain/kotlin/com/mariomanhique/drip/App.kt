@@ -150,6 +150,7 @@ private fun AppContent() {
             }
         }
         val screen = vm.stack.lastOrNull()
+        LaunchedEffect(screen) { vm.instantNav = false }
         BackHandler(enabled = screen != null) { vm.back() }
         val feedListState = androidx.compose.foundation.lazy.rememberLazyListState()
         val tabScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -207,6 +208,7 @@ private fun AppContent() {
                         androidx.compose.animation.AnimatedContent(
                             targetState = screen to vm.tab,
                             transitionSpec = {
+                                if (vm.instantNav) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 val push = targetState.first != null && initialState.first == null
                                 val pop = targetState.first == null && initialState.first != null
                                 val enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) +

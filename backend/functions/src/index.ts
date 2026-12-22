@@ -869,6 +869,19 @@ async function convPairs(cid: string, sender: string, to: string): Promise<strin
   return ((g.get("members") ?? []) as string[]).map((u) => [u, cid]);
 }
 
+/** Server-side saved-boards cap (free 5, Plus 50): removes a board created beyond the limit. */
+export const onBoardSaved = onDocumentCreated({ document: "users/{uid}/closet/{gid}", region: REGION }, async (event) => {
+  const { uid, gid } = event.params;
+  if (!gid.startsWith("board_")) return;
+  const db = getFirestore();
+  const premium = (await db.doc(`userStats/${uid}`).get()).get("premium") === true;
+  const limit = premium ? 50 : 5;
+  const boards = (await db.collection(`users/${uid}/closet`).get()).docs.filter((d) => d.id.startsWith("board_"));
+  if (boards.length <= limit) return;
+  await db.doc(`users/${uid}/closet/${gid}`).delete();
+  await getStorage().bucket().file(`closet/${uid}/${gid}`).delete({ ignoreNotFound: true }).catch(() => {});
+});
+
 export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages/{mid}", region: REGION }, async (event) => {
   const m = event.data?.data();
   if (!m) return;
@@ -887,20 +900,25 @@ export const onMessageSent = onDocumentCreated({ document: "chats/{cid}/messages
     const who = String(actorG.get("displayName") ?? actorG.get("handle") ?? "Someone");
     await Promise.all(members.map((u) => db.doc(`users/${u}/conversations/${event.params.cid}`).set(
       { otherId: event.params.cid, lastText: text, lastSenderId: sender, lastSenderName: who, lastAt: at, lastMid: event.params.mid, unread: u === sender ? 0 : FieldValue.increment(1) }, { merge: true })));
+    const senderDevs = await db.collection(`users/${sender}/devices`).get();
+    const own = new Set(senderDevs.docs.map((d) => d.id));
+    const refs = new Map<string, FirebaseFirestore.DocumentReference[]>();
     for (const u of members.filter((x) => x !== sender)) {
       const devs = await db.collection(`users/${u}/devices`).get();
-      if (devs.empty) continue;
-      const r = await getMessaging().sendEachForMulticast({
-        tokens: devs.docs.map((d) => d.id),
-        notification: { title: String(g.get("name") ?? "Group"), body: `${who}: ${text}` },
-        data: { type: "MESSAGE", userId: event.params.cid },
-        apns: { payload: { aps: { sound: "default" } } },
-        android: { notification: { channelId: "drip_default" } },
-      });
-      await Promise.all(r.responses.map((x, i) =>
-        !x.success && /registration-token-not-registered|invalid-argument/.test(x.error?.code ?? "")
-          ? devs.docs[i].ref.delete() : null));
+      for (const d of devs.docs) if (!own.has(d.id)) refs.set(d.id, [...(refs.get(d.id) ?? []), d.ref]);
     }
+    const tokens = [...refs.keys()];
+    if (!tokens.length) return;
+    const r = await getMessaging().sendEachForMulticast({
+      tokens,
+      notification: { title: String(g.get("name") ?? "Group"), body: `${who}: ${text}` },
+      data: { type: "MESSAGE", userId: event.params.cid },
+      apns: { payload: { aps: { sound: "default" } } },
+      android: { notification: { channelId: "drip_default" } },
+    });
+    await Promise.all(r.responses.map((x, i) =>
+      !x.success && /registration-token-not-registered|invalid-argument/.test(x.error?.code ?? "")
+        ? Promise.all(refs.get(tokens[i])!.map((ref) => ref.delete())) : null));
     return;
   }
   const mine = db.doc(`users/${sender}/conversations/${to}`);

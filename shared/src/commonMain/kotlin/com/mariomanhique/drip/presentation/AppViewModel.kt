@@ -28,6 +28,9 @@ class AppViewModel(
     val state = observeState()
     val tab get() = navigator.tab
     val stack get() = navigator.stack
+    var instantNav: Boolean
+        get() = navigator.instantNav
+        set(v) { navigator.instantNav = v }
     val message get() = messenger.message
 
     init {

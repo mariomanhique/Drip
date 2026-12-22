@@ -96,6 +96,9 @@ private fun slotLabel(slot: String) = stringResource(
     },
 )
 
+private const val FREE_BOARD_LIMIT = 5
+private const val PLUS_BOARD_LIMIT = 50
+
 /** Scan garments (photo + automatic background removal) and preview them stacked as an invisible-body outfit. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -159,6 +162,9 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                     }
                 }, label = { Text(stringResource(Res.string.closet_share_board)) }, shape = RoundedCornerShape(50), border = null)
                 FilterChip(selected = false, onClick = {
+                    val plus = state.currentUser?.premium == true
+                    if (!plus && state.boards.size >= FREE_BOARD_LIMIT) { vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Paywall); return@FilterChip }
+                    if (plus && state.boards.size >= PLUS_BOARD_LIMIT) { error = "Board limit reached ($PLUS_BOARD_LIMIT)"; return@FilterChip }
                     scope.launch {
                         val uri = saveBoardImage(boardLayer.toImageBitmap())
                         if (uri != null) { vm.saveBoard(uri, encodeLayout(worn, poses)); tab = "fits" } else error = "Could not export board"
