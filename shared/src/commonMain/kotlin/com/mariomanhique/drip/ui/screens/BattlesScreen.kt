@@ -126,7 +126,8 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
 
 @Composable
 fun OwnBattleCard(state: DripState, battle: Battle, me: String, onToast: (String) -> Unit) {
-    val mineId = listOf(battle.outfitAId, battle.outfitBId).firstOrNull { state.outfit(it ?: "")?.authorId == me } ?: battle.outfitAId
+    val mineId = listOf(battle.outfitAId, battle.outfitBId).firstOrNull { state.outfit(it ?: "")?.authorId == me }
+        ?: if (battle.creatorId == me) battle.outfitAId else battle.outfitBId ?: battle.outfitAId
     val won = battle.winnerOutfitId == mineId
     val status = stringResource(when (battle.status) {
         BattleStatus.WAITING -> Res.string.battle_waiting
