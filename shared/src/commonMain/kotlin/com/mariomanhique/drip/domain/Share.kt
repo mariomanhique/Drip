@@ -38,12 +38,15 @@ fun DripState.battleShare(battle: Battle, me: String): ShareContent? {
     )
 }
 
-/** Asks friends to vote while the battle is live. Carries no outfit data, so nothing is revealed early. */
-fun Battle.voteShare(): ShareContent {
+/** Asks friends to vote while the battle is live. Shows only my own outfit, never the rival's. */
+fun DripState.voteShare(battle: Battle, me: String): ShareContent? {
+    val mine = listOfNotNull(battle.outfitAId, battle.outfitBId).mapNotNull { outfit(it) }
+        .firstOrNull { it.authorId == me } ?: return null
     val headline = "I'm in a showdown on DRIP"
     return ShareContent(
-        headline, "Vote anonymously", "🗳️", listOf(0xFF7C4DFFL, 0xFF18132BL),
+        headline, mine.caption, mine.emoji, mine.palette,
         "$headline. Help me out and cast a vote! ${Rules.APP_LINK}",
+        mine.photoUri,
     )
 }
 

@@ -171,7 +171,7 @@ fun OwnBattleCard(state: DripState, battle: Battle, me: String, onToast: (String
             val sharer = com.mariomanhique.drip.ui.LocalSharer.current
             val unavailable = stringResource(Res.string.share_unavailable, "More…")
             androidx.compose.material3.TextButton(
-                onClick = { if (!sharer.share(com.mariomanhique.drip.domain.ShareTarget.MORE, battle.voteShare())) onToast(unavailable) },
+                onClick = { if (state.voteShare(battle, me)?.let { sharer.share(com.mariomanhique.drip.domain.ShareTarget.MORE, it) } != true) onToast(unavailable) },
                 Modifier.padding(start = 4.dp, bottom = 4.dp),
             ) { Text(stringResource(Res.string.battle_share_for_votes)) }
         }
