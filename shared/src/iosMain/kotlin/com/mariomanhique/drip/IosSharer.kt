@@ -9,7 +9,9 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSString
 import platform.Foundation.NSDate
+import platform.Foundation.NSData
 import platform.Foundation.NSURL
+import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
@@ -100,7 +102,11 @@ private fun renderCard(content: ShareContent): UIImage? {
         )
         (s as NSString).drawInRect(CGRectMake(80.0, y, CARD_W - 160.0, h), withAttributes = attrs)
     }
-    val photo = content.photoUri?.let { NSURL.URLWithString(it)?.path }?.let { UIImage.imageWithContentsOfFile(it) }
+    val photo = content.photoUri?.let { uri ->
+        val url = NSURL.URLWithString(uri)
+        if (url?.isFileURL() == true) url.path?.let { UIImage.imageWithContentsOfFile(it) }
+        else url?.let { NSData.dataWithContentsOfURL(it) }?.let { UIImage.imageWithData(it) }
+    }
     if (photo != null) {
         val pw = photo.size.useContents { width }
         val ph = photo.size.useContents { height }
