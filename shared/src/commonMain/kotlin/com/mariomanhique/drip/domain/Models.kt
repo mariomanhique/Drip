@@ -301,7 +301,9 @@ object Rules {
 
     const val MIN_AGE = 16
     const val LAUNCH_CITY = "Porto"
-    const val APP_LINK = "https://drip.app" // placeholder until the real domain exists
+    const val INVITE_HOST = "https://drip-ae9a5.web.app"
+    const val APP_LINK = INVITE_HOST
+    fun battleLink(battleId: String) = "$INVITE_HOST/b/$battleId"
     const val MIN_PASSWORD = 6
     const val REPORTS_TO_AUTO_HIDE = 3
 

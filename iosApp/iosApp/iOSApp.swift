@@ -1,6 +1,7 @@
 import SwiftUI
 import FirebaseCore
 import GoogleSignIn
+import Shared
 
 @main
 struct iOSApp: App {
@@ -13,7 +14,11 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+                .onOpenURL { url in
+                    if !GIDSignIn.sharedInstance.handle(url) {
+                        _ = DeepLink.shared.handleUrl(url: url.absoluteString)
+                    }
+                }
         }
     }
 }

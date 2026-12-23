@@ -67,8 +67,8 @@ private fun openInstagramStory(content: ShareContent): Boolean {
 private fun presentSheet(content: ShareContent, withImage: Boolean): Boolean {
     val items = mutableListOf<Any>()
     val card = if (withImage) renderCard(content) else null
-    // Image only when we have it: apps turn a link in the text into a link post and drop the image.
-    if (card != null) items += card else items += content.text
+    if (card != null) items += card
+    items += content.text
     val top = topViewController() ?: return false
     top.presentViewController(UIActivityViewController(items, null), true, null)
     return true

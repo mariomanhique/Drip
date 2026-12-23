@@ -45,7 +45,7 @@ fun DripState.voteShare(battle: Battle, me: String): ShareContent? {
     val headline = "I'm in a showdown on DRIP"
     return ShareContent(
         headline, mine.caption, mine.emoji, mine.palette,
-        "$headline. Help me out and cast a vote! ${Rules.APP_LINK}",
+        "$headline. Help me out and cast a vote! ${Rules.battleLink(battle.id)}",
         mine.photoUri,
     )
 }

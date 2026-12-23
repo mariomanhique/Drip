@@ -140,6 +140,13 @@ private fun AppContent() {
                 vm.stack.add(Screen.Chat(it))
             }
         }
+        val pendingBattle by com.mariomanhique.drip.presentation.navigation.DeepLink.battleId.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingBattle) {
+            if (pendingBattle != null) {
+                com.mariomanhique.drip.presentation.navigation.DeepLink.battleId.value = null
+                vm.selectTab(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES)
+            }
+        }
         val snackbar = remember { SnackbarHostState() }
         val message = vm.message
         val shown = message?.let { localizeMessage(it) }
