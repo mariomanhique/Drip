@@ -7,6 +7,8 @@ import com.mariomanhique.drip.domain.ShareTarget
 import com.mariomanhique.drip.ui.Sharer
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.CoreGraphics.CGBlendMode
+import platform.UIKit.UIRectFillUsingBlendMode
 import platform.Foundation.NSString
 import platform.Foundation.NSDate
 import platform.Foundation.NSData
@@ -115,7 +117,7 @@ private fun renderCard(content: ShareContent): UIImage? {
         val dh = ph * scale
         photo.drawInRect(CGRectMake((CARD_W - dw) / 2, CARD_H - dh, dw, dh))
         UIColor.blackColor.colorWithAlphaComponent(0.55).setFill()
-        UIRectFill(CGRectMake(0.0, 1100.0, CARD_W, CARD_H - 1100.0))
+        UIRectFillUsingBlendMode(CGRectMake(0.0, 700.0, CARD_W, CARD_H - 700.0), CGBlendMode.kCGBlendModeNormal)
     } else {
         text(content.emoji, 260.0, 380.0, 340.0)
     }
