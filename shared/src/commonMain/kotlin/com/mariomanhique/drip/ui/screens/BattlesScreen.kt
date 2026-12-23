@@ -1,5 +1,6 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.ui.draw.clip
 import org.koin.compose.viewmodel.koinViewModel
 import com.mariomanhique.drip.presentation.battles.BattlesViewModel
 import androidx.compose.ui.Alignment
@@ -103,7 +104,7 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
 fun VoteCard(state: DripState, battle: Battle, onVote: (String) -> Unit) {
     val a = state.outfit(battle.outfitAId) ?: return
     val b = state.outfit(battle.outfitBId ?: return) ?: return
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Text("⚔️ VS", Modifier.padding(start = 12.dp, top = 12.dp), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Side(stringResource(Res.string.battles_look_a), a, Modifier.weight(1f)) { onVote(a.id) }
@@ -117,7 +118,7 @@ private fun Side(label: String, outfit: Outfit, modifier: Modifier, onVote: () -
     var viewing by remember { mutableStateOf(false) }
     if (viewing) PhotoViewer(outfit) { viewing = false }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutfitArt(outfit, Modifier.fillMaxWidth().height(180.dp).clickable { viewing = true }, 56)
+        OutfitArt(outfit, Modifier.fillMaxWidth().height(180.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable { viewing = true }, 56)
         Text(outfit.caption, maxLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onVote, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.battles_vote, label)) }
     }
@@ -140,10 +141,10 @@ fun OwnBattleCard(state: DripState, battle: Battle, me: String, onToast: (String
     })
     val opponent = (listOf(battle.outfitAId, battle.outfitBId).firstOrNull { it != null && it != mineId })
         ?.let { state.outfit(it) }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            state.outfit(mineId)?.let { OutfitArt(it, Modifier.weight(1f).height(100.dp), 36) }
-            if (opponent != null && battle.closed) OutfitArt(opponent, Modifier.weight(1f).height(100.dp), 36)
+            state.outfit(mineId)?.let { OutfitArt(it, Modifier.weight(1f).height(100.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), 36) }
+            if (opponent != null && battle.closed) OutfitArt(opponent, Modifier.weight(1f).height(100.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), 36)
             val emoji = when (battle.status) {
                 BattleStatus.WAITING -> "⏳"
                 BattleStatus.VOTING -> "🗳️"
@@ -185,7 +186,7 @@ private fun DuelCard(state: DripState, duel: com.mariomanhique.drip.domain.DuelR
     val name = other?.displayName?.ifBlank { other.handle }.orEmpty()
     val a = state.outfit(duel.fromOutfitId)
     val b = state.outfit(duel.toOutfitId)
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 if (incoming) stringResource(Res.string.duel_incoming, name) else stringResource(Res.string.duel_outgoing, name),
@@ -201,7 +202,7 @@ private fun DuelCard(state: DripState, duel: com.mariomanhique.drip.domain.DuelR
                 ).forEach { (o, label) ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (o != null) OutfitArt(o, Modifier.fillMaxWidth().height(200.dp).clickable { viewing = o })
+                        if (o != null) OutfitArt(o, Modifier.fillMaxWidth().height(200.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable { viewing = o })
                     }
                 }
             }
