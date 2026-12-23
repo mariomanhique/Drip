@@ -115,7 +115,7 @@
     <string name="close_challenge_title">Fechar um desafio e atribuir pódio</string>
     <string name="close_challenge">Fechar: %1$s</string>
 
-    <string name="battles_intro">Escolhe o fit mais forte. Os votos são anónimos e os resultados ficam ocultos até o duelo terminar.</string>
+    <string name="battles_intro">Os votos são anónimos e os resultados ficam ocultos até o duelo terminar.</string>
     <string name="battles_empty">Nada para votar por agora — volta em breve</string>
     <string name="battles_yours">Os teus duelos</string>
     <string name="battles_look_a">Look A</string>
@@ -562,4 +562,10 @@
     <string name="theme_default">Predefinido</string>
     <string name="choose_photo">Escolher uma foto</string>
     <string name="board_limit_reached">Limite de quadros atingido (%1$d)</string>
+    <string name="your_battles">As tuas batalhas</string>
+    <string name="battles_status_active">Estás em %1$d batalha(s) ativa(s)</string>
+    <string name="battles_status_none">Ainda não estás em nenhuma batalha</string>
+    <string name="battles_start_hint">Publica um fit e entra numa batalha. Encontramos um adversário justo.</string>
+    <string name="battles_tab_vote">Votar</string>
+    <string name="battles_tab_mine">As minhas</string>
 </resources>

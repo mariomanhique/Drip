@@ -166,7 +166,7 @@ fun AuthScreen(vm: AuthViewModel = koinViewModel()) {
             TextButton({ registering = !registering }) { Text(stringResource(if (registering) Res.string.auth_sign_in else Res.string.auth_register)) }
         }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-        Text(stringResource(Res.string.auth_consent, com.mariomanhique.drip.domain.Rules.MIN_AGE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+//        Text(stringResource(Res.string.auth_consent, com.mariomanhique.drip.domain.Rules.MIN_AGE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.terms_of_use), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, modifier = Modifier.clickable { uriHandler.openUri("https://drip-ae9a5.web.app/terms") }.padding(vertical = 6.dp))
             Text("·", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

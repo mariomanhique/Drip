@@ -115,7 +115,7 @@
     <string name="close_challenge_title">Close a challenge &amp; award podium</string>
     <string name="close_challenge">Close: %1$s</string>
 
-    <string name="battles_intro">Pick the harder fit. Votes are anonymous and results stay hidden until the showdown closes.</string>
+    <string name="battles_intro">Votes are anonymous and results stay hidden until the showdown closes.</string>
     <string name="battles_empty">Nothing to vote on right now — check back soon</string>
     <string name="battles_yours">Your showdowns</string>
     <string name="battles_look_a">Look A</string>
@@ -564,4 +564,10 @@
     <string name="theme_default">Default</string>
     <string name="choose_photo">Choose a photo</string>
     <string name="board_limit_reached">Board limit reached (%1$d)</string>
+    <string name="your_battles">Your battles</string>
+    <string name="battles_status_active">You are in %1$d active battle(s)</string>
+    <string name="battles_status_none">You are not in a battle yet</string>
+    <string name="battles_start_hint">Post a fit and enter it in a battle. We match you with a fair opponent.</string>
+    <string name="battles_tab_vote">Vote</string>
+    <string name="battles_tab_mine">My battles</string>
 </resources>
