@@ -31,6 +31,9 @@ class SettingsViewModel(
     val paused = repo.state.map { it.currentUser?.paused == true }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     fun setPaused(paused: Boolean) = repo.setPaused(paused)
 
+    val muteBattleVotes = repo.state.map { it.currentUser?.muteBattleVotes == true }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setMuteBattleVotes(mute: Boolean) = repo.setMuteBattleVotes(mute)
+
     val storiesEnabled = settings.storiesEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     fun setStoriesEnabled(on: Boolean) { viewModelScope.launch { settings.setStoriesEnabled(on) } }
 

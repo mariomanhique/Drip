@@ -183,6 +183,10 @@ class RemoteDripRepository(
         val uid = me ?: return
         write("users/$uid", buildJsonObject { put("paused", paused) }, merge = true)
     }
+    override fun setMuteBattleVotes(mute: Boolean) {
+        val uid = me ?: return
+        write("users/$uid", buildJsonObject { put("muteBattleVotes", mute) }, merge = true)
+    }
 
     override fun refresh() {
         val uid = me ?: return
@@ -339,6 +343,7 @@ class RemoteDripRepository(
                 showdownsStarted = s?.int("showdownsStarted") ?: 0,
                 pointsTotal = s?.int("points") ?: 0,
                 paused = d.data.bool("paused") ?: false,
+                muteBattleVotes = d.data.bool("muteBattleVotes") ?: false,
                 premium = s?.bool("premium") ?: false,
                 profileViewCount = s?.int("profileViewCount") ?: 0,
             )
@@ -403,6 +408,7 @@ class RemoteDripRepository(
                 draw = b.bool("draw") ?: false,
                 votesA = b.int("votesA"),
                 votesB = b.int("votesB"),
+                voteCount = b.int("voteCount") ?: 0,
             )
         }
 

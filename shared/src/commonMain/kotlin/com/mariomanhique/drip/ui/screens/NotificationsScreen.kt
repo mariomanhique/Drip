@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,23 +61,29 @@ private fun NotificationRow(state: DripState, n: AppNotification, vm: FeedViewMo
         NotificationType.DUEL_ACCEPTED -> stringResource(Res.string.notif_duel_accepted)
         NotificationType.DUEL_DECLINED -> stringResource(Res.string.notif_duel_declined)
         NotificationType.PRIVATE_INVITE -> stringResource(Res.string.notif_private_invite, n.text.orEmpty())
+        NotificationType.BATTLE_VOTE -> stringResource(Res.string.notif_battle_vote, n.text.orEmpty())
     }
     val bg = if (n.read) Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
     Row(
         Modifier.fillMaxWidth().clickable {
             if (n.type == NotificationType.PRIVATE_INVITE && n.challengeId != null) vm.open(Screen.ChallengeDetail(n.challengeId))
-            else if (n.type == NotificationType.DUEL) vm.openTab(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES)
+            else if (n.type == NotificationType.DUEL || n.type == NotificationType.BATTLE_VOTE) vm.openTab(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES)
             else if (n.type == NotificationType.FOLLOW || n.outfitId == null) vm.openProfile(n.actorId)
             else vm.open(Screen.OutfitDetail(n.outfitId))
         }.background(bg).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (actor != null) Avatar(actor, 40.dp) else Spacer(Modifier.width(40.dp))
+        val anon = n.type == NotificationType.BATTLE_VOTE
+        if (anon) androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("🗳️") }
+        else if (actor != null) Avatar(actor, 40.dp) else Spacer(Modifier.width(40.dp))
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
-                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(name); pop()
-                append(" "); append(what)
+                if (!anon) { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(name); pop(); append(" ") }
+                append(what)
             },
             Modifier.weight(1f),
         )

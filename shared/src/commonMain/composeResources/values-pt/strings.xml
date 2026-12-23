@@ -568,4 +568,9 @@
     <string name="battles_start_hint">Publica um fit e entra numa batalha. Encontramos um adversário justo.</string>
     <string name="battles_tab_vote">Votar</string>
     <string name="battles_tab_mine">As minhas</string>
+    <string name="notif_battle_vote">%1$s votos na tua batalha até agora</string>
+    <string name="battle_vote_count">%1$d votos até agora</string>
+    <string name="battle_vote_alerts">Alertas de votos</string>
+    <string name="battle_vote_alerts_hint">Recebe uma notificação quando votam na tua batalha. Agrupadas após 5 votos.</string>
+    <string name="battle_share_for_votes">Partilha para teres mais votos ↗</string>
 </resources>

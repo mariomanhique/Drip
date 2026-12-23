@@ -454,6 +454,14 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
             }
             com.mariomanhique.drip.ui.DripSwitch(hidden, { vm.setActivityHidden(it) })
         }
+        val voteMuted by vm.muteBattleVotes.collectAsStateWithLifecycle()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.battle_vote_alerts), fontSize = 16.sp)
+                Text(stringResource(Res.string.battle_vote_alerts_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            com.mariomanhique.drip.ui.DripSwitch(!voteMuted, { vm.setMuteBattleVotes(!it) })
+        }
         val storiesOn by vm.storiesEnabled.collectAsStateWithLifecycle()
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

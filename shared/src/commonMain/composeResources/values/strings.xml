@@ -570,4 +570,9 @@
     <string name="battles_start_hint">Post a fit and enter it in a battle. We match you with a fair opponent.</string>
     <string name="battles_tab_vote">Vote</string>
     <string name="battles_tab_mine">My battles</string>
+    <string name="notif_battle_vote">%1$s votes in your battle so far</string>
+    <string name="battle_vote_count">%1$d votes so far</string>
+    <string name="battle_vote_alerts">Battle vote alerts</string>
+    <string name="battle_vote_alerts_hint">Get a push when people vote on your battle. Batched after 5 votes.</string>
+    <string name="battle_share_for_votes">Share to get more votes ↗</string>
 </resources>

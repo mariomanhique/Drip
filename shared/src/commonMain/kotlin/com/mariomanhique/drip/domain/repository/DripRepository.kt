@@ -92,6 +92,7 @@ interface DripRepository {
     fun markConversationRead(userId: String)
     fun setActivityHidden(hidden: Boolean)
     fun setPaused(paused: Boolean)
+    fun setMuteBattleVotes(mute: Boolean)
     fun refresh()
     fun postStory(mediaUri: String, isVideo: Boolean, durationMs: Long, thumbUri: String?, caption: String, audience: com.mariomanhique.drip.domain.StoryAudience = com.mariomanhique.drip.domain.StoryAudience())
     fun markStoryViewed(storyId: String)

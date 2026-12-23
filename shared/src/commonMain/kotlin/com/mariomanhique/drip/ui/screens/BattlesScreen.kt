@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
 import androidx.compose.material3.Button
+import com.mariomanhique.drip.domain.voteShare
+import com.mariomanhique.drip.resources.battle_share_for_votes
+import com.mariomanhique.drip.resources.share_unavailable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +46,7 @@ import com.mariomanhique.drip.domain.participantsOf
 import com.mariomanhique.drip.domain.votableBattles
 import com.mariomanhique.drip.resources.drop_a_fit
 import com.mariomanhique.drip.resources.battles_intro
+import com.mariomanhique.drip.resources.battle_vote_count
 import com.mariomanhique.drip.resources.battles_tab_vote
 import com.mariomanhique.drip.resources.battles_tab_mine
 import com.mariomanhique.drip.resources.battles_status_none
@@ -146,8 +151,28 @@ fun OwnBattleCard(state: DripState, battle: Battle, me: String, onToast: (String
                 BattleStatus.VOID -> "🚫"
                 BattleStatus.CLOSED -> if (battle.draw) "🤝" else if (won) "🏆" else "💔"
             }
-            Text("$emoji $status", Modifier.weight(2f), style = MaterialTheme.typography.titleSmall,
-                color = if (battle.closed && won && !battle.draw) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("$emoji $status", style = MaterialTheme.typography.titleSmall,
+                    color = if (battle.closed && won && !battle.draw) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                if (battle.voteCount > 0 && !battle.closed) {
+                    androidx.compose.animation.AnimatedContent(battle.voteCount, label = "votes") { n ->
+                        Text(
+                            stringResource(Res.string.battle_vote_count, n),
+                            Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+        if (battle.status == BattleStatus.VOTING && battle.voteCount < 10) {
+            val sharer = com.mariomanhique.drip.ui.LocalSharer.current
+            val unavailable = stringResource(Res.string.share_unavailable, "More…")
+            androidx.compose.material3.TextButton(
+                onClick = { if (!sharer.share(com.mariomanhique.drip.domain.ShareTarget.MORE, battle.voteShare())) onToast(unavailable) },
+                Modifier.padding(start = 4.dp, bottom = 4.dp),
+            ) { Text(stringResource(Res.string.battle_share_for_votes)) }
         }
         state.battleShare(battle, me)?.let { Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { ShareRow(it) { m -> onToast(m) } } }
     }

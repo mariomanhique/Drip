@@ -35,6 +35,7 @@ data class User(
     val photoUri: String? = null,
     val pointsTotal: Int? = null,
     val paused: Boolean = false,
+    val muteBattleVotes: Boolean = false,
     val premium: Boolean = false,
     val profileViewCount: Int = 0,
 ) {
@@ -116,6 +117,7 @@ data class Battle(
     val draw: Boolean = false,
     val votesA: Int? = null,
     val votesB: Int? = null,
+    val voteCount: Int = 0,
 ) {
     val closed: Boolean get() = status == BattleStatus.CLOSED
     val active: Boolean get() = status == BattleStatus.WAITING || status == BattleStatus.VOTING || status == BattleStatus.UNDER_REVIEW
@@ -137,7 +139,7 @@ data class Report(
 /** Every Drip Point is traceable to an entry here, so the rules stay transparent to users. */
 data class PointEvent(val userId: String, val points: Int, val reason: String, val at: Long = 0)
 
-enum class NotificationType { PROPS, COMMENT, FOLLOW, DUEL, DUEL_ACCEPTED, DUEL_DECLINED, REPLY, COMMENT_FLAME, PRIVATE_INVITE }
+enum class NotificationType { PROPS, COMMENT, FOLLOW, DUEL, DUEL_ACCEPTED, DUEL_DECLINED, REPLY, COMMENT_FLAME, PRIVATE_INVITE, BATTLE_VOTE }
 
 /** A pending/answered request to duel someone's outfit directly. */
 data class DuelRequest(

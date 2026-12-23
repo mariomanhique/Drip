@@ -313,8 +313,10 @@ export const castVote = onCall(opts, async (req) => {
     });
     if (blocker) throw new HttpsError("failed-precondition", blocker);
     tx.set(voteRef, { voterId: uid, outfitId, at: now });
+    tx.set(battleRef, { voteCount: FieldValue.increment(1) }, { merge: true });
     tx.set(db.doc(`userStats/${uid}`), { votesCast: FieldValue.increment(1) }, { merge: true });
   });
+  await notifyBattleVote(battleId).catch((e) => console.error("battle vote notify failed", e));
   return { ok: true };
 });
 
@@ -779,6 +781,42 @@ async function notify(to: string, actorId: string, id: string, data: Record<stri
   // A fixed id per event means toggling a prop on and off never piles up duplicates.
   await db.doc(`users/${to}/notifications/${id}`).set({ actorId, at: Date.now(), read: false, ...data });
   await push(to, actorId, data).catch((e) => console.error("push failed", e));
+}
+
+// Votes stay anonymous: no voter id, no side, just the running total. One in-app row per battle keeps the inbox tidy.
+// Pushes go to the two participants only: the first few immediately, then at most one batched push per window.
+const VOTE_PUSH_FREE = 5;
+const VOTE_PUSH_WINDOW_MS = 15 * 60 * 1000;
+
+async function notifyBattleVote(battleId: string) {
+  const battleRef = db.doc(`battles/${battleId}`);
+  const battle = await battleRef.get();
+  const count = Number(battle.get("voteCount") ?? 0);
+  const participants: string[] = battle.get("participants") ?? [];
+  const state: Record<string, { at: number; count: number }> = battle.get("pushState") ?? {};
+  const now = Date.now();
+  const updates: Record<string, unknown> = {};
+  await Promise.all(participants.map(async (p) => {
+    await db.doc(`users/${p}/notifications/bvotes_${battleId}`).set({ actorId: "", at: now, read: false, type: "BATTLE_VOTE", text: String(count) });
+    if ((await db.doc(`users/${p}`).get()).get("muteBattleVotes") === true) return;
+    const last = state[p] ?? { at: 0, count: 0 };
+    const fresh = count - last.count;
+    if (count > VOTE_PUSH_FREE && now - last.at < VOTE_PUSH_WINDOW_MS) return;
+    updates[`pushState.${p}`] = { at: now, count };
+    const devices = await db.collection(`users/${p}/devices`).get();
+    if (devices.empty) return;
+    const body = fresh <= 1
+      ? `Someone voted in your battle · ${count} vote${count === 1 ? "" : "s"}`
+      : `${fresh} new votes in your battle · ${count} total`;
+    await getMessaging().sendEachForMulticast({
+      tokens: devices.docs.map((d) => d.id),
+      notification: { title: "Drip", body },
+      data: { type: "BATTLE_VOTE" },
+      apns: { payload: { aps: { sound: "default" } } },
+      android: { notification: { channelId: "drip_default" } },
+    }).catch((e) => console.error("push failed", e));
+  }));
+  if (Object.keys(updates).length) await battleRef.update(updates);
 }
 
 async function push(to: string, actorId: string, data: Record<string, unknown>) {
