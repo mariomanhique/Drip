@@ -45,6 +45,7 @@ private const val CARD_H = 1920.0
  * Each falls back to the system sheet when the app is not installed.
  */
 internal val IosSharer = Sharer { target, content ->
+    if (content.linkOnly) return@Sharer presentSheet(content, withImage = false)
     when (target) {
         ShareTarget.INSTAGRAM_STORY -> openInstagramStory(content) || presentSheet(content, withImage = true)
         else -> presentSheet(content, withImage = true)

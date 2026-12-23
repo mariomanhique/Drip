@@ -29,6 +29,7 @@ class AndroidSharer(private val context: Context) : Sharer {
     }
 
     override fun share(target: ShareTarget, content: ShareContent): Boolean {
+        if (content.linkOnly) return linkChooser(content)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", renderCard(content))
         return when (target) {
             ShareTarget.WHATSAPP -> send("com.whatsapp", content, uri, withText = true)
@@ -71,6 +72,14 @@ class AndroidSharer(private val context: Context) : Sharer {
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, content.text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return launch(Intent.createChooser(send, "Share your DRIP").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun linkChooser(content: ShareContent): Boolean {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, content.text)
         }
         return launch(Intent.createChooser(send, "Share your DRIP").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

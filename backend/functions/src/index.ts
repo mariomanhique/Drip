@@ -1207,3 +1207,24 @@ export const revenueCatWebhook = onRequest({ region: "europe-west1", secrets: [r
   else if (off.includes(ev.type)) await db.doc(`userStats/${uid}`).set({ premium: false }, { merge: true });
   res.status(200).send("ok");
 });
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+
+/** Serves /b/<battleId> with Open Graph tags so chat apps render a rich, tappable link preview. */
+export const invite = onRequest({ region: "europe-west1" }, async (req, res) => {
+  const id = req.path.split("/").filter(Boolean).pop() ?? "";
+  let image = "https://drip-ae9a5.web.app/og.png";
+  try {
+    const b = await db.doc(`battles/${id}`).get();
+    const outfitId = (b.get("outfitAId") as string | undefined) ?? id;
+    const o = await db.doc(`outfits/${outfitId}`).get();
+    const p = o.get("photoUri");
+    if (typeof p === "string" && p.startsWith("https://")) image = p;
+  } catch { /* fall back to the default image */ }
+  const url = `https://drip-ae9a5.web.app/b/${encodeURIComponent(id)}`;
+  const title = "Vote in my outfit showdown on DRIPPIN";
+  const desc = "Two fits, one winner. Tap to cast your vote.";
+  const page = (await import("fs")).readFileSync(require("path").join(__dirname, "..", "..", "invite.html"), "utf8");
+  const tags = `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(image)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image">`;
+  res.set("Cache-Control", "public, max-age=300").type("html").send(page.replace("</head>", `${tags}</head>`));
+});

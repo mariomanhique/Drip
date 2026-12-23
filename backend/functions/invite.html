@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vote in my DRIP showdown</title>
+<link rel="stylesheet" href="/style.css">
+<style>body{display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;font-family:-apple-system,system-ui,sans-serif}a.b{display:block;margin:12px auto;padding:14px 28px;border-radius:14px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:600;max-width:260px}</style>
+</head><body><main>
+<h1>⚔️ Drippin showdown</h1>
+<p>Opening the app…</p>
+<a class="b" id="open" href="#">Open in Drippin</a>
+<a class="b" id="store" href="#">Get the app</a>
+</main>
+<script>
+// Replace with the real store listings once published.
+var IOS_STORE = "https://apps.apple.com/app/drippin/idREPLACE_ME";
+var ANDROID_STORE = "https://play.google.com/store/apps/details?id=com.mariomanhique.drip";
+var id = (location.pathname.match(/\/b\/([A-Za-z0-9_-]+)/) || [])[1] || "";
+var ua = navigator.userAgent;
+var android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+var store = android ? ANDROID_STORE : IOS_STORE;
+var scheme = "drippin://battle/" + id;
+var target = android
+  ? "intent://battle/" + id + "#Intent;scheme=drippin;package=com.mariomanhique.drip;S.browser_fallback_url=" + encodeURIComponent(ANDROID_STORE) + ";end"
+  : scheme;
+document.getElementById("open").href = target;
+document.getElementById("store").href = store;
+if (android || ios) {
+  var t = Date.now();
+  location.href = target;
+  if (ios) setTimeout(function () { if (!document.hidden && Date.now() - t < 2500) location.href = store; }, 1500);
+}
+</script></body></html>

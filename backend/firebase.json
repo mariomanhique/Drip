@@ -48,7 +48,7 @@
     "rewrites": [
       {
         "source": "/b/**",
-        "destination": "/invite.html"
+        "function": {"functionId": "invite", "region": "europe-west1"}
       }
     ],
     "headers": [

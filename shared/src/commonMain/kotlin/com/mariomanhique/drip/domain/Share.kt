@@ -17,6 +17,8 @@ data class ShareContent(
     val palette: List<Long>,
     val text: String,
     val photoUri: String? = null,
+    /** Share only the text/URL so apps render a rich link preview instead of an image. */
+    val linkOnly: Boolean = false,
 )
 
 /** Sharing opens only once a result is final (RULES.md section 4); outfits stay anonymous until then. */
@@ -45,8 +47,9 @@ fun DripState.voteShare(battle: Battle, me: String): ShareContent? {
     val headline = "I'm in a showdown on DRIP"
     return ShareContent(
         headline, mine.caption, mine.emoji, mine.palette,
-        "$headline. Help me out and cast a vote! ${Rules.battleLink(battle.id)}",
+        Rules.battleLink(battle.id),
         mine.photoUri,
+        linkOnly = true,
     )
 }
 
