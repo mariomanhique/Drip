@@ -37,7 +37,7 @@ fun PhotoViewer(outfit: Outfit, onDismiss: () -> Unit) {
         var offsetY by remember { mutableStateOf(0f) }
         Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss), Alignment.Center) {
             OutfitArt(
-                outfit,
+                if (outfit.photoUri != null) outfit.copy(palette = listOf(0xFF000000)) else outfit,
                 Modifier.fillMaxSize()
                     .pointerInput(Unit) {
                         detectTransformGestures { _, pan, zoom, _ ->

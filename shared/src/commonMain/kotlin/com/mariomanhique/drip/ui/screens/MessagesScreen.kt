@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.graphicsLayer
@@ -257,10 +259,16 @@ fun ChatScreen(state: DripState, userId: String, vm: MessagesViewModel = koinVie
         base.copy(
             primary = Color(t.primary), onPrimary = Color(t.onPrimary), tertiary = Color(t.primary),
             background = Color(t.background), surface = Color(t.background),
+            surfaceContainerLowest = Color(t.background), surfaceContainerLow = Color(t.background), surfaceContainer = Color(t.background),
+            surfaceContainerHigh = Color(t.background), surfaceContainerHighest = Color(t.bubble),
             surfaceVariant = Color(t.bubble), onBackground = Color(t.text), onSurface = Color(t.text),
             onSurfaceVariant = Color(t.text).copy(alpha = 0.65f), outline = Color(t.text).copy(alpha = 0.4f),
         )
     } ?: base
+    com.mariomanhique.drip.ui.StatusBarIcons(
+        darkIcons = scheme.background.luminance() > 0.5f,
+        restoreDarkIcons = base.background.luminance() > 0.5f,
+    )
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         ChatScreenBody(state, userId, themeIndex, base, vm)
     }
@@ -600,23 +608,18 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("🖼  " + stringResource(Res.string.choose_photo)) }
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CHAT_WALLPAPERS.forEachIndexed { i, brush ->
-                    Box(
-                        Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-                            .then(if (brush != null) Modifier.background(brush) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant))
-                            .then(if (i == wallpaperIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier)
-                            .clickable { scope.launch { settings.setWallpaper(userId, i); settings.setWallpaperPhoto(userId, null) }; pickingWallpaper = false },
-                        contentAlignment = Alignment.Center,
-                    ) { if (brush == null) Text("∅") }
-                }
-            }
+            if (wallpaperPhoto != null) androidx.compose.material3.OutlinedButton(
+                onClick = { scope.launch { settings.setWallpaper(userId, 0); settings.setWallpaperPhoto(userId, null) }; pickingWallpaper = false },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(Res.string.remove)) }
           }
         },
     )
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+    val statusTop = with(androidx.compose.ui.platform.LocalDensity.current) { WindowInsets.statusBars.getTop(this).toFloat() }
+    val chatBg = MaterialTheme.colorScheme.background
+    Column(Modifier.fillMaxSize().drawBehind { drawRect(chatBg, androidx.compose.ui.geometry.Offset(0f, -statusTop), androidx.compose.ui.geometry.Size(size.width, statusTop)) }.background(MaterialTheme.colorScheme.background).then(Modifier).imePadding()) {
+        Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
           Row(
             Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -661,7 +664,7 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
           }
         }
         val lastMineId = messages.lastOrNull { it.senderId == state.currentUserId }?.id
-        Box(Modifier.weight(1f).fillMaxWidth().then(CHAT_WALLPAPERS.getOrNull(wallpaperIndex)?.let { Modifier.background(it) } ?: Modifier)) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(Modifier)) {
             wallpaperPhoto?.let {
                 coil3.compose.AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             }
@@ -936,19 +939,6 @@ private val CHAT_THEMES: List<ChatPalette?> = listOf(
     ChatPalette("Graphite", 0xFF1A1A1C, 0xFF2C2C30, 0xFFB0B0B8, 0xFF111111, 0xFFECECEF),
 )
 
-private fun wallpaper(vararg c: Long) = androidx.compose.ui.graphics.Brush.linearGradient(c.map { androidx.compose.ui.graphics.Color(it) })
-
-private val CHAT_WALLPAPERS: List<androidx.compose.ui.graphics.Brush?> = listOf(
-    null,
-    wallpaper(0xFFFFE0EC, 0xFFFFC2D9),
-    wallpaper(0xFFDDEBFF, 0xFFB8D4FF),
-    wallpaper(0xFFD9F7E3, 0xFFA8E6C0),
-    wallpaper(0xFFFFEBD0, 0xFFFFD0A0),
-    wallpaper(0xFFE8DDFF, 0xFFC9B5FF),
-    wallpaper(0xFF2B1B4E, 0xFF6B2F7A),
-    wallpaper(0xFF0F2027, 0xFF2C5364),
-    wallpaper(0xFF232526, 0xFF414345),
-)
 
 /** Avatar with a green dot when the person was seen in the last 2 minutes (hidden if I hide my own activity). */
 @Composable
