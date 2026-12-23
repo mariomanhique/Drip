@@ -1,5 +1,8 @@
 package com.mariomanhique.drip.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
@@ -143,9 +146,10 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         if (isMe) {
             ProfileViewsCard(user.profileViewCount, user.premium) { if (user.premium) showViewers = true else vm.open(Screen.Paywall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ vm.open(Screen.Create()) }) { Text(stringResource(Res.string.drop_a_fit)) }
-                OutlinedButton({ vm.open(Screen.Closet) }) { Text(stringResource(Res.string.closet_title)) }
-                OutlinedButton({ vm.open(Screen.EditProfile) }) { Text(stringResource(Res.string.edit)) }
+                val pad = PaddingValues(horizontal = 14.dp)
+                Button({ vm.open(Screen.Create()) }, contentPadding = pad) { Text(stringResource(Res.string.drop_a_fit), maxLines = 1, softWrap = false) }
+                OutlinedButton({ vm.open(Screen.Closet) }, contentPadding = pad) { Text(stringResource(Res.string.closet_title), maxLines = 1, softWrap = false) }
+                OutlinedButton({ vm.open(Screen.EditProfile) }, contentPadding = pad) { Text(stringResource(Res.string.edit), maxLines = 1, softWrap = false) }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,13 +345,19 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                 scope.launch { applyPhoto(blurrer?.crop(src, l, t, r, b) ?: src) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ picker.pick(onPhoto) }, Modifier.weight(1f)) {
-                Text(stringResource(if (photoUri == null) Res.string.choose_gallery else Res.string.change_photo))
+        var photoMenu by remember { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                Button({ photoMenu = true }) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PhotoCamera, null)
+                }
+                androidx.compose.material3.DropdownMenu(photoMenu, { photoMenu = false }) {
+                    androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.choose_gallery)) }, { photoMenu = false; picker.pick(onPhoto) })
+                    androidx.compose.material3.DropdownMenuItem({ Text(stringResource(Res.string.take_photo)) }, { photoMenu = false; picker.capture(onPhoto) })
+                }
             }
-            androidx.compose.material3.OutlinedButton({ picker.capture(onPhoto) }, Modifier.weight(1f)) { Text(stringResource(Res.string.take_photo)) }
             if (photoUri != null && blurrer != null) androidx.compose.material3.OutlinedButton({ cropping = originalUri }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Crop, null) }
-            if (photoUri != null) androidx.compose.material3.OutlinedButton({ originalUri = null; blurred = null }) { Text(stringResource(Res.string.remove)) }
+            if (photoUri != null) androidx.compose.material3.OutlinedButton({ originalUri = null; blurred = null }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Delete, null) }
         }
         if (blurrer != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -377,14 +387,7 @@ fun CreateOutfitScreen(state: DripState, challengeId: String?, duelTargetId: Str
                 Text("${challenge!!.constraint.localizedLabel()}: ${challenge.constraint.localizedPledge()}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        var ownsOk by remember { mutableStateOf(false) }
-        if (photoUri != null) {
-            Row(Modifier.clickable { ownsOk = !ownsOk }, verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Checkbox(ownsOk, { ownsOk = it })
-                Text(stringResource(Res.string.own_photo_confirm), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri, duelTargetId) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk) && (photoUri == null || ownsOk)) {
+        Button({ vm.publish(caption, category, palette, emoji, challengeId, pledgeOk, photoUri, duelTargetId) }, Modifier.fillMaxWidth(), enabled = !blurring && (!pledged || pledgeOk)) {
             Text(stringResource(Res.string.drop_it))
         }
     }

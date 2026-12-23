@@ -1,6 +1,7 @@
 package com.mariomanhique.drip.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -61,10 +62,10 @@ fun DripAlertDialog(
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(divider))
             if (dismissButton != null) {
-                Row(Modifier.height(IntrinsicSize.Min)) {
-                    Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) { dismissButton() }
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    Box(Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { dismissButton() }
                     Box(Modifier.width(0.5.dp).fillMaxHeight().background(divider))
-                    Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) { confirmButton() }
+                    Box(Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { confirmButton() }
                 }
             } else {
                 Box(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) { confirmButton() }
