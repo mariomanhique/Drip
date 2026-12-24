@@ -68,20 +68,29 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
     val mine = state.battles.filter { me in state.participantsOf(it) || (it.status == BattleStatus.WAITING && it.creatorId == me) }.reversed()
     val duels = state.duels.filter { it.status == "PENDING" && it.expiresAt > now }
     var tab by remember { mutableIntStateOf(0) }
+    var voteLimit by remember { mutableIntStateOf(10) }
+    var mineLimit by remember { mutableIntStateOf(10) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(listState, tab) {
+        androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index to listState.layoutInfo.totalItemsCount }.collect { (last, total) ->
+            if (last != null && last >= total - 3) { if (tab == 0) voteLimit += 10 else mineLimit += 10 }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TabRow(tab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {
             Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(Res.string.battles_tab_vote)) })
             Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(Res.string.battles_tab_mine)) })
         }
-        LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(state = listState, contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (tab == 0) {
                 item {
                     Text(stringResource(Res.string.battles_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                if (toVote.isEmpty()) item {
+                if (toVote.isEmpty() && "battles" !in state.loaded) items(2) { com.mariomanhique.drip.ui.OutfitCardSkeleton() }
+                else if (toVote.isEmpty()) item {
                     Text(stringResource(Res.string.battles_empty), Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                items(toVote, key = { "v${it.id}" }) { VoteCard(state, it) { o -> vm.vote(it.id, o) } }
+                items(toVote.take(voteLimit), key = { "v${it.id}" }) { VoteCard(state, it) { o -> vm.vote(it.id, o) } }
             } else {
                 if (duels.isNotEmpty()) {
                     item { Text(stringResource(Res.string.duel_requests), style = MaterialTheme.typography.titleMedium) }
@@ -94,7 +103,7 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
                         Button({ vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Create()) }) { Text(stringResource(Res.string.drop_a_fit)) }
                     }
                 }
-                items(mine, key = { "m${it.id}" }) { OwnBattleCard(state, it, me) { m -> vm.toast(m) } }
+                items(mine.take(mineLimit), key = { "m${it.id}" }) { OwnBattleCard(state, it, me) { m -> vm.toast(m) } }
             }
         }
     }

@@ -91,3 +91,15 @@ fun ChatSkeleton() {
         }
     }
 }
+
+/** Square-tile placeholder grid for profile and closet. */
+@Composable
+fun GridSkeleton(columns: Int = 3, rows: Int = 3) {
+    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        repeat(rows) {
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                repeat(columns) { ShimmerBlock(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))) }
+            }
+        }
+    }
+}

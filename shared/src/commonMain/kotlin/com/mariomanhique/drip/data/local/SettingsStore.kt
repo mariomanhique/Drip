@@ -36,13 +36,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     val language: Flow<AppLanguage> = store.data.map { AppLanguage.fromTag(it[languageKey]) }
 
-    /** Index into the chat wallpaper presets; 0 means none. */
-    fun wallpaper(chatId: String): Flow<Int> = store.data.map { it[intPreferencesKey("wallpaper_$chatId")] ?: 0 }
-
-    suspend fun setWallpaper(chatId: String, index: Int) {
-        store.edit { it[intPreferencesKey("wallpaper_$chatId")] = index }
-    }
-
     /** Index into the chat bubble color presets; 0 means the app default. */
     fun chatTheme(chatId: String): Flow<Int> = store.data.map { it[intPreferencesKey("chat_theme_$chatId")] ?: 0 }
 

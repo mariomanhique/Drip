@@ -189,7 +189,8 @@ fun InboxScreen(state: DripState, vm: MessagesViewModel = koinViewModel()) {
             }
             return@LazyColumn
         }
-        if (items.isEmpty()) item { Text(stringResource(when (filter) { 1 -> Res.string.inbox_no_unread; 2 -> Res.string.inbox_no_favorites; else -> Res.string.messages_empty }), Modifier.padding(16.dp)) }
+        if (items.isEmpty() && "inbox" !in state.loaded) items(7) { com.mariomanhique.drip.ui.ListRowSkeleton() }
+        else if (items.isEmpty()) item { Text(stringResource(when (filter) { 1 -> Res.string.inbox_no_unread; 2 -> Res.string.inbox_no_favorites; else -> Res.string.messages_empty }), Modifier.padding(16.dp)) }
         items(items, key = { it.otherId }) { c ->
             val other = state.user(c.otherId)
             val fromMe = c.lastSenderId == state.currentUserId
@@ -285,11 +286,20 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
     val isGroup = com.mariomanhique.drip.domain.isGroupKey(userId)
     val groupConv = if (isGroup) state.conversations.firstOrNull { it.otherId == userId } else null
     fun nameOf(id: String) = state.user(id)?.let { u -> u.displayName.ifBlank { u.handle } } ?: ""
-    val messages = state.chat
+    val allMessages = state.chat
+    var chatLimit by remember(userId) { mutableStateOf(30) }
+    val messages = allMessages.takeLast(chatLimit)
     val unread = state.conversations.firstOrNull { it.otherId == userId }?.unread ?: 0
     LaunchedEffect(unread) { if (unread > 0) vm.read(userId) }
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex, Int.MAX_VALUE / 2) }
+    LaunchedEffect(allMessages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex, Int.MAX_VALUE / 2) }
+    LaunchedEffect(listState, userId) {
+        var armed = false
+        androidx.compose.runtime.snapshotFlow { listState.firstVisibleItemIndex }.collect { i ->
+            if (i > 0) armed = true
+            if (i == 0 && armed && chatLimit < state.chat.size) { armed = false; chatLimit += 30 }
+        }
+    }
     LaunchedEffect(listState) {
         androidx.compose.runtime.snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { h ->
             if (h > 0 && listState.layoutInfo.totalItemsCount > 0) {
@@ -312,7 +322,6 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
     var cutting by remember { mutableStateOf(false) }
     val settings = org.koin.compose.koinInject<com.mariomanhique.drip.data.local.SettingsStore>()
     val recentStickers by settings.recentStickers.collectAsState(emptyList())
-    val wallpaperIndex by settings.wallpaper(userId).collectAsState(0)
     val wallpaperPhoto by settings.wallpaperPhoto(userId).collectAsState(null)
     val mineBg = MaterialTheme.colorScheme.primary
     val mineFg = MaterialTheme.colorScheme.onPrimary
@@ -609,7 +618,7 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("🖼  " + stringResource(Res.string.choose_photo)) }
             if (wallpaperPhoto != null) androidx.compose.material3.OutlinedButton(
-                onClick = { scope.launch { settings.setWallpaper(userId, 0); settings.setWallpaperPhoto(userId, null) }; pickingWallpaper = false },
+                onClick = { scope.launch { settings.setWallpaperPhoto(userId, null) }; pickingWallpaper = false },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(Res.string.remove)) }
           }

@@ -234,7 +234,8 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             2 -> mine.filter { it.archived }
             else -> outfits
         }
-        if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
+        if (shown.isEmpty() && !state.feedLoaded) com.mariomanhique.drip.ui.GridSkeleton()
+        else if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
             1 -> Res.string.no_compete_fits
             2 -> Res.string.no_archived_fits
             else -> if (isMe) Res.string.no_fits_mine else Res.string.no_fits_dropped

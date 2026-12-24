@@ -217,7 +217,8 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                 }
             }
             val items = state.closet.filter { it.slot == slot }
-            if (items.isEmpty()) Text(stringResource(Res.string.closet_empty))
+            if (items.isEmpty() && "closet" !in state.loaded) com.mariomanhique.drip.ui.GridSkeleton(columns = 2, rows = 2)
+            else if (items.isEmpty()) Text(stringResource(Res.string.closet_empty))
             items.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { g ->
