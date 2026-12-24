@@ -232,9 +232,7 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
             2 -> mine.filter { it.archived }
             else -> outfits
         }
-        val myBattles = if (isMe && tab == 1) state.battles.filter { userId in state.participantsOf(it) || (it.status == BattleStatus.WAITING && it.creatorId == userId) }.reversed() else emptyList()
-        myBattles.forEach { OwnBattleCard(state, it, userId) { m -> vm.toast(m) } }
-        if (shown.isEmpty() && myBattles.isEmpty()) EmptyState(stringResource(when (tab) {
+        if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
             1 -> Res.string.no_compete_fits
             2 -> Res.string.no_archived_fits
             else -> Res.string.no_fits_dropped
