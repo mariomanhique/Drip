@@ -99,6 +99,7 @@
     <string name="rules_and_points">Community rules &amp; point system</string>
     <string name="moderation_queue">Moderation queue (demo)</string>
     <string name="log_out">Log out</string>
+    <string name="show_more">Show more</string>
     <string name="saved_empty">Nothing saved yet. Tap the bookmark on a post to keep it here.</string>
     <string name="rules_title">Community rules</string>
     <string name="points_title">How Drip Points work</string>
@@ -523,7 +524,6 @@
     <string name="closet_boards_empty">No saved boards yet. Arrange your clothes and tap Save board.</string>
     <string name="closet_save_board">Save board</string>
     <string name="closet_accessory">Accessories</string>
-    <string name="own_photo_confirm">I took this photo, or I have the right to post it. Posting photos of others without permission gets accounts banned.</string>
     <string name="profile_viewers">Profile viewers</string>
     <string name="no_profile_views">No views yet.</string>
     <string name="profile_views_count">%1$d profile views</string>
@@ -575,4 +575,7 @@
     <string name="battle_vote_alerts">Battle vote alerts</string>
     <string name="battle_vote_alerts_hint">Get a push when people vote on your battle. Batched after 5 votes.</string>
     <string name="battle_share_for_votes">Share to get more votes ↗</string>
+    <string name="battle_link_missing">This showdown is no longer available</string>
+    <string name="battle_link_unavailable">You can't vote on this showdown — it may have ended or you already voted</string>
+    <string name="no_fits_mine">No fits yet. Post your first outfit.</string>
 </resources>

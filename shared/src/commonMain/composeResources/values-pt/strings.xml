@@ -99,6 +99,7 @@
     <string name="rules_and_points">Regras da comunidade e sistema de pontos</string>
     <string name="moderation_queue">Fila de moderação (demo)</string>
     <string name="log_out">Terminar sessão</string>
+    <string name="show_more">Mostrar mais</string>
     <string name="saved_empty">Ainda nada guardado. Toca no marcador de uma publicação para a guardares aqui.</string>
     <string name="rules_title">Regras da comunidade</string>
     <string name="points_title">Como funcionam os Drip Points</string>
@@ -521,7 +522,6 @@
     <string name="closet_boards_empty">Ainda sem boards guardados. Organiza a roupa e toca em Guardar board.</string>
     <string name="closet_save_board">Guardar board</string>
     <string name="closet_accessory">Acessórios</string>
-    <string name="own_photo_confirm">Tirei esta foto ou tenho o direito de a publicar. Publicar fotos de outras pessoas sem permissão leva ao banimento da conta.</string>
     <string name="profile_viewers">Quem viu o perfil</string>
     <string name="no_profile_views">Ainda sem visitas.</string>
     <string name="profile_views_count">%1$d visitas ao perfil</string>
@@ -573,4 +573,7 @@
     <string name="battle_vote_alerts">Alertas de votos</string>
     <string name="battle_vote_alerts_hint">Recebe uma notificação quando votam na tua batalha. Agrupadas após 5 votos.</string>
     <string name="battle_share_for_votes">Partilha para teres mais votos ↗</string>
+    <string name="battle_link_missing">Este duelo já não está disponível</string>
+    <string name="battle_link_unavailable">Não podes votar neste duelo — pode ter terminado ou já votaste</string>
+    <string name="no_fits_mine">Ainda sem fits. Publica o teu primeiro outfit.</string>
 </resources>

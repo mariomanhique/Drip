@@ -1210,21 +1210,58 @@ export const revenueCatWebhook = onRequest({ region: "europe-west1", secrets: [r
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
-/** Serves /b/<battleId> with Open Graph tags so chat apps render a rich, tappable link preview. */
-export const invite = onRequest({ region: "europe-west1" }, async (req, res) => {
-  const id = req.path.split("/").filter(Boolean).pop() ?? "";
-  let image = "https://drip-ae9a5.web.app/og.png";
-  try {
-    const b = await db.doc(`battles/${id}`).get();
-    const outfitId = (b.get("outfitAId") as string | undefined) ?? id;
-    const o = await db.doc(`outfits/${outfitId}`).get();
-    const p = o.get("photoUri");
-    if (typeof p === "string" && p.startsWith("https://")) image = p;
-  } catch { /* fall back to the default image */ }
+const fetchPhoto = async (outfitId: string | undefined): Promise<Buffer | null> => {
+  if (!outfitId) return null;
+  const p = (await db.doc(`outfits/${outfitId}`).get()).get("photoUri");
+  if (typeof p !== "string" || !p.startsWith("https://")) return null;
+  const r = await fetch(p);
+  return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+};
+
+/** Renders a 1200x630 "Look A vs Look B" card for link previews. */
+const battleCard = async (id: string): Promise<Buffer | null> => {
+  const b = await db.doc(`battles/${id}`).get();
+  if (!b.exists) return null;
+  const sharp = (await import("sharp")).default;
+  const [pa, pb] = await Promise.all([fetchPhoto(b.get("outfitAId")), fetchPhoto(b.get("outfitBId"))]);
+  if (!pa) return null;
+  const W = 1200, H = 630, bar = 90;
+  const photos = [pa, pb].filter((x): x is Buffer => !!x);
+  const w = W / photos.length;
+  const tiles = await Promise.all(photos.map((p, i) =>
+    sharp(p).rotate().resize(w, H - bar, { fit: "cover", position: "attention" }).jpeg({ quality: 82 }).toBuffer().then((input) => ({ input, left: i * w, top: 0 }))));
+  const svg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+    <rect y="${H - bar}" width="${W}" height="${bar}" fill="#0F0F14"/>
+    <text x="40" y="${H - 32}" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="44" fill="#fff" letter-spacing="3">DRIPPIN</text>
+    <text x="${W - 40}" y="${H - 32}" text-anchor="end" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="34" fill="#C9B6FF">Tap to vote</text>
+    ${photos.length > 1 ? `<line x1="${W / 2}" y1="0" x2="${W / 2}" y2="${H - bar}" stroke="#fff" stroke-width="6"/>
+    <circle cx="${W / 2}" cy="${(H - bar) / 2}" r="62" fill="#0F0F14" stroke="#fff" stroke-width="6"/>
+    <text x="${W / 2}" y="${(H - bar) / 2 + 18}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="900" font-size="52" fill="#fff">VS</text>
+    <rect x="24" y="24" width="64" height="64" rx="14" fill="#0F0F14" fill-opacity="0.75"/><text x="56" y="70" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="40" fill="#fff">A</text>
+    <rect x="${W - 88}" y="24" width="64" height="64" rx="14" fill="#0F0F14" fill-opacity="0.75"/><text x="${W - 56}" y="70" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="800" font-size="40" fill="#fff">B</text>` : ""}
+  </svg>`;
+  return sharp({ create: { width: W, height: H, channels: 3, background: "#0F0F14" } })
+    .composite([...tiles, { input: Buffer.from(svg), left: 0, top: 0 }]).jpeg({ quality: 85 }).toBuffer();
+};
+
+/** Serves /b/<battleId> with Open Graph tags so chat apps render a rich, tappable link preview, and /b/<id>/og.jpg with the card image. */
+export const invite = onRequest({ region: "europe-west1", memory: "512MiB" }, async (req, res) => {
+  const parts = req.path.split("/").filter(Boolean);
+  const isImage = parts[parts.length - 1] === "og.jpg";
+  const id = (isImage ? parts[parts.length - 2] : parts[parts.length - 1]) ?? "";
+  if (isImage) {
+    try {
+      const img = await battleCard(id);
+      if (img) { res.set("Cache-Control", "public, max-age=3600").type("image/jpeg").send(img); return; }
+    } catch { /* fall through to the default image */ }
+    res.redirect(302, "https://drip-ae9a5.web.app/og.png");
+    return;
+  }
   const url = `https://drip-ae9a5.web.app/b/${encodeURIComponent(id)}`;
+  const image = `${url}/og.jpg`;
   const title = "Vote in my outfit showdown on DRIPPIN";
   const desc = "Two fits, one winner. Tap to cast your vote.";
   const page = (await import("fs")).readFileSync(require("path").join(__dirname, "..", "..", "invite.html"), "utf8");
-  const tags = `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(image)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image">`;
+  const tags = `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image">`;
   res.set("Cache-Control", "public, max-age=300").type("html").send(page.replace("</head>", `${tags}</head>`));
 });

@@ -100,6 +100,30 @@ fun BattlesScreen(state: DripState, vm: BattlesViewModel = koinViewModel()) {
     }
 }
 
+/** Landing screen for invite links: shows the shared showdown to vote on, or why it can't be voted on. */
+@Composable
+fun BattleDetailScreen(state: DripState, battleId: String, vm: BattlesViewModel = koinViewModel()) {
+    val me = state.currentUserId ?: return
+    val battle = state.battles.firstOrNull { it.id == battleId }
+    val votable = battle != null && state.votableBattles(me, vm.nowMs()).any { it.id == battleId }
+    val mine = battle != null && (me in state.participantsOf(battle) || battle.creatorId == me)
+    LazyColumn(contentPadding = com.mariomanhique.drip.ui.bottomBarListPadding()) {
+        item {
+            when {
+                battle == null && "battles" !in state.loaded -> com.mariomanhique.drip.ui.OutfitCardSkeleton()
+                battle == null -> BattleNote(stringResource(Res.string.battle_link_missing))
+                votable -> VoteCard(state, battle) { o -> vm.vote(battle.id, o) }
+                mine -> OwnBattleCard(state, battle, me) { m -> vm.toast(m) }
+                else -> BattleNote(stringResource(Res.string.battle_link_unavailable))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BattleNote(text: String) =
+    Text(text, Modifier.fillMaxWidth().padding(vertical = 32.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+
 @Composable
 fun VoteCard(state: DripState, battle: Battle, onVote: (String) -> Unit) {
     val a = state.outfit(battle.outfitAId) ?: return

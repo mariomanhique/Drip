@@ -82,6 +82,8 @@ import com.mariomanhique.drip.ui.reportReasonLabel
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.delay
 
+private const val FEED_PAGE_SIZE = 10
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState: LazyListState = rememberLazyListState(), refreshTick: Int = 0) {
@@ -96,6 +98,8 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
     val outfits = state.visibleOutfits()
         .filter { category == null || it.category == category }
         .filter { !followingOnly || state.isFollowing(it.authorId) }
+    var shownCount by remember(category, followingOnly) { mutableStateOf(FEED_PAGE_SIZE) }
+    LaunchedEffect(refreshTick) { shownCount = FEED_PAGE_SIZE }
 
     Column(Modifier.fillMaxWidth()) {
     var barVisible by remember { mutableStateOf(true) }
@@ -138,13 +142,20 @@ fun FeedScreen(state: DripState, vm: FeedViewModel = koinViewModel(), listState:
                 }
             }
         }
-        if (outfits.isEmpty()) item { EmptyState(stringResource(if (followingOnly) Res.string.feed_empty_following else Res.string.feed_empty)) }
+        if (!state.feedLoaded && state.outfits.isEmpty()) items(2) { com.mariomanhique.drip.ui.OutfitCardSkeleton() }
+        else if (outfits.isEmpty()) item { EmptyState(stringResource(if (followingOnly) Res.string.feed_empty_following else Res.string.feed_empty)) }
         val vsMe = state.currentUserId
         val vs = if (vsMe == null || category != null || followingOnly) emptyList() else state.votableBattles(vsMe, vm.nowMs())
-        outfits.forEachIndexed { i, o ->
+        outfits.take(shownCount).forEachIndexed { i, o ->
             item(key = o.id) { OutfitCard(state, o, vm) }
             if ((i + 1) % 3 == 0) vs.getOrNull((i + 1) / 3 - 1)?.let { b ->
                 item(key = "vs${b.id}") { com.mariomanhique.drip.ui.screens.VoteCard(state, b) { id -> vm.vote(b.id, id) } }
+            }
+        }
+        if (outfits.size > shownCount) item(key = "feed-more-$shownCount") {
+            LaunchedEffect(Unit) { shownCount += FEED_PAGE_SIZE }
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             }
         }
     }
@@ -389,6 +400,7 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
     var editingId by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
+    var shownRoots by remember { mutableStateOf(10) }
     var reportingId by remember { mutableStateOf<String?>(null) }
     var translations by remember { mutableStateOf(mapOf<String, String>()) }
     var copiedId by remember { mutableStateOf<String?>(null) }
@@ -420,12 +432,19 @@ private fun CommentsSheet(state: DripState, outfit: Outfit, vm: FeedViewModel, o
                     while (n++ < 50) cur = cur.replyTo?.let { byId[it] } ?: return cur.id
                     return cur.id
                 }
-                val roots = outfit.comments.filter { it.replyTo == null || byId[it.replyTo] == null }
+                val allRoots = outfit.comments.filter { it.replyTo == null || byId[it.replyTo] == null }
+                val roots = allRoots.take(shownRoots)
                 val threaded = roots.flatMap { r ->
                     val replies = outfit.comments.filter { it.id != r.id && it.replyTo != null && rootOf(it) == r.id }
                     val open = r.id in expanded
                     listOf(Triple(r, 0, replies.size)) + (if (open) replies.map { Triple(it, 1, 0) } else emptyList()) +
                         (if (replies.isNotEmpty()) listOf(Triple(r, 2, replies.size)) else emptyList())
+                }
+                if (allRoots.size > shownRoots) item(key = "comments-more-$shownRoots") {
+                    LaunchedEffect(Unit) { shownRoots += 10 }
+                    Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
                 }
                 items(threaded.size) { i ->
                     val (c, depth, n) = threaded[i]

@@ -16,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,7 +36,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun NotificationsScreen(state: DripState, vm: FeedViewModel = koinViewModel()) {
-    val items = state.notifications.filter { !state.isBlocked(it.actorId) }
+    val all = state.notifications.filter { !state.isBlocked(it.actorId) }
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(20) }
+    val items = all.take(shown)
     // Mark as read on leave so the unread highlight is still visible while the screen is open.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.markNotificationsRead() } }
     LazyColumn(
@@ -42,8 +46,12 @@ fun NotificationsScreen(state: DripState, vm: FeedViewModel = koinViewModel()) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current),
     ) {
         item { Column(Modifier.padding(16.dp)) { SectionTitle(stringResource(Res.string.notifications)) } }
-        if (items.isEmpty()) item { Text(stringResource(Res.string.notifications_empty), Modifier.padding(16.dp)) }
+        if (items.isEmpty() && "notifications" !in state.loaded) items(7) { com.mariomanhique.drip.ui.ListRowSkeleton() }
+        else if (items.isEmpty()) item { Text(stringResource(Res.string.notifications_empty), Modifier.padding(16.dp)) }
         items(items, key = { it.id }) { n -> NotificationRow(state, n, vm) }
+        if (all.size > shown) item(key = "notif-more-$shown") {
+            androidx.compose.material3.TextButton({ shown += 20 }, Modifier.fillMaxWidth()) { androidx.compose.material3.Text(stringResource(Res.string.show_more)) }
+        }
     }
 }
 

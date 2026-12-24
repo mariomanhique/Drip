@@ -18,6 +18,7 @@ enum class Tab(val label: String, val icon: String) {
 /** Typed destinations pushed on top of the selected [Tab]. */
 sealed interface Screen {
     data class OutfitDetail(val outfitId: String) : Screen
+    data class BattleDetail(val battleId: String) : Screen
     data class ChallengeDetail(val challengeId: String) : Screen
     data class UserProfile(val userId: String) : Screen
     data class Create(val challengeId: String? = null, val duelTargetId: String? = null, val photoUri: String? = null) : Screen

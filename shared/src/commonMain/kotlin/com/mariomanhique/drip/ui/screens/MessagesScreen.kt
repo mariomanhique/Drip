@@ -668,7 +668,8 @@ private fun ChatScreenBody(state: DripState, userId: String, themeIndex: Int, ba
             wallpaperPhoto?.let {
                 coil3.compose.AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             }
-            if (messages.isEmpty()) Text(stringResource(Res.string.chat_empty), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (messages.isEmpty() && "chat" !in state.loaded) com.mariomanhique.drip.ui.ChatSkeleton()
+            else if (messages.isEmpty()) Text(stringResource(Res.string.chat_empty), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(messages, key = { _, m -> m.id }) { index, m ->
                     val mine = m.senderId == state.currentUserId

@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import com.mariomanhique.drip.domain.Constraint
@@ -104,7 +105,8 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         onDispose { vm.watchPresence(null) }
     }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Avatar(user, 72.dp)
             Column(Modifier.weight(1f)) {
@@ -235,13 +237,18 @@ fun ProfileScreen(state: DripState, userId: String, vm: ProfileViewModel = koinV
         if (shown.isEmpty()) EmptyState(stringResource(when (tab) {
             1 -> Res.string.no_compete_fits
             2 -> Res.string.no_archived_fits
-            else -> Res.string.no_fits_dropped
+            else -> if (isMe) Res.string.no_fits_mine else Res.string.no_fits_dropped
         }))
-        shown.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
+        var gridCount by remember(tab) { mutableStateOf(GRID_PAGE_SIZE) }
+        shown.sortedByDescending { it.createdAt }.take(gridCount).chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
+        }
+        if (shown.size > gridCount) androidx.compose.runtime.LaunchedEffect(gridCount, shown.size) {
+            androidx.compose.runtime.snapshotFlow { scroll.maxValue - scroll.value < 800 }.first { it }
+            gridCount += GRID_PAGE_SIZE
         }
     }
 }
@@ -526,18 +533,26 @@ fun SettingsScreen(vm: SettingsViewModel = koinViewModel()) {
     }
 }
 
+private const val GRID_PAGE_SIZE = 18
+
 @Composable
 fun SavedScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     val me = state.currentUser ?: return
     val saved = state.outfits.filter { me.id in it.savedBy && !it.hidden && !it.archived && !state.isPrivateEntry(it) }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(16.dp).padding(bottom = com.mariomanhique.drip.ui.LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionTitle(stringResource(Res.string.saved))
         if (saved.isEmpty()) Text(stringResource(Res.string.saved_empty))
-        saved.sortedByDescending { it.createdAt }.chunked(3).forEach { row ->
+        var gridCount by remember { mutableStateOf(GRID_PAGE_SIZE) }
+        saved.sortedByDescending { it.createdAt }.take(gridCount).chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { o -> OutfitThumb(o, Modifier.weight(1f)) { vm.open(Screen.OutfitDetail(o.id)) } }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
+        }
+        if (saved.size > gridCount) androidx.compose.runtime.LaunchedEffect(gridCount, saved.size) {
+            androidx.compose.runtime.snapshotFlow { scroll.maxValue - scroll.value < 800 }.first { it }
+            gridCount += GRID_PAGE_SIZE
         }
     }
 }

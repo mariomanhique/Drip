@@ -252,6 +252,10 @@ data class DripState(
     val typingAt: Map<String, Long> = emptyMap(),
     val nextId: Int = 1000,
     val entryStats: Map<String, Pair<Int, Int>> = emptyMap(),
+    /** False until the first outfits snapshot (or cache) arrived, so screens can show placeholders. */
+    val feedLoaded: Boolean = true,
+    /** Listener keys that already delivered their first snapshot. */
+    val loaded: Set<String> = emptySet(),
 ) {
     val unreadNotifications: Int get() = notifications.count { !it.read }
     val unreadMessages: Int get() = conversations.filter { !isBlocked(it.otherId) }.sumOf { it.unread }

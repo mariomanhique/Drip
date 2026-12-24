@@ -504,7 +504,7 @@ class RemoteDripRepository(
         val visibleChallenges = challenges.map { it.id }.toSet()
         val visibleOutfits = outfits.filter { it.challengeId == null || it.challengeId in visibleChallenges }
         _state.value = DripState(
-            currentUserId = uid, needsProfileSetup = needsSetup, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
+            feedLoaded = "outfits" in raw, loaded = raw.keys, currentUserId = uid, needsProfileSetup = needsSetup, users = users, outfits = visibleOutfits, challenges = challenges, battles = battles,
             challengeVotes = challengeVotes, follows = follows, blocks = blocks, ledger = ledger, notifications = notifications, profileViews = profileViews, stories = stories, duels = duels, conversations = conversations, chat = chat,
             typingAt = raw["typingIn"].orEmpty().mapNotNull { d -> d.data.long("at")?.let { d.data.str("uid").orEmpty() to it } }.toMap(),
             activityHidden = raw["presenceMe"].orEmpty().firstOrNull()?.data?.get("hidden")?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: false,

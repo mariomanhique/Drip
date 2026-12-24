@@ -1,5 +1,7 @@
 package com.mariomanhique.drip.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,11 +109,14 @@ fun OutfitArt(
         contentAlignment = Alignment.Center,
     ) {
         if (outfit.photoUri != null) {
+            var loading by androidx.compose.runtime.remember(outfit.photoUri) { androidx.compose.runtime.mutableStateOf(true) }
             // Bottom-aligned crop keeps the outfit and trims the top of the frame, where faces usually are.
             AsyncImage(
                 model = outfit.photoUri, contentDescription = outfit.caption,
                 modifier = Modifier.matchParentSize(), contentScale = contentScale, alignment = alignment,
+                onState = { loading = it is coil3.compose.AsyncImagePainter.State.Loading },
             )
+            if (loading) Box(Modifier.matchParentSize().shimmer())
         } else Text(outfit.emoji, fontSize = emojiSize.sp)
         if (outfit.hidden) {
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.7f)), Alignment.Center) {

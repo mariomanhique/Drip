@@ -145,6 +145,7 @@ private fun AppContent() {
             if (pendingBattle != null) {
                 com.mariomanhique.drip.presentation.navigation.DeepLink.battleId.value = null
                 vm.selectTab(com.mariomanhique.drip.presentation.navigation.Tab.BATTLES)
+                vm.stack.add(Screen.BattleDetail(pendingBattle!!))
             }
         }
         val snackbar = remember { SnackbarHostState() }
@@ -243,6 +244,7 @@ private fun AppContent() {
                                 Tab.PROFILE -> ProfileScreen(state, state.currentUserId!!)
                             }
                             is Screen.OutfitDetail -> OutfitDetailScreen(state, screen.outfitId)
+                            is Screen.BattleDetail -> com.mariomanhique.drip.ui.screens.BattleDetailScreen(state, screen.battleId)
                             is Screen.ChallengeDetail -> ChallengeDetailScreen(state, screen.challengeId)
                             is Screen.UserProfile -> ProfileScreen(state, screen.userId)
                             is Screen.Create -> CreateOutfitScreen(state, screen.challengeId, screen.duelTargetId, screen.photoUri)
