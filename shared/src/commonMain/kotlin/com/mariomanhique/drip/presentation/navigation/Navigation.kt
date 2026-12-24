@@ -76,6 +76,10 @@ class Navigator(
         return true
     }
 
+    fun closePaywall() {
+        if (stack.lastOrNull() == Screen.Paywall) stack.removeAt(stack.lastIndex)
+    }
+
     fun openProfile(userId: String) {
         if (userId == observeState().value.currentUserId) selectTab(Tab.PROFILE)
         else navigate(Screen.UserProfile(userId))

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mariomanhique.drip.ui.saveBoardImage
 import androidx.compose.foundation.background
@@ -130,7 +131,20 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
 
             Box(
                 Modifier.fillMaxWidth().height(460.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(0xFFEDEBEE))
-                    .drawWithContent { boardLayer.record { this@drawWithContent.drawContent() }; drawLayer(boardLayer) },
+                    .drawWithContent { boardLayer.record { this@drawWithContent.drawContent() }; drawLayer(boardLayer) }
+                    .pointerInput(result) {
+                        if (result == null) return@pointerInput
+                        var dx = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dx = 0f },
+                            onHorizontalDrag = { _, d -> dx += d },
+                            onDragEnd = {
+                                val list = if (state.fits.any { it.url == result }) state.fits else state.boards
+                                val i = list.indexOfFirst { it.url == result }
+                                if (i >= 0 && kotlin.math.abs(dx) > 80f) list.getOrNull(if (dx < 0) i + 1 else i - 1)?.let { result = it.url }
+                            },
+                        )
+                    },
             ) {
                 val shown = result
                 if (shown != null) coil3.compose.AsyncImage(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)

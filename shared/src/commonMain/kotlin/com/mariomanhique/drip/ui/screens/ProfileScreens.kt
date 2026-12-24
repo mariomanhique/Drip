@@ -620,7 +620,7 @@ private fun ProfileViewsCard(count: Int, premium: Boolean, onClick: () -> Unit) 
 fun PaywallScreen() {
     val navigator: com.mariomanhique.drip.presentation.navigation.Navigator = org.koin.compose.koinInject()
     val options = remember {
-        com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallOptions(dismissRequest = { navigator.goBack() }) {
+        com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallOptions(dismissRequest = { navigator.closePaywall() }) {
             shouldDisplayDismissButton = true
             listener = object : com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener {
                 override fun onPurchaseCompleted(
@@ -628,12 +628,12 @@ fun PaywallScreen() {
                     storeTransaction: com.revenuecat.purchases.kmp.models.StoreTransaction,
                 ) {
                     com.mariomanhique.drip.billing.Subscriptions.apply(customerInfo)
-                    navigator.goBack()
+                    navigator.closePaywall()
                 }
 
                 override fun onRestoreCompleted(customerInfo: com.revenuecat.purchases.kmp.models.CustomerInfo) {
                     com.mariomanhique.drip.billing.Subscriptions.apply(customerInfo)
-                    if (com.mariomanhique.drip.billing.Subscriptions.isPro.value) navigator.goBack()
+                    if (com.mariomanhique.drip.billing.Subscriptions.isPro.value) navigator.closePaywall()
                 }
             }
         }
