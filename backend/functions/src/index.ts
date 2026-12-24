@@ -784,7 +784,7 @@ async function notify(to: string, actorId: string, id: string, data: Record<stri
 }
 
 // Votes stay anonymous: no voter id, no side, just the running total. One in-app row per battle keeps the inbox tidy.
-// Pushes go to the two participants only: the first few immediately, then at most one batched push per window.
+// Pushes go to the first two participants only: the first few immediately, then at most one batched push per window.
 const VOTE_PUSH_FREE = 5;
 const VOTE_PUSH_WINDOW_MS = 15 * 60 * 1000;
 
@@ -798,7 +798,7 @@ async function notifyBattleVote(battleId: string) {
   const updates: Record<string, unknown> = {};
   await Promise.all(participants.map(async (p) => {
     await db.doc(`users/${p}/notifications/bvotes_${battleId}`).set({ actorId: "", at: now, read: false, type: "BATTLE_VOTE", text: String(count) });
-    if ((await db.doc(`users/${p}`).get()).get("muteBattleVotes") === true) return;
+    if (await db.doc(`users/${p}`).get().then((s) => s.get("muteBattleVotes") === true)) return;
     const last = state[p] ?? { at: 0, count: 0 };
     const fresh = count - last.count;
     if (count > VOTE_PUSH_FREE && now - last.at < VOTE_PUSH_WINDOW_MS) return;
@@ -1116,6 +1116,94 @@ export const updateGroup = onCall(opts, async (req) => {
 const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
 const TRYON_MODEL = "virtual-try-on-001";
 const TRYON_REGION = "us-central1";
+const TRYON_SEED = 7; // fixed seed: same inputs give the same fit, no random drift between tries
+
+type Box = { left: number; top: number; width: number; height: number };
+type Rect = { l: number; t: number; r: number; b: number };
+type AuthClient = Awaited<ReturnType<typeof auth.getClient>>;
+
+/** Single face box (pixels) found by Cloud Vision, or null if none / more than one. */
+async function detectFace(client: AuthClient, b64: string): Promise<Rect | null> {
+  try {
+    const res: any = (await client.request({
+      url: "https://vision.googleapis.com/v1/images:annotate", method: "POST", timeout: 20000,
+      data: { requests: [{ image: { content: b64 }, features: [{ type: "FACE_DETECTION", maxResults: 3 }] }] },
+    })).data;
+    const err = res?.responses?.[0]?.error;
+    if (err) { console.warn("tryOn: vision error", err); return null; }
+    const faces = res?.responses?.[0]?.faceAnnotations ?? [];
+    if (faces.length !== 1) { console.warn("tryOn: faces found", faces.length); return null; }
+    const v = (faces[0].boundingPoly?.vertices ?? []) as { x?: number; y?: number }[];
+    if (v.length < 4) return null;
+    const xs = v.map((p) => p.x ?? 0), ys = v.map((p) => p.y ?? 0);
+    const f = { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) };
+    return f.r - f.l >= 8 && f.b - f.t >= 8 ? f : null;
+  } catch (e) {
+    console.warn("tryOn: face detection failed", e);
+    return null;
+  }
+}
+
+/** Grows a face box sideways and up for ears and hair; stops at the chin so collars stay generated. */
+function growHead(f: Rect, W: number, H: number): Box | null {
+  const w = f.r - f.l, h = f.b - f.t;
+  const x0 = Math.max(0, Math.round(f.l - w * 0.2));
+  const y0 = Math.max(0, Math.round(f.t - h * 0.3));
+  const x1 = Math.min(W, Math.round(f.r + w * 0.2));
+  const y1 = Math.min(H, Math.round(f.b + h * 0.02));
+  if (x1 - x0 < 16 || y1 - y0 < 16) return null;
+  return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/**
+ * Pastes the original head over the generated image with a soft edge, so the face never changes.
+ * The model may crop or resize the picture, so the face is found again in its output and the real head
+ * is scaled and placed onto it there.
+ */
+async function restoreHead(client: AuthClient, out: Buffer, person: Buffer, W: number, H: number, src: Rect): Promise<Buffer> {
+  const meta = await sharp(out).metadata();
+  const oW = meta.width ?? 0, oH = meta.height ?? 0;
+  if (!oW || !oH) return out;
+  let dst = await detectFace(client, out.toString("base64"));
+  if (!dst && Math.abs(oW / oH - W / H) < 0.03) {
+    // Same framing: map the original box straight across.
+    const sx = oW / W, sy = oH / H;
+    dst = { l: src.l * sx, t: src.t * sy, r: src.r * sx, b: src.b * sy };
+  }
+  if (!dst) { console.warn("tryOn: no face in output, head not restored", { oW, oH, W, H }); return out; }
+  const s = ((dst.r - dst.l) / (src.r - src.l) + (dst.b - dst.t) / (src.b - src.t)) / 2;
+  if (!(s > 0.4 && s < 2.5)) { console.warn("tryOn: face scale out of range, head not restored", { s }); return out; }
+  const box = growHead(src, W, H);
+  if (!box) return out;
+  // Where the grown head lands in the output, after scaling.
+  let left = Math.round(dst.l - (src.l - box.left) * s);
+  let top = Math.round(dst.t - (src.t - box.top) * s);
+  const hw = Math.max(1, Math.round(box.width * s)), hh = Math.max(1, Math.round(box.height * s));
+  const f = Math.max(2, Math.round(Math.min(hw, hh) * 0.1));
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${hw}" height="${hh}">` +
+    `<defs><filter id="b"><feGaussianBlur stdDeviation="${f / 2}"/></filter></defs>` +
+    `<ellipse cx="${hw / 2}" cy="${hh / 2}" rx="${hw / 2 - f}" ry="${hh / 2 - f}" fill="#fff" filter="url(#b)"/></svg>`);
+  let head = await sharp(await sharp(person).extract(box).resize(hw, hh, { fit: "fill" }).ensureAlpha()
+    .composite([{ input: mask, blend: "dest-in" }]).png().toBuffer());
+  // Clip to the output canvas; sharp refuses overlays that stick out.
+  const cl = Math.max(0, -left), ct = Math.max(0, -top);
+  const cw = Math.min(hw - cl, oW - Math.max(0, left)), ch = Math.min(hh - ct, oH - Math.max(0, top));
+  if (cw < 8 || ch < 8) return out;
+  if (cl || ct || cw !== hw || ch !== hh) head = head.extract({ left: cl, top: ct, width: cw, height: ch });
+  left = Math.max(0, left); top = Math.max(0, top);
+  console.log("tryOn: head restored", { oW, oH, W, H, s: Number(s.toFixed(3)), left, top });
+  return sharp(out).composite([{ input: await head.png().toBuffer(), left, top }]).png().toBuffer();
+}
+
+/** Garment scans: transparent cut-outs onto white, trimmed tight with a small margin. */
+async function cleanGarment(buf: Buffer): Promise<string> {
+  const flat = sharp(buf).flatten({ background: "#ffffff" });
+  const out = await flat.clone().trim({ threshold: 12 }).toBuffer().catch(() => flat.clone().toBuffer());
+  return (await sharp(out)
+    .extend({ top: 24, bottom: 24, left: 24, right: 24, background: "#ffffff" })
+    .jpeg({ quality: 92 }).toBuffer()).toString("base64");
+}
 
 export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, async (req) => {
   const uid = uidOf(req);
@@ -1130,12 +1218,14 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
     t.set(qref, { tryOns: used + 1 }, { merge: true });
   });
   const bucket = getStorage().bucket();
-  const read = async (path: string) => (await bucket.file(path).download())[0].toString("base64");
+  const download = async (path: string) => (await bucket.file(path).download())[0];
   const active = (await db.doc(`users/${uid}/closet/model`).get()).get("avatarId");
   const avatarFile = typeof active === "string" && /^a_[\w]+$/.test(active) ? active : "model";
   const raw0 = await bucket.file(`closet/${uid}/${avatarFile}`).download().then((r) => r[0]).catch(() => { throw new HttpsError("failed-precondition", "Add your photo first"); });
   // Cut-out avatars are transparent PNGs; the model needs an opaque neutral background.
-  const person = (await sharp(raw0).flatten({ background: "#f2f2f2" }).jpeg({ quality: 92 }).toBuffer()).toString("base64");
+  const personBuf = await sharp(raw0).rotate().flatten({ background: "#f2f2f2" }).jpeg({ quality: 92 }).toBuffer();
+  const person = personBuf.toString("base64");
+  const { width: W = 0, height: H = 0 } = await sharp(personBuf).metadata();
   const ORDER = ["bottom", "top", "outer", "shoes"];
   const TRYON_SLOTS = new Set(ORDER);
   const items: { slot: string; data: string }[] = [];
@@ -1144,12 +1234,18 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
     const snap = await db.doc(`users/${uid}/closet/${id}`).get();
     if (!snap.exists) throw new HttpsError("not-found", "Garment not found");
     if (!TRYON_SLOTS.has(snap.get("slot") as string)) continue;
-    items.push({ slot: snap.get("slot") as string, data: await read(`closet/${uid}/${id}`) });
+    const slot = snap.get("slot") as string;
+    if (items.some((it) => it.slot === slot)) throw new HttpsError("invalid-argument", "Pick one garment per slot");
+    items.push({ slot, data: await cleanGarment(await download(`closet/${uid}/${id}`)) });
   }
   items.sort((x, y) => ORDER.indexOf(x.slot) - ORDER.indexOf(y.slot));
   const project = process.env.GCLOUD_PROJECT ?? "drip-ae9a5";
   const url = `https://${TRYON_REGION}-aiplatform.googleapis.com/v1/projects/${project}/locations/${TRYON_REGION}/publishers/google/models/${TRYON_MODEL}:predict`;
   const client = await auth.getClient();
+  // The app stores the face box it found on device; Cloud Vision is only the fallback for older avatars.
+  const avatarDoc = avatarFile === "model" ? null : await db.doc(`users/${uid}/closet/${avatarFile}`).get();
+  const srcFace = W && H ? (await detectFace(client, person) ?? faceFromStored(avatarDoc?.get("face"), W, H)) : null;
+  if (!srcFace) console.warn("tryOn: no single face found, head will not be restored", { uid });
   let current = person;
   let mime = "image/jpeg";
   for (const it of items) {
@@ -1159,7 +1255,7 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
         url, method: "POST", timeout: 150000,
         data: {
           instances: [{ personImage: { image: { bytesBase64Encoded: current } }, productImages: [{ image: { bytesBase64Encoded: it.data } }] }],
-          parameters: { sampleCount: 1, addWatermark: false },
+          parameters: { sampleCount: 1, addWatermark: false, seed: TRYON_SEED },
         },
       })).data;
     } catch (e) {
@@ -1170,6 +1266,11 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
     if (!out?.bytesBase64Encoded) throw new HttpsError("internal", "The model returned no image");
     current = out.bytesBase64Encoded;
     mime = out.mimeType ?? "image/png";
+    // Restore the real face after every pass so drift can't build up across garments.
+    if (srcFace) {
+      current = (await restoreHead(client, Buffer.from(current, "base64"), personBuf, W, H, srcFace)).toString("base64");
+      mime = "image/png";
+    }
   }
   const img = { data: current, mimeType: mime };
   const path = `closet/${uid}/tryon_${Date.now()}`;
@@ -1184,6 +1285,14 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   await Promise.all(old[0].filter((f) => f.name !== path && !saved.has(f.name.split("/").pop() ?? "")).map((f) => f.delete().catch(() => undefined)));
   return { url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}` };
 });
+
+/** Face box the app stored on device (fractions 0..1), in pixels. */
+function faceFromStored(face: unknown, W: number, H: number): Rect | null {
+  const f = face as { l?: number; t?: number; r?: number; b?: number } | undefined;
+  if (!f || [f.l, f.t, f.r, f.b].some((v) => typeof v !== "number" || !isFinite(v as number))) return null;
+  const r = { l: f.l! * W, t: f.t! * H, r: f.r! * W, b: f.b! * H };
+  return r.r - r.l >= 8 && r.b - r.t >= 8 ? r : null;
+}
 
 
 const rcWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET");

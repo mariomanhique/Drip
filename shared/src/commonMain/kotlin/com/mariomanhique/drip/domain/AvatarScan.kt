@@ -29,7 +29,7 @@ data class AvatarSignals(
 
 object AvatarRules {
     const val MAX_YAW = 25f
-    const val MIN_BODY_SPAN = 0.5f
+    const val MIN_BODY_SPAN = 0.5f 
     const val MIN_LUMA = 0.22f
 }
 

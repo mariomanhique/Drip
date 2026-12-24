@@ -34,6 +34,7 @@ dependencies {
     implementation(libs.googleid)
     implementation(libs.mlkit.faceDetection)
     implementation(libs.mlkit.subjectSegmentation)
+    implementation(libs.mlkit.poseAccurate)
     implementation(libs.kotlinx.coroutines.playServices)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.uiToolingPreview)
