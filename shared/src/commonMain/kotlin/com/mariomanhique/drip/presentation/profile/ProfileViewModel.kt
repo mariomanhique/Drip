@@ -36,7 +36,7 @@ class ProfileViewModel(
     fun saveFit(url: String) = repo.saveFit(url)
     fun saveBoard(uri: String, layout: String) = repo.saveBoard(uri, layout)
     fun removeFit(id: String) = removeGarmentUc(id)
-    fun tryOn(ids: List<String>, onDone: (String?, String?) -> Unit) = repo.tryOn(ids, onDone)
+    fun tryOn(ids: List<String>, engine: String = "google", onDone: (String?, String?) -> Unit) = repo.tryOn(ids, engine, onDone)
 
     fun toggleFollow(userId: String) = toggleFollow.invoke(userId)
 

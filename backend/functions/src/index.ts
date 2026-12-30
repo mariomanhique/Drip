@@ -1196,16 +1196,117 @@ async function restoreHead(client: AuthClient, out: Buffer, person: Buffer, W: n
   return sharp(out).composite([{ input: await head.png().toBuffer(), left, top }]).png().toBuffer();
 }
 
-/** Garment scans: transparent cut-outs onto white, trimmed tight with a small margin. */
+const TRYON_STEPS = 48; // more denoising steps than the default 32: cleaner fabric detail
+const TRYON_HEIGHT = 1280;
+const TRYON_BG = "#f2f2f2";
+
+/** Garment scans: transparent cut-outs onto white, trimmed tight, small ones upscaled, with a margin. */
 async function cleanGarment(buf: Buffer): Promise<string> {
-  const flat = sharp(buf).flatten({ background: "#ffffff" });
+  const flat = sharp(buf).rotate().flatten({ background: "#ffffff" });
   const out = await flat.clone().trim({ threshold: 12 }).toBuffer().catch(() => flat.clone().toBuffer());
-  return (await sharp(out)
-    .extend({ top: 24, bottom: 24, left: 24, right: 24, background: "#ffffff" })
-    .jpeg({ quality: 92 }).toBuffer()).toString("base64");
+  const m = await sharp(out).metadata();
+  const longSide = Math.max(m.width ?? 0, m.height ?? 0);
+  const sized = longSide && longSide < 768
+    ? sharp(out).resize({ width: Math.round((m.width ?? 0) * 768 / longSide), kernel: "lanczos3" })
+    : sharp(out);
+  const margin = Math.round(Math.max(24, Math.max(768, longSide) * 0.05));
+  return (await sized.extend({ top: margin, bottom: margin, left: margin, right: margin, background: "#ffffff" })
+    .jpeg({ quality: 94 }).toBuffer()).toString("base64");
 }
 
-export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, async (req) => {
+/**
+ * Avatar onto a fixed-size neutral 3:4 canvas: trimmed, scaled to a consistent height and centred.
+ * `map` turns a stored face box (fractions of the original photo) into canvas pixels.
+ */
+async function preparePerson(raw: Buffer): Promise<{ buf: Buffer; W: number; H: number; map: (fx: number, fy: number) => [number, number] }> {
+  const rotated = await sharp(raw).rotate().png().toBuffer();
+  const meta = await sharp(rotated).metadata();
+  const oW = meta.width ?? 0, oH = meta.height ?? 0;
+  let cut = rotated, offL = 0, offT = 0;
+  if (meta.hasAlpha) {
+    const t = await sharp(rotated).trim({ threshold: 10 }).toBuffer({ resolveWithObject: true }).catch(() => null);
+    if (t && t.info.width > 16 && t.info.height > 16) {
+      cut = t.data;
+      offL = -(t.info.trimOffsetLeft ?? 0);
+      offT = -(t.info.trimOffsetTop ?? 0);
+    }
+  }
+  const cm = await sharp(cut).metadata();
+  const cW = cm.width ?? oW, cH = cm.height ?? oH;
+  const bodyH = Math.round(TRYON_HEIGHT * 0.9);
+  const k = bodyH / cH;
+  const bW = Math.max(1, Math.round(cW * k)), bH = bodyH;
+  const H = TRYON_HEIGHT, W = Math.max(Math.round(H * 0.75), bW + 2 * Math.round(H * 0.05));
+  const padL = Math.round((W - bW) / 2), padT = Math.round((H - bH) / 2);
+  const body = await sharp(cut).resize(bW, bH, { fit: "fill", kernel: "lanczos3" }).toBuffer();
+  const buf = await sharp({ create: { width: W, height: H, channels: 3, background: TRYON_BG } })
+    .composite([{ input: body, left: padL, top: padT }]).flatten({ background: TRYON_BG }).jpeg({ quality: 94 }).toBuffer();
+  const map = (fx: number, fy: number): [number, number] => [(fx * oW - offL) * k + padL, (fy * oH - offT) * k + padT];
+  return { buf, W, H, map };
+}
+
+/* ---------- FASHN (second engine, under comparison) ---------- */
+
+type TryOnEngine = "google" | "fashn";
+const fashnKey = defineSecret("FASHN_API_KEY");
+const FASHN_BASE = "https://api.fashn.ai/v1";
+const FASHN_MODEL = "tryon-max";
+const FASHN_CATEGORY: Record<string, string> = { top: "tops", outer: "tops", bottom: "bottoms" };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type FashnOpts = { mode: string; photoType: string; segmentationFree: boolean };
+/** Tunable from Firestore meta/tryon without a redeploy. */
+async function fashnOpts(): Promise<FashnOpts> {
+  const d = (await db.doc("meta/tryon").get().catch(() => null))?.data() ?? {};
+  const pick = (v: unknown, allowed: string[], def: string) => (typeof v === "string" && allowed.includes(v) ? v : def);
+  return {
+    mode: pick(d.fashnMode, ["performance", "balanced", "quality"], "quality"),
+    photoType: pick(d.fashnPhotoType, ["auto", "flat-lay", "model"], "auto"),
+    segmentationFree: typeof d.fashnSegmentationFree === "boolean" ? d.fashnSegmentationFree : false,
+  };
+}
+
+async function fashnPass(key: string, person: string, garment: string, category: string, deadline: number, _o: FashnOpts): Promise<Buffer> {
+  const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const started = Date.now();
+  const run = await fetch(`${FASHN_BASE}/run`, {
+    method: "POST", headers, body: JSON.stringify({
+      model_name: FASHN_MODEL,
+      inputs: {
+        model_image: `data:image/jpeg;base64,${person}`,
+        product_image: `data:image/jpeg;base64,${garment}`,
+        prompt: "male body, masculine proportions, flat chest, natural relaxed and loose fit, preserve the garment's real fit and length, full pants and full sleeves visible, realistic feet and shoes",
+        resolution: "1k", generation_mode: "fast",
+        seed: TRYON_SEED, num_images: 1, output_format: "png", return_base64: true,
+      },
+    }),
+  });
+  const runBody: any = await run.json().catch(() => ({}));
+  if (!run.ok || !runBody?.id) {
+    console.error("tryOnFashn: run rejected", run.status, runBody);
+    throw new HttpsError("internal", "Try-on is unavailable right now");
+  }
+  while (Date.now() < deadline) {
+    await sleep(1500);
+    const st = await fetch(`${FASHN_BASE}/status/${runBody.id}`, { headers });
+    const body: any = await st.json().catch(() => ({}));
+    if (body?.status === "completed") {
+      const out = String(body.output?.[0] ?? "");
+      console.log("tryOnFashn: pass done", { model: FASHN_MODEL, category, prompt: "male/loose fit", ms: Date.now() - started });
+      if (out.startsWith("data:")) return Buffer.from(out.slice(out.indexOf(",") + 1), "base64");
+      if (out.startsWith("http")) { const r = await fetch(out); return Buffer.from(await r.arrayBuffer()); }
+      throw new HttpsError("internal", "The model returned no image");
+    }
+    if (body?.status === "failed") {
+      console.error("tryOnFashn: failed", body?.error);
+      throw new HttpsError("internal", "Try-on failed for this garment");
+    }
+  }
+  throw new HttpsError("deadline-exceeded", "Try-on took too long, try again");
+}
+
+async function runTryOn(req: CallableRequest, engine: TryOnEngine) {
+  const started = Date.now();
   const uid = uidOf(req);
   const ids = req.data?.garmentIds;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 4) throw new HttpsError("invalid-argument", "Pick 1-4 garments");
@@ -1222,76 +1323,103 @@ export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, as
   const active = (await db.doc(`users/${uid}/closet/model`).get()).get("avatarId");
   const avatarFile = typeof active === "string" && /^a_[\w]+$/.test(active) ? active : "model";
   const raw0 = await bucket.file(`closet/${uid}/${avatarFile}`).download().then((r) => r[0]).catch(() => { throw new HttpsError("failed-precondition", "Add your photo first"); });
-  // Cut-out avatars are transparent PNGs; the model needs an opaque neutral background.
-  const personBuf = await sharp(raw0).rotate().flatten({ background: "#f2f2f2" }).jpeg({ quality: 92 }).toBuffer();
+  const prepared = await preparePerson(raw0);
+  const personBuf = prepared.buf;
+  const { W, H } = prepared;
   const person = personBuf.toString("base64");
-  const { width: W = 0, height: H = 0 } = await sharp(personBuf).metadata();
   const ORDER = ["bottom", "top", "outer", "shoes"];
-  const TRYON_SLOTS = new Set(ORDER);
+  const slots = new Set(engine === "fashn" ? Object.keys(FASHN_CATEGORY) : ORDER);
   const items: { slot: string; data: string }[] = [];
   for (const raw of ids) {
     const id = str(raw, "garmentId", 80);
     const snap = await db.doc(`users/${uid}/closet/${id}`).get();
     if (!snap.exists) throw new HttpsError("not-found", "Garment not found");
-    if (!TRYON_SLOTS.has(snap.get("slot") as string)) continue;
     const slot = snap.get("slot") as string;
+    if (!slots.has(slot)) continue;
     if (items.some((it) => it.slot === slot)) throw new HttpsError("invalid-argument", "Pick one garment per slot");
     items.push({ slot, data: await cleanGarment(await download(`closet/${uid}/${id}`)) });
+  }
+  if (items.length === 0) {
+    throw new HttpsError("invalid-argument", engine === "fashn" ? "FASHN can dress tops, bottoms and outerwear only" : "Pick a garment to try on");
   }
   items.sort((x, y) => ORDER.indexOf(x.slot) - ORDER.indexOf(y.slot));
   const project = process.env.GCLOUD_PROJECT ?? "drip-ae9a5";
   const url = `https://${TRYON_REGION}-aiplatform.googleapis.com/v1/projects/${project}/locations/${TRYON_REGION}/publishers/google/models/${TRYON_MODEL}:predict`;
   const client = await auth.getClient();
-  // The app stores the face box it found on device; Cloud Vision is only the fallback for older avatars.
+  // Cloud Vision first; the face box the app stored on device is the fallback.
   const avatarDoc = avatarFile === "model" ? null : await db.doc(`users/${uid}/closet/${avatarFile}`).get();
-  const srcFace = W && H ? (await detectFace(client, person) ?? faceFromStored(avatarDoc?.get("face"), W, H)) : null;
+  const srcFace = await detectFace(client, person) ?? faceFromStored(avatarDoc?.get("face"), prepared.map);
   if (!srcFace) console.warn("tryOn: no single face found, head will not be restored", { uid });
+  const deadline = started + 165_000;
+  const fopts = engine === "fashn" ? await fashnOpts() : null;
   let current = person;
   let mime = "image/jpeg";
+  let steps: number | null = TRYON_STEPS;
   for (const it of items) {
-    let data: any;
-    try {
-      data = (await client.request({
+    let outBuf: Buffer;
+    if (engine === "fashn") {
+      outBuf = await fashnPass(fashnKey.value(), current, it.data, FASHN_CATEGORY[it.slot], deadline, fopts!);
+      mime = "image/png";
+    } else {
+      const call = (s: number | null) => client.request({
         url, method: "POST", timeout: 150000,
         data: {
           instances: [{ personImage: { image: { bytesBase64Encoded: current } }, productImages: [{ image: { bytesBase64Encoded: it.data } }] }],
-          parameters: { sampleCount: 1, addWatermark: false, seed: TRYON_SEED },
+          parameters: { sampleCount: 1, addWatermark: false, seed: TRYON_SEED, ...(s ? { baseSteps: s } : {}) },
         },
-      })).data;
-    } catch (e) {
-      console.error("tryOn failed", e);
-      throw new HttpsError("internal", "Try-on is unavailable right now");
+      });
+      let data: any;
+      try {
+        data = (await call(steps)).data;
+      } catch (e: any) {
+        if (steps && e?.response?.status === 400) {
+          console.warn("tryOn: baseSteps rejected, retrying with defaults", e?.response?.data);
+          steps = null;
+          try { data = (await call(null)).data; } catch (e2) {
+            console.error("tryOn failed", e2);
+            throw new HttpsError("internal", "Try-on is unavailable right now");
+          }
+        } else {
+          console.error("tryOn failed", e);
+          throw new HttpsError("internal", "Try-on is unavailable right now");
+        }
+      }
+      const out = data?.predictions?.[0];
+      if (!out?.bytesBase64Encoded) throw new HttpsError("internal", "The model returned no image");
+      outBuf = Buffer.from(out.bytesBase64Encoded, "base64");
+      mime = out.mimeType ?? "image/png";
     }
-    const out = data?.predictions?.[0];
-    if (!out?.bytesBase64Encoded) throw new HttpsError("internal", "The model returned no image");
-    current = out.bytesBase64Encoded;
-    mime = out.mimeType ?? "image/png";
     // Restore the real face after every pass so drift can't build up across garments.
     if (srcFace) {
-      current = (await restoreHead(client, Buffer.from(current, "base64"), personBuf, W, H, srcFace)).toString("base64");
+      outBuf = await restoreHead(client, outBuf, personBuf, W, H, srcFace);
       mime = "image/png";
     }
+    current = outBuf.toString("base64");
   }
-  const img = { data: current, mimeType: mime };
   const path = `closet/${uid}/tryon_${Date.now()}`;
   const token = randomUUID();
-  await bucket.file(path).save(Buffer.from(img.data, "base64"), {
-    contentType: img.mimeType ?? "image/png",
-    metadata: { metadata: { firebaseStorageDownloadTokens: token } },
+  await bucket.file(path).save(Buffer.from(current, "base64"), {
+    contentType: mime,
+    metadata: { metadata: { firebaseStorageDownloadTokens: token, engine } },
   });
   // Keep only fits the user saved (their closet doc id equals the file name); drop other stale results.
   const saved = new Set((await db.collection(`users/${uid}/closet`).get()).docs.map((d) => d.id));
   const old = await bucket.getFiles({ prefix: `closet/${uid}/tryon_` });
   await Promise.all(old[0].filter((f) => f.name !== path && !saved.has(f.name.split("/").pop() ?? "")).map((f) => f.delete().catch(() => undefined)));
-  return { url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}` };
-});
+  console.log("tryOn: done", { engine, garments: items.length, ms: Date.now() - started });
+  return { url: `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`, engine };
+}
 
-/** Face box the app stored on device (fractions 0..1), in pixels. */
-function faceFromStored(face: unknown, W: number, H: number): Rect | null {
+export const tryOn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB" }, (req) => runTryOn(req, "google"));
+export const tryOnFashn = onCall({ ...opts, timeoutSeconds: 180, memory: "1GiB", secrets: [fashnKey] }, (req) => runTryOn(req, "fashn"));
+
+/** Face box the app stored on device (fractions 0..1 of the original photo), in canvas pixels. */
+function faceFromStored(face: unknown, map: (fx: number, fy: number) => [number, number]): Rect | null {
   const f = face as { l?: number; t?: number; r?: number; b?: number } | undefined;
   if (!f || [f.l, f.t, f.r, f.b].some((v) => typeof v !== "number" || !isFinite(v as number))) return null;
-  const r = { l: f.l! * W, t: f.t! * H, r: f.r! * W, b: f.b! * H };
-  return r.r - r.l >= 8 && r.b - r.t >= 8 ? r : null;
+  const [l, t] = map(f.l!, f.t!);
+  const [r, b] = map(f.r!, f.b!);
+  return r - l >= 8 && b - t >= 8 ? { l, t, r, b } : null;
 }
 
 

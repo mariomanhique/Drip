@@ -81,7 +81,7 @@ interface DripRepository {
     fun selectAvatar(avatar: com.mariomanhique.drip.domain.Avatar)
     fun removeAvatar(avatarId: String, wasActive: Boolean)
     /** Generates an image of the user wearing [garmentIds]; returns (url, error). */
-    fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit)
+    fun tryOn(garmentIds: List<String>, engine: String = "google", onDone: (String?, String?) -> Unit)
     /** Persists a generated try-on result into the user's saved fits. */
     fun saveFit(url: String)
     /** Uploads a closet board image (local [uri]) into the user's saved fits. */

@@ -59,6 +59,7 @@ import com.mariomanhique.drip.resources.Res
 import com.mariomanhique.drip.resources.closet_share_board
 import com.mariomanhique.drip.resources.board_limit_reached
 import com.mariomanhique.drip.resources.closet_accessory
+import com.mariomanhique.drip.resources.closet_accessory_note
 import com.mariomanhique.drip.resources.closet_tab_tryons
 import com.mariomanhique.drip.resources.closet_boards_empty
 import com.mariomanhique.drip.resources.closet_save_board
@@ -70,6 +71,7 @@ import com.mariomanhique.drip.resources.closet_avatars
 import com.mariomanhique.drip.resources.closet_generating
 import com.mariomanhique.drip.resources.closet_hint2
 import com.mariomanhique.drip.resources.closet_try_on
+import com.mariomanhique.drip.resources.closet_try_on_fashn
 import com.mariomanhique.drip.resources.closet_empty
 import com.mariomanhique.drip.resources.closet_outer
 import com.mariomanhique.drip.resources.closet_scanning
@@ -113,6 +115,9 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
     var trying by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Accessory worn at the last try-on (result url -> accessory url) and the engine that made it.
+    var lastTry by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var lastEngine by remember { mutableStateOf<Pair<String, String>?>(null) }
     var tab by remember { mutableStateOf("closet") }
     val pageScroll = rememberScrollState()
     val worn = remember { mutableStateMapOf<String, String>() }
@@ -156,17 +161,51 @@ fun ClosetScreen(state: DripState, vm: ProfileViewModel = koinViewModel()) {
                         Text(stringResource(Res.string.closet_generating), color = androidx.compose.ui.graphics.Color.White)
                     }
                 }
+                if (shown != null) {
+                    val acc = lastTry?.takeIf { it.first == shown }?.second
+                    if (acc != null) coil3.compose.AsyncImage(
+                        acc, null,
+                        Modifier.align(Alignment.BottomStart).padding(10.dp).size(96.dp).clip(RoundedCornerShape(14.dp))
+                            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)).padding(6.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                    val eng = lastEngine?.takeIf { it.first == shown }?.second
+                    if (eng != null) Text(
+                        if (eng == "fashn") "FASHN" else "Google",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                            .background(androidx.compose.ui.graphics.Color(0xAA000000), RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (worn.containsKey("accessory") && state.modelPhoto != null) Text(stringResource(Res.string.closet_accessory_note), style = MaterialTheme.typography.bodySmall)
+            fun runTryOn(engine: String) {
+                trying = true; error = null
+                val acc = wornUrls["accessory"]
+                vm.tryOn(worn.filterKeys { it != "accessory" }.values.toList(), engine) { url, err ->
+                    trying = false
+                    if (url != null) {
+                        result = url
+                        lastTry = acc?.let { url to it }
+                        lastEngine = url to engine
+                    } else if (err?.contains("limit reached", true) == true) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Paywall)
+                    else error = err
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 FilterChip(selected = false, onClick = { result = null; vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Avatars) }, label = { Text(stringResource(if (state.modelPhoto == null) Res.string.closet_add_photo else Res.string.closet_avatars)) }, shape = RoundedCornerShape(50), border = null)
                 if (state.modelPhoto != null) FilterChip(
                     selected = true, enabled = !trying && worn.keys.any { it != "accessory" },
-                    onClick = {
-                        trying = true; error = null
-                        vm.tryOn(worn.filterKeys { it != "accessory" }.values.toList()) { url, err -> trying = false; if (url != null) result = url else if (err?.contains("limit reached", true) == true) vm.open(com.mariomanhique.drip.presentation.navigation.Screen.Paywall) else error = err }
-                    },
+                    onClick = { runTryOn("google") },
                     label = { Text(stringResource(Res.string.closet_try_on)) }, shape = RoundedCornerShape(50), border = null,
+                )
+                if (state.modelPhoto != null) FilterChip(
+                    selected = true, enabled = !trying && worn.keys.any { it == "top" || it == "bottom" || it == "outer" },
+                    onClick = { runTryOn("fashn") },
+                    label = { Text(stringResource(Res.string.closet_try_on_fashn)) }, shape = RoundedCornerShape(50), border = null,
                 )
             }
             if (result == null && wornUrls.values.any { it != null }) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

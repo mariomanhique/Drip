@@ -991,9 +991,9 @@ class RemoteDripRepository(
         if (wasActive) backend.delete("users/$uid/closet/model", ::fail)
     }
 
-    override fun tryOn(garmentIds: List<String>, onDone: (String?, String?) -> Unit) {
+    override fun tryOn(garmentIds: List<String>, engine: String, onDone: (String?, String?) -> Unit) {
         val payload = buildJsonObject { put("garmentIds", kotlinx.serialization.json.JsonArray(garmentIds.map { JsonPrimitive(it) })) }.toString()
-        backend.call("tryOn", payload) { result, error ->
+        backend.call(if (engine == "fashn") "tryOnFashn" else "tryOn", payload) { result, error ->
             val url = result?.let { r -> runCatching { ((Json.parseToJsonElement(r) as? JsonObject)?.get("url") as? JsonPrimitive)?.content }.getOrNull() }
             onDone(url, if (url == null) (error ?: "Try-on failed") else null)
         }

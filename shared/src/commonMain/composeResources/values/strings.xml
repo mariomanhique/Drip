@@ -465,7 +465,11 @@
     <string name="avatars_tip_full">Head to feet in the frame, phone at chest height</string>
     <string name="avatars_tip_front">Face the camera, arms slightly away from your body</string>
     <string name="avatars_tip_light">Even light, plain background, only you in the photo</string>
-    <string name="avatars_tip_fitted">Wear fitted, simple clothes</string>
+    <string name="avatars_tip_fitted">Wear a fitted, plain top and slim trousers or leggings in a solid neutral colour (grey, beige or white). No logos, prints or baggy layers.</string>
+    <string name="avatars_tip_hair">Tie your hair back or keep it behind your shoulders</string>
+    <string name="avatars_example_good">Like this</string>
+    <string name="avatars_example_bad">Not like this</string>
+    <string name="avatars_example_desc">Example: on the left, a person in a fitted plain grey top and leggings with arms slightly out. On the right, a person in a baggy hoodie with a logo, arms down.</string>
     <string name="avatars_issue_title">This photo may not work well</string>
     <string name="avatars_issue_no_person">We couldn't find a person in this photo.</string>
     <string name="avatars_issue_multiple">More than one person is in the photo.</string>
@@ -477,6 +481,7 @@
     <string name="avatars_use_anyway">Use anyway</string>
     <string name="closet_add_photo">Add your photo</string>
     <string name="closet_try_on">Try on</string>
+    <string name="closet_try_on_fashn">Try on (FASHN)</string>
     <string name="closet_generating">Generating… this can take up to 30s</string>
     <string name="closet_change_photo">Change photo</string>
     <string name="closet_hint2">Tap garments, then Try on. Your full-body photo works best.</string>
@@ -524,6 +529,7 @@
     <string name="closet_boards_empty">No saved boards yet. Arrange your clothes and tap Save board.</string>
     <string name="closet_save_board">Save board</string>
     <string name="closet_accessory">Accessories</string>
+    <string name="closet_accessory_note">Try-on can\'t put accessories on you yet. Your accessory is shown next to the result.</string>
     <string name="profile_viewers">Profile viewers</string>
     <string name="no_profile_views">No views yet.</string>
     <string name="profile_views_count">%1$d profile views</string>

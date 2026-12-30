@@ -463,7 +463,11 @@
     <string name="avatars_tip_full">Da cabeça aos pés no enquadramento, telemóvel à altura do peito</string>
     <string name="avatars_tip_front">De frente para a câmara, braços ligeiramente afastados do corpo</string>
     <string name="avatars_tip_light">Luz uniforme, fundo simples, só tu na foto</string>
-    <string name="avatars_tip_fitted">Usa roupa justa e simples</string>
+    <string name="avatars_tip_fitted">Usa uma parte de cima justa e lisa e calças justas ou leggings numa cor neutra e sólida (cinzento, bege ou branco). Sem logótipos, padrões ou camadas largas.</string>
+    <string name="avatars_tip_hair">Prende o cabelo ou deixa-o atrás dos ombros</string>
+    <string name="avatars_example_good">Assim</string>
+    <string name="avatars_example_bad">Assim não</string>
+    <string name="avatars_example_desc">Exemplo: à esquerda, uma pessoa com uma parte de cima cinzenta lisa e justa e leggings, braços ligeiramente afastados. À direita, uma pessoa com um casaco largo com logótipo, braços em baixo.</string>
     <string name="avatars_issue_title">Esta foto pode não funcionar bem</string>
     <string name="avatars_issue_no_person">Não encontrámos ninguém nesta foto.</string>
     <string name="avatars_issue_multiple">Há mais de uma pessoa na foto.</string>
@@ -475,6 +479,7 @@
     <string name="avatars_use_anyway">Usar mesmo assim</string>
     <string name="closet_add_photo">Adicionar a tua foto</string>
     <string name="closet_try_on">Experimentar</string>
+    <string name="closet_try_on_fashn">Experimentar (FASHN)</string>
     <string name="closet_generating">A gerar… pode demorar até 30s</string>
     <string name="closet_change_photo">Mudar foto</string>
     <string name="closet_hint2">Toca nas peças e depois em Experimentar. Funciona melhor com foto de corpo inteiro.</string>
@@ -522,6 +527,7 @@
     <string name="closet_boards_empty">Ainda sem boards guardados. Organiza a roupa e toca em Guardar board.</string>
     <string name="closet_save_board">Guardar board</string>
     <string name="closet_accessory">Acessórios</string>
+    <string name="closet_accessory_note">A prova ainda não consegue vestir acessórios. O teu acessório aparece ao lado do resultado.</string>
     <string name="profile_viewers">Quem viu o perfil</string>
     <string name="no_profile_views">Ainda sem visitas.</string>
     <string name="profile_views_count">%1$d visitas ao perfil</string>
